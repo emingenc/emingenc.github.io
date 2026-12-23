@@ -11,16 +11,15 @@ const RESULTS = new Set(['pass', 'fail', 'error']);
 const asResult = (value) => (RESULTS.has(value) ? value : 'error');
 
 const EVENTS = {
-  game_open: { embedded: asBool, returning: asBool, locks_cleared: asCount, map_rev: asCount },
-  opening_done: {},
+  game_open: { embedded: asBool, returning: asBool, locks_cleared: asCount },
   room_enter: { room: asEnum },
-  lock_open: { lock: asEnum, hall: asEnum },
+  room_clear: { room: asEnum, cuts: asCount, losses: asCount },
+  room_loss: { room: asEnum, layer: asCount },
+  lock_open: { lock: asEnum },
   breach_attempt: { lock: asEnum, result: asResult, attempt_no: asCount },
   lock_cleared: { lock: asEnum, attempts: asCount },
-  zap: { lane: asEnum },
-  hearts_zero: {},
-  level_up: { level: asCount },
   map_open: {},
+  game_end: { losses: asCount },
 };
 
 function eventPayload(name, params = {}) {
