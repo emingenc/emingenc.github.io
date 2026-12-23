@@ -8,15 +8,15 @@ Invoke the agent directly via URL — no server, no auth, no API keys:
 
 | Pattern | Example | Behavior |
 |---|---|---|
-| `/#/about` | https://emingenc.github.io/#/about | Auto-run /about on load |
-| `/#/repos` | https://emingenc.github.io/#/repos | Auto-run /repos on load |
-| `/#/g1` | https://emingenc.github.io/#/g1 | Auto-run /g1 on load |
-| `/#/contact` | https://emingenc.github.io/#/contact | Auto-run /contact on load |
-| `/#/skills` | https://emingenc.github.io/#/skills | Auto-run /skills on load |
-| `/#/help` | https://emingenc.github.io/#/help | Auto-run /help on load |
-| `/#/q/{question}` | https://emingenc.github.io/#/q/who+is+emin | Auto-submit natural language query |
-| `?q={question}` | https://emingenc.github.io/?q=what+does+emin+do | Auto-submit query |
-| `?ask={question}` | https://emingenc.github.io/?ask=show+repos | Alias for ?q= |
+| `/#/about` | https://emingenc.com/#/about | Auto-run /about on load |
+| `/#/repos` | https://emingenc.com/#/repos | Auto-run /repos on load |
+| `/#/g1` | https://emingenc.com/#/g1 | Auto-run /g1 on load |
+| `/#/contact` | https://emingenc.com/#/contact | Auto-run /contact on load |
+| `/#/skills` | https://emingenc.com/#/skills | Auto-run /skills on load |
+| `/#/help` | https://emingenc.com/#/help | Auto-run /help on load |
+| `/#/q/{question}` | https://emingenc.com/#/q/who+is+emin | Auto-submit natural language query |
+| `?q={question}` | https://emingenc.com/?q=what+does+emin+do | Auto-submit query |
+| `?ask={question}` | https://emingenc.com/?ask=show+repos | Alias for ?q= |
 
 ## Agent Manifest
 
@@ -43,7 +43,7 @@ Invoke the agent directly via URL — no server, no auth, no API keys:
 
 ## Blog
 
-- [Blog](https://emingenc.github.io/blog): AI engineering, agents, production
+- [Blog](https://emingenc.com/blog): AI engineering, agents, production
 
 ## Contact
 

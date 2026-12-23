@@ -72,6 +72,7 @@
       "years": "Sep 2023 – Mar 2026",
       "location": "Remote",
       "url": "https://goodfintech.ai",
+      "description": "AI systems for financial technology.",
       "highlights": [
         "Designed a multi-tenant AI Agent architecture with strict user isolation, enabling reliable execution across microservices.",
         "Developed a 'Plug-and-Play' Customer Support AI; created a CDN-ready script for clients to deploy custom-trained agents instantly.",
@@ -86,6 +87,7 @@
       "years": "Jun 2022 – Jun 2023",
       "location": "Remote",
       "url": "https://vivoo.io",
+      "description": "Health-tech company — machine learning models and data pipelines.",
       "highlights": [
         "Re-engineered image processing workflows into AWS Step Functions, leveraging parallelism to boost throughput by 300%.",
         "Built an internal R&D validation tool using React and AWS Lambda for real-time testing and monitoring of CV models.",
@@ -99,6 +101,7 @@
       "years": "Oct 2020 – Jun 2022",
       "location": "Ankara, Turkey",
       "url": "https://novit.ai",
+      "description": "Machine learning solutions and AI systems. Company is now known as Archangel Autonomy.",
       "highlights": [
         "Developed a full-stack satellite imagery platform using Django and Vue.js to detect and track maritime vessels.",
         "Trained and deployed YOLO-based edge AI models on NVIDIA Jetson Nano for restricted area human detection.",

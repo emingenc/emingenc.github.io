@@ -224,7 +224,7 @@
         "chatbot",
         "are you ai"
       ],
-      "a": "Yes! I'm an AI agent running <b>100% on-device in your browser</b> using ONNX Runtime Web + WebGPU with SmolLM2-360M. No cloud, no tracking, no API calls."
+      "a": "Yes! I'm an AI agent running <b>100% on-device in your browser</b> with a question matcher (mdbr-leaf-mt, 23M parameters, 26 MB, on WASM) and an optional chat model (Bonsai, 1.7B parameters, 305 MB, on WebGPU). No cloud, no tracking, no API calls."
     },
     {
       "q": "What's your name?",
@@ -1008,7 +1008,7 @@
         "your portfolio site",
         "emin website"
       ],
-      "a": "<b>Emin's AI agent portfolio.</b> Two small models, Needle 26M and SmolLM2 360M, run 100% locally in your browser. No servers, no API calls. Ask <b>How does this work?</b> for the details. <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>The built site is on GitHub</a>."
+      "a": "<b>Emin's AI agent portfolio.</b> Two small models, a question matcher (mdbr-leaf-mt, 23M) and an optional chat model (Bonsai, 1.7B), run 100% locally in your browser. No servers, no API calls. Ask <b>How does this work?</b> for the details. <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>The built site is on GitHub</a>."
     },
     {
       "q": "How does this work?",
@@ -1028,11 +1028,12 @@
         "agent loop",
         "your architecture",
         "explain your architecture",
-        "needle",
-        "smollm2"
+        "bonsai",
+        "mdbr-leaf-mt",
+        "question matcher"
       ],
       "cites": "how",
-      "a": "<b>Two small models and a few tools, all in this tab.</b><ol><li><b>Plan.</b> Needle (26M parameters, a 36 MB download) reads your question and picks a tool. Site questions like this one go straight to this FAQ.</li><li><b>Act.</b> The tool reads Emin's own files: career, repos, skills, posts and notes on this site. Tap the file name under a tool call to see the lines it read.</li><li><b>Observe and evaluate.</b> SmolLM2 (360M parameters, optional, a 278 MB download or 369 MB without WebGPU) helps check the result and handles small talk. A reply that claims something Emin's files don't say is dropped.</li></ol><p>Both run in your browser: Needle on WASM, SmolLM2 on WebGPU (or WASM). <b>0 servers, 0 API calls, no analytics on the home page.</b> Reading a notes file takes about 1 ms (measured 2026-10-17). More than 500 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> draws the loop.</p><p>26M + 360M parameters, over 7,000× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p>"
+      "a": "<b>Two small models and a few tools, all in this tab.</b><ol><li><b>Plan.</b> A question matcher (mdbr-leaf-mt, 23M parameters, a 26 MB download) compares your question with example phrases and picks a tool or a written answer. Site questions like this one go straight to this FAQ.</li><li><b>Act.</b> The tool reads Emin's own files: career, repos, skills, posts and notes on this site. Tap the file name under a tool call to see the lines it read.</li><li><b>Observe and evaluate.</b> Code checks each result. The chat model (Bonsai, 1.7B parameters, optional, a 305 MB download, WebGPU only) handles conversation, and a sentence it writes about Emin shows only when his files cover it.</li></ol><p>Both run in your browser: the matcher on WASM, Bonsai on WebGPU. <b>0 servers, 0 API calls, no analytics on the home page.</b> Reading a notes file takes about 1 ms (measured 2026-10-17). More than 1,000 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> draws the loop.</p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p>"
     },
     {
       "q": "How built?",
@@ -1047,7 +1048,7 @@
         "framework",
         "site tech"
       ],
-      "a": "<b>Astro 5</b> + vanilla JS + <b>ONNX Runtime Web</b>. No React, no heavy frameworks. AI in Web Workers via WebGPU."
+      "a": "<b>Astro 5</b> + vanilla JS + <b>ONNX Runtime Web</b>. No React, no heavy frameworks. AI in Web Workers, on WASM and WebGPU."
     },
     {
       "q": "AI model?",
@@ -1060,7 +1061,7 @@
         "llm model",
         "ai engine"
       ],
-      "a": "<b>SmolLM2-360M-Instruct</b> (WebGPU) + custom ONNX encoder for intent routing. Both local. The chat model is 278 MB (369 MB without WebGPU), cached after first download."
+      "a": "<b>Two local models.</b> A question matcher (mdbr-leaf-mt, 23M parameters, 26 MB, on WASM) and an optional chat model (Bonsai, 1.7B parameters with 1-bit weights, 305 MB, needs WebGPU). Both are cached after the first download."
     },
     {
       "q": "Privacy?",
@@ -1100,7 +1101,7 @@
         "airplane mode",
         "without internet"
       ],
-      "a": "After first visit: <b>yes</b>. Chat model cached in browser (278 MB, or 369 MB without WebGPU). AI works without internet once cached."
+      "a": "<b>Not fully.</b> Opening or reloading this page needs a connection, and so do his posts and the game. Once the page is open and its models have loaded, questions and chat are answered in this tab without one."
     },
     {
       "q": "Downloading message?",
@@ -1112,7 +1113,7 @@
         "download progress",
         "why downloading"
       ],
-      "a": "The chat model downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection a <b>load chat model</b> button asks first. Once cached, <b>later visits are instant.</b> If it downloads again, your browser may be clearing its cache."
+      "a": "The chat model downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection a <b>Start a chat · 305 MB</b> button asks first. Without WebGPU there is no chat. Once cached, <b>a later visit downloads nothing again.</b> If it does, your browser may be clearing its cache."
     },
     {
       "q": "Open source site?",
@@ -1139,7 +1140,7 @@
         "does this site have tests"
       ],
       "cites": "how",
-      "a": "<b>The source repository is private.</b> The built site is public: <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>github.com/emingenc/emingenc.github.io</a>. More than 500 automated tests cover the router, the loop, the answers and the pages. The <a href='/static#how'>profile page</a> has the diagram and the measured numbers."
+      "a": "<b>The source repository is private.</b> The built site is public: <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>github.com/emingenc/emingenc.github.io</a>. More than 1,000 automated tests cover the router, the loop, the answers and the pages. The <a href='/static#how'>profile page</a> has the diagram and the measured numbers."
     },
     {
       "q": "Why this site?",
@@ -1170,7 +1171,7 @@
         "how fast is this",
         "how fast are you"
       ],
-      "a": "WebGPU: <b>15-30 tok/s</b>. First token: 2-5s. WASM: ~3x slower. FAQ and tools: <b>instant</b>, they bypass the chat model. Reading a notes file takes about 1 ms (measured 2026-10-17 in Chromium on a laptop)."
+      "a": "On an Apple M1 Pro in Chrome, the question matcher reads a question in about <b>20 ms</b>. The chat model writes about <b>22 tokens per second</b>, and its first word comes after about half a second. FAQ and tools: <b>instant</b>, they bypass the chat model. Reading a notes file takes about 1 ms (measured 2026-10-17 in Chromium on a laptop)."
     },
     "------ CRESTA AI ------",
     {
@@ -1597,7 +1598,7 @@
         "merhaba",
         "türkçe biliyor"
       ],
-      "a": "Evet! Emin <b>Türk</b>, İngilizce ve Türkçe konuşuyor. Sorularınızı iki dilde de sorabilirsiniz. (Emin is Turkish, speaks both.)"
+      "a": "Evet! Emin <b>Türk</b>, İngilizce ve Türkçe konuşuyor. Buradaki sohbet İngilizce; Türkçe soruların yalnızca bir kısmını yanıtlayabiliyorum. (Emin is Turkish, speaks both. The chat here is in English, and I can answer only some questions in Turkish.)"
     },
     {
       "q": "Nereli?",
@@ -1729,18 +1730,17 @@
         "versus",
         "comparison"
       ],
-      "a": "I'm <b>26M + 360M params, local/private/offline</b>. ChatGPT and Claude are far larger and run in the cloud. Different tools — I'm specialized in Emin, they're generalists."
+      "a": "I'm <b>23M + 1.7B params, local and private</b>. ChatGPT and Claude are far larger and run in the cloud. Different tools — I'm specialized in Emin, they're generalists."
     },
     {
       "q": "Time?",
       "keywords": [
-        "time",
-        "date",
-        "day",
-        "what time",
-        "current time"
+        "current time",
+        "what time is it",
+        "what day is it",
+        "today's date"
       ],
-      "a": "No clock access — I run offline. Check your device! Meanwhile: questions about Emin?"
+      "a": "<b>/time</b> shows this device's clock. Meanwhile: questions about Emin?"
     },
     {
       "q": "Weather?",
@@ -1753,7 +1753,7 @@
         "climate",
         "weather like"
       ],
-      "a": "No weather data — offline. But Emin's in <b>Vancouver</b>, so it probably just rained."
+      "a": "No weather data — I make no API calls. But Emin's in <b>Vancouver</b>, so it probably just rained."
     },
     {
       "q": "Write code?",
@@ -1777,7 +1777,7 @@
         "web search",
         "browse"
       ],
-      "a": "No — 100% local, offline. I answer from what I know about Emin. Web search: use a search engine."
+      "a": "No — 100% local. I answer from what I know about Emin. Web search: use a search engine."
     },
     {
       "q": "Your architecture?",
@@ -1789,7 +1789,7 @@
         "your design",
         "how built"
       ],
-      "a": "<b>ReAct agent:</b> ONNX classifier -> FAQ matcher -> tool router -> LLM fallback (SmolLM2-360M). All vanilla JS in Web Workers. <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>Open source</a>."
+      "a": "<b>ReAct agent:</b> a question matcher (mdbr-leaf-mt, 23M) and an optional chat model (Bonsai, 1.7B). The matcher picks a tool or a written answer, keyword rules take over when it cannot, and code checks the results. All vanilla JS; the models run in Web Workers. <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>Open source</a>."
     },
     {
       "q": "Sorry/oops/nvm",
@@ -2154,7 +2154,7 @@
         "webgpu",
         "wasm"
       ],
-      "a": "This chat runs <b>100% locally in your browser</b> — the models (Needle 26M for routing + SmolLM2 360M for text) download once and run on your machine via WebGPU/WASM. <b>Zero servers, zero API calls, zero tracking.</b> Your data never leaves your browser."
+      "a": "This chat runs <b>100% locally in your browser</b> — the models, a question matcher (mdbr-leaf-mt, 23M) and an optional chat model (Bonsai, 1.7B), download once and run on your machine via WASM and WebGPU. <b>Zero servers, zero API calls, zero tracking.</b> Your data never leaves your browser."
     },
     {
       "q": "Is there a blog?",
