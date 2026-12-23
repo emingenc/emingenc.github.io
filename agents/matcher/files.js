@@ -1,0 +1,1 @@
+export const MATCHER_MODEL="MongoDB/mdbr-leaf-mt",MATCHER_REVISION="1ed41b22ce166d66c24f88ebfc340e1f03adb20f",ORT_VERSION="1.31.1",WIRE_BYTES={runtime:22641,wasm:2798035,graph:220168,weights:23049984,vocab:231508};

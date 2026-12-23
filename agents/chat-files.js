@@ -1,0 +1,1 @@
+export const CHAT_MODEL="onnx-community/Bonsai-1.7B-ONNX",CHAT_REVISION="89d9efdafdad2249a8c8f1568ecf2f1707866d31",TRANSFORMERS_VERSION="4.3.2",CHAT_FILES={graph:503681,weights:290552764,tokenizer:9117036,runtime:141444,wasm:5064453};

@@ -37,4 +37,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://emingenc.github.io/sitemap.xml
+Sitemap: https://emingenc.com/sitemap.xml

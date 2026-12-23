@@ -31,5 +31,5 @@ is the game's public address, kept for reference: nothing displays it, and
 if it would just repeat `path`:
 
 ```js
-{ id: '<slug>', name: '<TITLE>', path: '/<slug>/', url: 'https://emingenc.github.io/<repo>/', desc: '<one-line what it is>' }
+{ id: '<slug>', name: '<TITLE>', path: '/<slug>/', url: 'https://emingenc.com/<repo>/', desc: '<one-line what it is>' }
 ```

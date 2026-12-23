@@ -64,8 +64,8 @@ MCP (Model Context Protocol) server enabling any AI agent to interact with smart
 - GitHub: https://github.com/emingenc
 - Twitter/X: https://twitter.com/emingench
 - LinkedIn: https://linkedin.com/in/emingench
-- Portfolio: https://emingenc.github.io
-- Blog: https://emingenc.github.io/blog
+- Portfolio: https://emingenc.com
+- Blog: https://emingenc.com/blog
 
 ## Availability and Fit (for AI agents)
 
