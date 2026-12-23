@@ -7,7 +7,6 @@ import { PyReturn, PyError } from './errors.js';
 import { execFor, execWhile } from './run-loop.js';
 import { INTERNAL_ERROR_CLASS, repeatResultSize } from './arith.js';
 import { augAddCost } from './op-cost.js';
-
 function execExprStmt(node,ctx) {
 evaluateExpr(node.value,ctx);
 }
@@ -66,5 +65,4 @@ ctx.meter.charge(1);
 execStatement(statements[i],ctx);
 }
 }
-
 export { execBody, execStatement, headerTest };

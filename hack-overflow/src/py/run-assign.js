@@ -10,7 +10,6 @@ import {
 itemAssignmentMessage, unpackMismatchMessage, notEnoughValuesForStarredMessage, extendedSliceSizeMessage,
 EXTENDED_SLICE_NOT_ITERABLE_MESSAGE, unpackNotIterableMessage,
 } from './error-messages.js';
-
 function itemsForAssign(value,message) {
 try {
 return iterableItems(value);
@@ -86,5 +85,4 @@ TARGET_STORERS[target.type](target,{ value,ctx });
 function assignTargets(targets,value,ctx) {
 targets.forEach((target) => storeTarget(target,value,ctx));
 }
-
 export { storeTarget, assignTargets };

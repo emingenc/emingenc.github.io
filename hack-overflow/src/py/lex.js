@@ -227,5 +227,4 @@ throw { line:place.line,col:place.col,message };
 function nodeAt(place,fields) {
 return { line:place.line,col:place.col,...fields };
 }
-
 export { tokenize, TOKEN_TYPES, KEYWORDS, peek, current, advance, tokenIsKeyword, tokenIsOp, atKeyword, atType, atOp, expectType, expectOp, expectKeyword, parseFail, nodeAt, describeToken };

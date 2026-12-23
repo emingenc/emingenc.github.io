@@ -1,6 +1,5 @@
 import { tokenize, TOKEN_TYPES, current, advance, atKeyword, atType, atOp, expectType, expectOp, expectKeyword, parseFail, nodeAt } from './lex.js';
 import { parseTest, parseTestListStarExpr, parseExprListTarget } from './expr.js';
-
 function isSimpleTarget(node) {
 return node.type === 'Name' || node.type === 'Subscript';
 }
@@ -165,5 +164,4 @@ const lexed = tokenize(source);
 if (lexed.error) return { ok:false,line:lexed.error.line,col:lexed.error.col,message:lexed.error.message };
 return runParser(lexed.tokens);
 }
-
 export { parseModule };

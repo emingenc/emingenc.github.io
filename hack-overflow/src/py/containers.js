@@ -1,7 +1,6 @@
 import { hashKey } from './value-types.js';
 import { PyError } from './errors.js';
 import { unhashableContextMessage } from './error-messages.js';
-
 const DICT_KEY_CONTEXT = 'dict key';
 const SET_ELEMENT_CONTEXT = 'set element';
 function isAlwaysHashablePrimitive(value) {
@@ -50,5 +49,4 @@ return had;
 function setValues(set) {
 return Array.from(set.items.values());
 }
-
 export { dictLookup, dictSet, dictHas, dictDelete, dictEntries, setAdd, setHas, setRemove, setValues };

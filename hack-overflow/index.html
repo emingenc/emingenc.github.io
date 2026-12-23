@@ -15,24 +15,26 @@
 <link rel="modulepreload" href="src/view/stage.js">
 <link rel="modulepreload" href="src/view/sound.js">
 <link rel="modulepreload" href="src/view/shell.js">
+<link rel="modulepreload" href="src/view/map-words.js">
 <link rel="modulepreload" href="src/view/device.js">
+<link rel="modulepreload" href="src/core/levels.js">
+<link rel="modulepreload" href="src/core/room/spiders.js">
+<link rel="modulepreload" href="src/core/room/rules.js">
+<link rel="modulepreload" href="src/core/geometry.js">
+<link rel="modulepreload" href="src/core/room/hurt.js">
+<link rel="modulepreload" href="src/core/random.js">
+<link rel="modulepreload" href="src/core/levels/tables.js">
+<link rel="modulepreload" href="src/core/levels/shapes.js">
+<link rel="modulepreload" href="src/core/board.js">
 <link rel="modulepreload" href="src/view/scene.js">
 <link rel="modulepreload" href="src/view/scene/words.js">
 <link rel="modulepreload" href="src/view/scene/pen.js">
 <link rel="modulepreload" href="src/view/room/trace.js">
 <link rel="modulepreload" href="src/view/palette.js">
 <link rel="modulepreload" href="src/view/layout.js">
+<link rel="modulepreload" href="src/view/room/aim.js">
 <link rel="modulepreload" href="src/view/cast/springs.js">
-<link rel="modulepreload" href="src/core/board.js">
-<link rel="modulepreload" href="src/core/geometry.js">
 <link rel="modulepreload" href="src/view/scene/traces.js">
-<link rel="modulepreload" href="src/core/random.js">
-<link rel="modulepreload" href="src/core/levels.js">
-<link rel="modulepreload" href="src/core/room/spiders.js">
-<link rel="modulepreload" href="src/core/room/rules.js">
-<link rel="modulepreload" href="src/core/room/hurt.js">
-<link rel="modulepreload" href="src/core/levels/tables.js">
-<link rel="modulepreload" href="src/core/levels/shapes.js">
 <link rel="modulepreload" href="src/view/scene/screen.js">
 <link rel="modulepreload" href="src/view/camera.js">
 <link rel="modulepreload" href="src/view/scene/legend.js">
@@ -67,6 +69,7 @@
 <link rel="modulepreload" href="src/view/scene/hear.js">
 <link rel="modulepreload" href="src/view/scene/board.js">
 <link rel="modulepreload" href="src/view/scene/waves.js">
+<link rel="modulepreload" href="src/view/scene/map-ending.js">
 <link rel="modulepreload" href="src/view/scene/board-stars.js">
 <link rel="modulepreload" href="src/view/scene/board-ring.js">
 <link rel="modulepreload" href="src/view/scene/board-pieces.js">
@@ -94,6 +97,7 @@
 <link rel="modulepreload" href="src/view/room/pulse.js">
 <link rel="modulepreload" href="src/view/room/padlock.js">
 <link rel="modulepreload" href="src/view/room/marks.js">
+<link rel="modulepreload" href="src/view/room/slim.js">
 <link rel="modulepreload" href="src/view/room/blade.js">
 <link rel="modulepreload" href="src/view/room/layer.js">
 <link rel="modulepreload" href="src/view/room/ground.js">
@@ -101,7 +105,6 @@
 <link rel="modulepreload" href="src/view/room/foes.js">
 <link rel="modulepreload" href="src/view/room/rays.js">
 <link rel="modulepreload" href="src/view/room/cast.js">
-<link rel="modulepreload" href="src/view/room/aim.js">
 <link rel="modulepreload" href="src/view/room/hear.js">
 <link rel="modulepreload" href="src/view/effects.js">
 <link rel="modulepreload" href="src/view/cast/actors.js">
@@ -140,7 +143,7 @@
 <link rel="modulepreload" href="src/analytics.js">
 </head>
 <body>
-<main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Arrow keys turn the aim, Space dashes."></canvas></main>
+<main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Press a place to go there. Arrow keys aim, Space dashes."></canvas></main>
 <div id="live" aria-live="polite" role="status"></div>
 <script type="module" src="src/main.js"></script>
 </body>

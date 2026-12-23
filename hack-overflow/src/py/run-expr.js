@@ -9,7 +9,6 @@ import { evaluateSubscript, evalPySlice } from './run-subscript.js';
 import { applyBinOp, negateValue, posateValue, INTERNAL_ERROR_CLASS, repeatResultSize } from './arith.js';
 import { PyError } from './errors.js';
 import { starredItems } from './run-iterable.js';
-
 const NAME_CONSTANTS = { True:true,False:false,None:NONE };
 function isBareBuiltinName(id,ctx) {
 return Boolean(BUILTINS[id]) && !ctx.scope.has(id) && !ctx.localNames.has(id);
@@ -122,5 +121,4 @@ case 'UnaryMinus':return evalUnaryMinus(node,ctx);
 default:return evaluateRareExpr(node,ctx);
 }
 }
-
 export { evaluateExpr, applyBinOp };

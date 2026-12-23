@@ -15,5 +15,4 @@ constructor(value) {
 this.value = value;
 }
 }
-
 export { PyError, TimeLimitExceeded, PyReturn, ERROR_CLASSES };

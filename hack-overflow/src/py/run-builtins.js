@@ -12,7 +12,6 @@ intTooManyArgsMessage, intArgTypeMessage, absArgCountMessage, absArgTypeMessage,
 SUM_TOO_FEW_ARGS_MESSAGE, sumTooManyArgsMessage, extremeTooFewArgsMessage, extremeEmptyMessage,
 extremeUnexpectedKeywordMessage,
 } from './error-messages.js';
-
 class PyEnumerate {
 constructor(target) {
 this.target = target;
@@ -120,5 +119,4 @@ const BUILTINS = {
 len:callLen,range:callRange,enumerate:callEnumerate,set:callSet,min:callMin,max:callMax,
 int:callInt,sum:callSum,abs:callAbs,
 };
-
 export { BUILTINS, PyEnumerate };

@@ -1,6 +1,5 @@
 import { pyType } from './value-types.js';
 import { pySize, hasPySize } from './size.js';
-
 const LINEAR_METHODS = new Set(['count','index','remove','insert']);
 const SEQUENCE_TYPES = new Set(['list','tuple','str']);
 const ITERABLE_BUILTINS = new Set(['min','max','sum','any','all','list','set','tuple','sorted']);
@@ -41,5 +40,4 @@ return name === 'sorted' ? sortedCost(size) :size;
 function sliceResultCost(result) {
 return pySize(result);
 }
-
 export { containsCost, methodCost, builtinCost, sliceResultCost, augAddCost, joinCost };

@@ -5,7 +5,6 @@ import { evaluateExpr } from './run-expr.js';
 import { starredItems } from './run-iterable.js';
 import { PyError } from './errors.js';
 import { notCallableMessage } from './error-messages.js';
-
 const NO_KEYWORDS = Object.freeze([]);
 function evalArgs(node,ctx) {
 const positional = [];
@@ -42,5 +41,4 @@ if (isBuiltinCall(node,ctx)) return evaluateBuiltinCall(node,ctx);
 if (node.func.type === 'Attribute') return evaluateMethodCall(node,ctx);
 return evaluateOtherCall(node,ctx);
 }
-
 export { evaluateCall };

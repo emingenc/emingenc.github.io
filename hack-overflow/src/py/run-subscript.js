@@ -7,7 +7,6 @@ import { evaluateExpr } from './run-expr.js';
 import { pyRepr } from './repr.js';
 import { PyError } from './errors.js';
 import { notSubscriptableMessage, indexTypeMessage, indexRangeMessage } from './error-messages.js';
-
 const SEQUENCE_KINDS = new Set(['list','tuple','str']);
 function evalSlicePart(node,ctx) {
 return node === null ? NONE :evaluateExpr(node,ctx);
@@ -71,5 +70,4 @@ if (SEQUENCE_KINDS.has(kind)) return readSequence(object,node,ctx);
 evalSubscriptKey(node.slice,ctx);
 throw new PyError('TypeError',notSubscriptableMessage(object));
 }
-
 export { evaluateSubscript, evalPySlice, evalSubscriptKey, boundIndex };

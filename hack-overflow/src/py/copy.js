@@ -1,6 +1,5 @@
 import { pyType, PyTuple, PyDict, PySet } from './value-types.js';
 import { dictEntries, dictSet, setValues, setAdd } from './containers.js';
-
 function copyList(value) {
 return value.map(pyDeepCopy);
 }
@@ -22,5 +21,4 @@ function pyDeepCopy(value) {
 const copy = DEEP_COPIERS[pyType(value)];
 return copy ? copy(value) :value;
 }
-
 export { pyDeepCopy };

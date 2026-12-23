@@ -1,5 +1,4 @@
 import { PyError } from './errors.js';
-
 const NONE = Object.freeze({ pyNone:true });
 class PyTuple {
 constructor(items) {
@@ -98,5 +97,4 @@ const build = HASH_BUILDERS[type];
 if (!build) throw new PyError('TypeError',`unhashable type: '${type}'`);
 return build(value);
 }
-
 export { NONE, PyTuple, PySlice, PyDict, PySet, PyRange, PyBuiltinFunction, pyRangeItem, pyRangeValues, pyType, pyTruthy, hashKey };

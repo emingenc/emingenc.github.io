@@ -1,6 +1,5 @@
 import { PyError } from './errors.js';
 import { nameErrorMessage, unboundLocalMessage } from './error-messages.js';
-
 class RunContext {
 constructor(meter,localNames = new Set()) {
 this.meter = meter;
@@ -16,5 +15,4 @@ throw new PyError('NameError',nameErrorMessage(name));
 function setVar(ctx,name,value) {
 ctx.scope.set(name,value);
 }
-
 export { RunContext, getVar, setVar };

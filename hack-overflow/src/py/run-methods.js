@@ -5,7 +5,6 @@ import { pyRepr } from './repr.js';
 import { PyError } from './errors.js';
 import { extendList } from './run-iterable.js';
 import { noAttributeMessage, methodArgCountMessage } from './error-messages.js';
-
 const LIST_INDEX_NOT_FOUND_MESSAGE = 'list.index(x): x not in list';
 const POP_FROM_EMPTY_MESSAGE = 'pop from empty list';
 const POP_INDEX_OUT_OF_RANGE_MESSAGE = 'pop index out of range';
@@ -101,5 +100,4 @@ const method = group && group[name];
 if (!method) throw new PyError('AttributeError',noAttributeMessage(receiver,name));
 return method;
 }
-
 export { findMethod };

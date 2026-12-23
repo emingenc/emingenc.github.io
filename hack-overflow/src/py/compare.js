@@ -2,7 +2,6 @@ import { pyType, PyDict } from './value-types.js';
 import { dictLookup, dictEntries, dictHas, setHas, setValues } from './containers.js';
 import { PyError } from './errors.js';
 import { compareMessage, containsMessage, stringContainsMessage } from './error-messages.js';
-
 function numeric(type) {
 return type === 'int' || type === 'bool';
 }
@@ -132,5 +131,4 @@ const test = CONTAINS_TESTS[pyType(container)];
 if (!test) throw new PyError('TypeError',containsMessage(container));
 return test(item,container);
 }
-
 export { pyEquals, pyOrder, pyContains };

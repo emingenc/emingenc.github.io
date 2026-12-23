@@ -1,7 +1,6 @@
 import { pyType } from '../py/value-types.js';
 import { pyEquals } from '../py/compare.js';
 import { pyRepr } from '../py/repr.js';
-
 const PAIR_LENGTH = 2;
 function sameValue(got,wanted) {
 if (pyType(got) !== pyType(wanted)) return false;
@@ -33,5 +32,4 @@ function matches(compare,got,wanted) {
 const comparator = COMPARATORS[compare];
 return comparator ? comparator(got,wanted) :sameValue(got,wanted);
 }
-
 export { sameValue, matches };

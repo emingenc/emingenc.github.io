@@ -1,11 +1,9 @@
 import { pyType, PyTuple } from './value-types.js';
 import { PyError } from './errors.js';
 import { binOpTypeMessage, unaryMinusMessage, unaryPlusMessage } from './error-messages.js';
-
 const MAX_INT_MAGNITUDE = Number.MAX_SAFE_INTEGER;
 const ZERO_DIVISION_MESSAGE = 'division by zero';
 const INTERNAL_ERROR_CLASS = 'InternalError';
-
 function isNumericType(type) {
 return type === 'int' || type === 'bool';
 }
@@ -90,7 +88,6 @@ function posateValue(value) {
 if (!isNumericType(pyType(value))) throw new PyError('TypeError',unaryPlusMessage(value));
 return guardIntMagnitude(Number(value));
 }
-
 export {
 applyBinOp, negateValue, posateValue, guardIntMagnitude, isNumericType, INTERNAL_ERROR_CLASS,
 repeatResultSize,

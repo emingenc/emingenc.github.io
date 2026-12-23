@@ -4,7 +4,6 @@ import { execBody } from './run-stmt.js';
 import { PyError, PyReturn, TimeLimitExceeded } from './errors.js';
 import { INTERNAL_ERROR_CLASS } from './arith.js';
 import { collectLocalNames } from './scope.js';
-
 function bindParams(funcNode,args,ctx) {
 funcNode.params.forEach((name,i) => setVar(ctx,name,args[i]));
 }
@@ -26,5 +25,4 @@ if (signal instanceof PyError || signal instanceof TimeLimitExceeded) throw sign
 throw asInternalError(signal);
 }
 }
-
 export { callFunction };

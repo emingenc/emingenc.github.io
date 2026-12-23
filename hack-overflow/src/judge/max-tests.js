@@ -1,8 +1,6 @@
-
 const DEFAULT_STEP = 1;
 const DEFAULT_START = 0;
 const DEFAULT_REVERSE = false;
-
 function genRange({ start,stop,step = DEFAULT_STEP }) {
 const values = [];
 for (let value = start; step > 0 ? value < stop :value > stop; value += step) values.push(value);
@@ -61,13 +59,10 @@ rotate:genRotate,
 concat:genConcat,
 const:genConst,
 };
-
 function resolveMaxArg(argSpec) {
 return MAX_ARG_GENERATORS[argSpec.gen](argSpec);
 }
-
 function maxTestArgs(argSpecs) {
 return argSpecs.map(resolveMaxArg);
 }
-
 export { maxTestArgs, resolveMaxArg, MAX_ARG_GENERATORS };
