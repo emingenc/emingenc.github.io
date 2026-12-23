@@ -31,12 +31,16 @@ else paintDark(pen, room, statusOf(pen, room));
 function paintTable(pen) {
 pen.stage.useFrame(BOARD_FRAME);
 outline(pen.ctx, BOARD);
-paint(pen.ctx, TABLE.colour);
+if (!pen.stage.world) paint(pen.ctx, TABLE.colour);
 line(pen.ctx, { colour: COLOURS.edge, width: TABLE.rim });
 }
 function solvedIn(opening, { board }) {
 const shut = opening.clicked() ? null : opening.shut();
 return shut ? board.solved.filter((id) => id !== shut) : board.solved;
+}
+function lightOf(opening, id, { board }) {
+if (opening.shut() === id) return opening.light();
+return board.solved.includes(id) ? 1 : 0;
 }
 function isComplete(opening, state) {
 return state.board.open.includes(KERNEL.id) && solvedIn(opening, state).length === ROOMS.length;
@@ -80,5 +84,6 @@ hold: parts.opening.hold,
 unlock: parts.opening.unlock,
 chime: parts.stars.chime,
 solvedIn: (state) => solvedIn(parts.opening, state),
+lightOf: (id, state) => lightOf(parts.opening, id, state),
 };
 }

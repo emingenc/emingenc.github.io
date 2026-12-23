@@ -8,10 +8,8 @@ const FOLD = { x: 0.31, y: -0.03 };
 const SHOULDER = { x: 0.43, y: 0.05 };
 const SIDE = { x: 0.4, y: 0.23 };
 const RAGGED = { along: 0.3, deep: 0.75 };
-export function restShape() {
-const [tip, ...tails] = [TIP, ...TAILS].map(({ x: left, y: top }) => [left, top]);
-return { tip, tails, gaps: GAPS.map(({ x: left, y: top }) => [left, top]), sway: 0 };
-}
+const pointsOf = (places) => places.map(({ x: left, y: top }) => [left, top]);
+export const REST = { tip: [TIP.x, TIP.y], tails: pointsOf(TAILS), gaps: pointsOf(GAPS), sway: 0, still: true, wave: 0, time: 0 };
 function traceEdge(ctx, from, to) {
 ctx.quadraticCurveTo(mix(from[0], to[0], RAGGED.along), mix(from[1], to[1], RAGGED.deep), to[0], to[1]);
 }

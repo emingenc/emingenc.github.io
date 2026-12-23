@@ -46,8 +46,12 @@ below: 'A line with : needs a deeper line below it.',
 above: 'A deeper line needs a line with : above it.',
 if: 'This line needs its if above it.',
 };
-export function failureRows({ row, rule, input, right, yours }) {
-const rows = [['line', row], ['rule', RULES[rule]], ['input', input], ['right', right], ['yours', yours]];
+export function failureRows({ build: { failure }, task }) {
+const { isOld, row, rule, input, right, yours } = failure;
+const rows = [
+['last try', isOld && failureTitle(failure, task.size)],
+['line', row], ['rule', RULES[rule]], ['input', input], ['right', right], ['yours', yours],
+];
 return rows.filter(([, text]) => text);
 }
 export function buildWords({ isPickRight, cards }) {

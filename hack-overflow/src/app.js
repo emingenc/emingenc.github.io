@@ -9,6 +9,7 @@ import { createShell } from './view/shell.js';
 import { createSound } from './view/sound.js';
 import { createStage } from './view/stage.js';
 const LONGEST_STEP = 0.05;
+const OPENING_WAIT = 1.6;
 const MIXES = 1e9;
 const MILLISECONDS = 1000;
 const CALM_QUERY = '(prefers-reduced-motion: reduce)';
@@ -47,8 +48,14 @@ else game.toBoard();
 function toggleSound({ game }) {
 game.setSound(!game.state.record.sound);
 }
+function movesScene(app) {
+const waited = app.wait > 0;
+app.wait = 0;
+return Boolean(app.kit.stage.world?.skip()) || waited;
+}
 function pressKey(app, name) {
 app.kit.sound.wake();
+if (movesScene(app)) return true;
 if (!Object.hasOwn(TURNS, name)) {
 KEYS[name](app);
 return true;
@@ -67,6 +74,7 @@ if (!pixel) app.game.aim(null);
 },
 fire(pixel) {
 app.kit.sound.wake();
+if (movesScene(app)) return;
 app.game.press(app.scene.pointAt(pixel, app.game.state));
 app.pointer = null;
 app.game.aim(null);
@@ -78,6 +86,7 @@ keys: (on) => useKeys(app.game.state.board, on),
 function shellCalls(app) {
 const thenCanvas = (act) => () => {
 app.kit.sound.wake();
+movesScene(app);
 act(app);
 app.page.canvas.focus();
 };
@@ -117,23 +126,50 @@ return;
 }
 screen.open({ kind, id, record, isFirst: newcomer, isMuted: !record.sound }, lockCalls(app, screen));
 }
-function createLockKeeper(load, host) {
+function createKeeper(load, boot) {
 let loading = null;
-const keeper = { screen: null, load: () => (loading ??= Promise.resolve().then(load).then(boot).catch(fail)) };
-async function boot(lazy) {
-keeper.screen = await lazy.bootLock(host);
-return keeper.screen;
+const keeper = { screen: null, load: () => (loading ??= Promise.resolve().then(load).then(boot).then(keep).catch(fail)), forget };
+function keep(screen) {
+keeper.screen = screen;
+return screen;
 }
 function fail(error) {
-console.error('The lock screen did not load.', error);
-loading = null;
+console.error('A part of the game did not load.', error);
+forget();
 return null;
 }
+function forget() {
+loading = null;
+keeper.screen = null;
+}
 return keeper;
+}
+async function showWorld(app) {
+const world = await app.worlds.load();
+if (app.stopped) world?.stop();
+else if (world) {
+app.kit.stage.world = world;
+if (app.wait > 0) world.open(app.wait);
+}
+app.wait = 0;
+}
+function loseWorld(app) {
+if (app.stopped) return;
+app.kit.stage.world = null;
+app.worlds.forget();
+app.page.win.requestAnimationFrame(() => showWorld(app));
+}
+function gameSeconds(app, real) {
+const { stage } = app.kit;
+if (!stage.world) app.wait = Math.max(0, app.wait - real);
+const { veil, holds } = stage.world?.step(real, app.game.state) ?? { veil: app.wait ? 0 : 1, holds: app.wait > 0 };
+stage.veil = veil;
+return holds ? 0 : real;
 }
 function hear(app, event) {
 app.scene.hear(event, app.game.state);
 app.shell.hear(event, app.game.state);
+app.kit.stage.world?.hear(event, app.game.state);
 REACTIONS[event.type]?.(app, event);
 const tracked = TRACKED[event.type]?.(event);
 if (tracked) app.analytics.track(...tracked);
@@ -143,7 +179,7 @@ const { game, scene, shell } = app;
 const real = Math.max(0, Math.min(LONGEST_STEP, (now - (app.last ?? now)) / MILLISECONDS));
 app.last = now;
 if (app.pointer) game.aim(scene.pointAt(app.pointer, game.state));
-const simulated = scene.step(real, game.state);
+const simulated = scene.step(gameSeconds(app, real), game.state);
 game.update(simulated);
 const events = game.takeEvents();
 if (events.some((event) => event.type === 'record')) save(app);
@@ -180,6 +216,7 @@ app.shell = createShell(app.page, shellCalls(app));
 app.removers.push(bindInput({ canvas, win }, inputHandlers(app)));
 }
 async function begin(app) {
+showWorld(app);
 await runLoop(app);
 app.locks.load();
 startAnalytics(app);
@@ -189,6 +226,7 @@ app.stopped = true;
 app.page.win.cancelAnimationFrame(app.request);
 for (const remove of app.removers.splice(0)) remove();
 app.locks.screen?.close();
+app.worlds.screen?.stop();
 }
 function storageOf(win) {
 try {
@@ -204,15 +242,20 @@ sound.setMuted(!record.sound);
 return { stage: createStage(canvas, win), effects: createEffects(calm), sound, calm, win, root };
 }
 function createApp(page, options) {
-const { storage = storageOf(page.win), loadLock = () => import('./lock/boot.js'), analytics = pageAnalytics } = options;
+const { storage = storageOf(page.win), analytics = pageAnalytics } = options;
+const { loadLock = () => import('./lock/boot.js'), loadWorld = () => import('./world/index.js') } = options;
 const { record, isReturning, write } = openSave(storage, Math.ceil(Math.random() * MIXES));
 const opened = { returning: isReturning, locks_cleared: solvedKeys(record).length };
 const kit = createKit(page, record);
 const { root, calm, sound, win } = kit;
-const locks = createLockKeeper(loadLock, { root, calm, sound, win });
+const locks = createKeeper(loadLock, (lazy) => lazy.bootLock({ root, calm, sound, win }));
+const worlds = createKeeper(loadWorld, (lazy) => lazy.createWorld({ win, calm, canvas: page.canvas, lost: () => loseWorld(app) }));
 const game = createGame({ record, calm });
-const loop = { pointer: null, last: null, request: null, removers: [], stopped: false, scene: null, shell: null };
-return { page, kit, game, write, analytics, opened, locks, ...loop };
+const { newcomer, mode } = game.state;
+const wait = newcomer && mode === 'room' && !calm && win.WebGL2RenderingContext ? OPENING_WAIT : 0;
+const loop = { pointer: null, last: null, request: null, wait, removers: [], stopped: false, scene: null, shell: null };
+const app = { page, kit, game, write, analytics, opened, locks, worlds, ...loop };
+return app;
 }
 export function startApp(page, options = {}) {
 const app = createApp(page, options);

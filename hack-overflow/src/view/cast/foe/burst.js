@@ -1,9 +1,8 @@
 import { COLOURS } from '../../palette.js';
 import { TURN } from '../../room/trace.js';
 import { hold, mix } from '../springs.js';
-import { drawCloth, drawGaze, drawHole, useFoeFrame } from './draw.js';
+import { drawCloth, drawGaze, drawHole, lookOf, useFace, useFoeFrame } from './draw.js';
 import { placeOf } from './rig.js';
-import { traceRobe } from './robe.js';
 const WHITE = { until: 0.03, grow: 1.12 };
 const TEAR = { seconds: 0.4, far: 0.85, spin: 3.4, shrink: 0.55, calm: 0.2 };
 const EYES = { hold: 0.24, pop: 0.12, size: 1.2, lift: 0.07, high: -0.2, apart: 0.15, calmHold: 0.19, calmPop: 0.06 };
@@ -55,19 +54,20 @@ ctx.moveTo(corners[0][0], corners[0][1]);
 for (let i = 1; i < corners.length; i++) ctx.lineTo(corners[i][0], corners[i][1]);
 ctx.closePath();
 }
-function drawPiece(ctx, rig, { piece, rim }) {
+function drawPiece(ctx, rig, { piece, look }) {
+const { rim, kind } = look;
 tracePiece(ctx, piece);
 ctx.clip();
-drawCloth(ctx, rig, rim);
-drawHole(ctx, rim, { turn: 0 });
-traceRobe(ctx, rig);
+drawCloth(ctx, rig, look);
+if (kind.face.hole) drawHole(ctx, rim, { turn: 0 });
+kind.trace(ctx, rig);
 ctx.clip();
 tracePiece(ctx, piece);
 ctx.strokeStyle = rim;
 ctx.lineWidth = EDGE * 2;
 ctx.stroke();
 }
-function drawPieces(ctx, rig, rim) {
+function drawPieces(ctx, rig, look) {
 const torn = tornAt(rig);
 if (torn >= 1) return;
 const { far, spin, size, alpha } = flightOf(rig, torn);
@@ -79,13 +79,13 @@ ctx.translate(centre[0] + way[0] * far, centre[1] + way[1] * far);
 ctx.rotate(spin * sense);
 ctx.scale(size, size);
 ctx.translate(-centre[0], -centre[1]);
-drawPiece(ctx, rig, { piece, rim });
+drawPiece(ctx, rig, { piece, look });
 ctx.restore();
 }
 }
-function drawWhite(ctx, rig) {
+function drawWhite(ctx, rig, { kind }) {
 ctx.scale(WHITE.grow, WHITE.grow);
-traceRobe(ctx, rig);
+kind.trace(ctx, rig);
 ctx.fillStyle = COLOURS.ink;
 ctx.strokeStyle = COLOURS.ink;
 ctx.lineWidth = EDGE * 2;
@@ -122,23 +122,24 @@ ctx.arc(side * EYES.apart, EYES.high, PUPIL, 0, TURN);
 }
 ctx.fill();
 }
-function drawLastEyes(ctx, rig, rim) {
+function drawLastEyes(ctx, rig, { rim, kind }) {
 const { held, pop } = eyesOf(rig);
 if (rig.burst >= held + pop) return;
 const rise = rig.calm ? 0 : EYES.lift * hold(rig.burst / held, 0, 1);
 ctx.translate(0, -rise);
+useFace(ctx, kind);
 if (rig.burst < held) drawStare(ctx);
 else drawSparks(ctx, hold((rig.burst - held) / pop, 0, 1), rim);
 }
-export function drawBurst(ctx, rig, rims) {
+export function drawBurst(ctx, rig, ink) {
 if (!showsBurst(rig)) return;
-const rim = rims(rig.slow.value);
+const look = lookOf(rig, ink);
 ctx.save();
 useFoeFrame(ctx, rig);
-if (rig.burst < WHITE.until && !rig.calm) drawWhite(ctx, rig);
+if (rig.burst < WHITE.until && !rig.calm) drawWhite(ctx, rig, look);
 else {
-drawPieces(ctx, rig, rim);
-drawLastEyes(ctx, rig, rim);
+drawPieces(ctx, rig, look);
+drawLastEyes(ctx, rig, look);
 }
 ctx.restore();
 }

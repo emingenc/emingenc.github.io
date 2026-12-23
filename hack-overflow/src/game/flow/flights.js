@@ -12,7 +12,7 @@ state.mode = 'flight';
 state.flight = { kind, seconds, elapsed: 0, from, to };
 state.aim = null;
 state.lock = null;
-Object.assign(state.board, { news: [], selected: null, refused: null, tip: null, earned: null });
+Object.assign(state.board, { news: [], selected: null, refused: null, next: null, tip: null, earned: null });
 flow.arrive = arrive;
 flow.send('flight', { kind, from: frameOf(from), to: frameOf(to) });
 }

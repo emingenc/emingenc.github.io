@@ -21,7 +21,7 @@ board.hasSkill = Object.values(record.looks).some(({ n }) => n > 0);
 export function newBoard(record) {
 const board = {
 solved: [], open: [], pending: [], news: [], arrived: SETTLED,
-here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null, tip: null, earned: null,
+here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null, next: null, tip: null, earned: null,
 echoSolved: null, keys: false,
 };
 syncBoard({ board, record });
@@ -36,6 +36,10 @@ export function sectorSolved(board, sector) {
 return ROOMS.filter((room) => room.sector === sector).every((room) => board.solved.includes(room.id));
 }
 export const sectorOf = (id) => roomById(id).sector;
+export function nextSector({ open, solved }) {
+const id = open.find((one) => one !== KERNEL.id && !solved.includes(one));
+return id ? sectorOf(id) : null;
+}
 function stepWords(board, name, seconds) {
 if (!board[name]) return;
 board[name].left -= seconds;

@@ -9,11 +9,11 @@ import { COLOURS } from '../palette.js';
 import { TURN } from '../room/trace.js';
 import { BLEND, layerShare } from './board-blend.js';
 import { circle, clamp, line, paint, segment } from './pen.js';
-const HERO = { size: 0.46, body: 0.3 };
+const HERO = { size: 0.62, kernel: 0.46, body: 0.65 };
 const BOX = { half: 0.34, tall: 1.36, across: 4, up: 6 };
 const CLEAR = { icon: 0.4, kernel: 1.64 };
 const SEARCH = { step: 0.02, lean: 0.43, beside: 0.3, flat: 0.8, probe: 0.01, perLean: 0.7, perBend: 0.9 };
-const SHADE = { wide: 0.26, tall: 0.36, alpha: 0.38 };
+const SHADE = { wide: 0.56, tall: 0.78, alpha: 0.72 };
 const LEAP = { seconds: 0.2, head: 0.65, tail: 0.35, width: 0.2, core: 0.07, spot: 0.15, glow: 0.45 };
 const FLASH = { from: 0.13, until: 0.38, gap: 0.08, rays: 5, fan: 0.55, near: 0.06, long: 0.42, width: 0.06, spot: 0.12 };
 const ARC = { seconds: 0.42, high: 0.25 };
@@ -23,24 +23,22 @@ const NEAR = { from: 2, gone: 3 };
 const leanOf = (up) => Math.atan2(up[0], -up[1]);
 const BOX_POINTS = Array.from({ length: (BOX.across + 1) * BOX.up }, (_, i) => {
 const [column, row] = [i % (BOX.across + 1), Math.floor(i / (BOX.across + 1)) + 1];
-return [(2 * column / BOX.across - 1) * BOX.half * HERO.size, (row / BOX.up) * BOX.tall * HERO.size];
+return [(2 * column / BOX.across - 1) * BOX.half, (row / BOX.up) * BOX.tall];
 });
 function boxFits(shape, stand, keep) {
-return BOX_POINTS.every((place) => {
-const point = placeOn(stand, place);
+return BOX_POINTS.every(([along, high]) => {
+const point = placeOn(stand, [along * stand.size, high * stand.size]);
 return holds(shape, point) && distance(point, keep.at) >= keep.radius;
 });
 }
-function standOn(wall, along) {
+function standOn(wall, along, size) {
 const foot = wall.pointAt(along);
-const feet = [-1, 1].map((side) => wall.pointAt(along + side * BODY.foot * HERO.size));
-const stand = wall.standAt(along, STANCE * HERO.size);
-return { ...stand, foot, feet, lean: leanOf(stand.up), bend: bendAt(wall, along), size: HERO.size };
+const feet = [-1, 1].map((side) => wall.pointAt(along + side * BODY.foot * size));
+const stand = wall.standAt(along, STANCE * size);
+return { ...stand, foot, feet, lean: leanOf(stand.up), bend: bendAt(wall, along, size), size };
 }
-function bendAt(wall, along) {
-const [back, front] = [-1, 1].map((side) => (
-leanOf(wall.standAt(along + side * SEARCH.flat * HERO.size, SEARCH.probe).up)
-));
+function bendAt(wall, along, size) {
+const [back, front] = [-1, 1].map((side) => leanOf(wall.standAt(along + side * SEARCH.flat * size, SEARCH.probe).up));
 return Math.abs(nearestTurn(back, front) - back);
 }
 function costOf({ at, lean, bend }, room) {
@@ -53,9 +51,10 @@ function findStand(room) {
 const shape = boardShape(room);
 const wall = createWall(rimOf(shape));
 const keep = { at: [room.x, room.y], radius: room.kernel ? CLEAR.kernel : CLEAR.icon };
+const size = room.kernel ? HERO.kernel : HERO.size;
 let best = null;
 for (let along = 0; along < wall.length; along += SEARCH.step) {
-const stand = standOn(wall, along);
+const stand = standOn(wall, along, size);
 const cost = costOf(stand, room);
 const isBetter = Math.abs(stand.lean) <= SEARCH.lean && (!best || cost < best.cost);
 if (isBetter && boxFits(shape, stand, keep)) best = { ...stand, cost };
@@ -68,13 +67,13 @@ if (!STANDS.has(room.id)) STANDS.set(room.id, findStand(room));
 return STANDS.get(room.id);
 }
 function middleOf(room) {
-const { at, up } = mapStandOf(room);
-return [at[0] + up[0] * HERO.body, at[1] + up[1] * HERO.body];
+const { at, up, size } = mapStandOf(room);
+return [at[0] + up[0] * HERO.body * size, at[1] + up[1] * HERO.body * size];
 }
 function bodyIn(memory, room) {
 if (memory.body?.id !== room.id) {
-const { foot } = mapStandOf(room);
-const scaled = (corner) => [(corner[0] - foot[0]) / HERO.size, (corner[1] - foot[1]) / HERO.size];
+const { foot, size } = mapStandOf(room);
+const scaled = (corner) => [(corner[0] - foot[0]) / size, (corner[1] - foot[1]) / size];
 const ground = { shape: boardShape(room).map(scaled), feet: [0, 0] };
 memory.body = { id: room.id, hero: createMapHero(memory.calm, ground) };
 }
@@ -147,12 +146,12 @@ const to = wall ? wall.at : middleOf(roomById(board.here));
 if (elapsed < LEAP.seconds) drawStreak(pen, [from, to], elapsed / LEAP.seconds);
 if (wall) drawFlash(pen, wall, (elapsed - FLASH.from) / (FLASH.until - FLASH.from));
 }
-const restPose = (stand) => ({ at: stand.foot, size: HERO.size, lean: stand.lean, turn: 0, landed: 1 });
+const restPose = ({ foot, size, lean }) => ({ at: foot, size, lean, turn: 0, landed: 1 });
 function arcPose(stand, from, age) {
 const done = smooth(smooth(age / ARC.seconds));
 const [left, top] = mixPoint(from.foot, stand.foot, done);
 return {
-at: [left, top - Math.sin(Math.PI * done) * ARC.high], size: mix(from.size, HERO.size, done), lean: stand.lean,
+at: [left, top - Math.sin(Math.PI * done) * ARC.high], size: mix(from.size, stand.size, done), lean: stand.lean,
 turn: (nearestTurn(stand.lean, from.lean) - stand.lean) * (1 - done),
 landed: hold((age - ARC.seconds) / LAND.seconds, 0, 1),
 };
@@ -170,9 +169,9 @@ if (landed <= 0 || landed >= 1) return;
 segment(ctx, [-LAND.spread * landed, 0], [LAND.spread * landed, 0]);
 line(ctx, { colour: COLOURS.teal, width: LAND.mark, alpha: 1 - landed });
 }
-function drawShade({ ctx }) {
+function drawShade({ ctx }, size) {
 ctx.beginPath();
-ctx.ellipse(0, -HERO.body, SHADE.wide, SHADE.tall, 0, 0, TURN);
+ctx.ellipse(0, -HERO.body * size, SHADE.wide * size, SHADE.tall * size, 0, 0, TURN);
 paint(ctx, COLOURS.bg, SHADE.alpha);
 }
 function paintBody(pen, body, { at, size, lean, turn, landed }) {
@@ -183,7 +182,7 @@ ctx.translate(...at);
 ctx.rotate(turn + lean);
 drawMark(pen, landed);
 ctx.scale(1 + squash, 1 - squash);
-drawShade(pen);
+drawShade(pen, size);
 ctx.rotate(-lean);
 body.draw(ctx, { at: [0, 0], size });
 ctx.restore();

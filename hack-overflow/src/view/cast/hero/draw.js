@@ -6,10 +6,10 @@ import { moved, unitOf, wayTo } from '../ways.js';
 import { drawInPixels } from './pixels.js';
 const LOOKS = {
 hero: {
-rim: createRamp(COLOURS.teal, COLOURS.ink), cloth: '#0a3238', fold: '#0f8f7f', limb: createRamp('#0c6f66', '#15b89b'), pixel: createRamp('#0f8f7f', COLOURS.teal),
+rim: createRamp(COLOURS.teal, COLOURS.ink), cloth: '#0d6a62', fold: '#19d3b0', limb: createRamp('#0c6f66', '#15b89b'), pixel: createRamp('#0f8f7f', COLOURS.teal),
 },
 twin: {
-rim: createRamp(COLOURS.violet, COLOURS.ink), cloth: '#1d1740', fold: '#6250b8', limb: createRamp('#46389a', '#7a60d6'), pixel: createRamp('#6250b8', COLOURS.violet),
+rim: createRamp(COLOURS.violet, COLOURS.ink), cloth: '#43328c', fold: '#8a72e8', limb: createRamp('#46389a', '#7a60d6'), pixel: createRamp('#6250b8', COLOURS.violet),
 },
 };
 const FACE_COLOUR = '#04070d';

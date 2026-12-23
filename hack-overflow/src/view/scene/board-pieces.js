@@ -7,10 +7,10 @@ import { COLOURS, sectorColour } from '../palette.js';
 import { drawIcon, iconScale } from './icons.js';
 import { TURN, clamp, line, outline, paint, segment } from './pen.js';
 const PIECES = [...ROOMS, KERNEL];
-const TONES = { closed: '#070d18', open: '#0a1626', wall: '#16273f' };
+const TONES = { closed: '#070d18', open: '#0a1626', wall: '#2a4568' };
 const WALL = 0.14;
 const SOLVED = { alpha: 0.24, glow: 0.62, flow: 4, gap: 0.5 };
-const GLOW = { inset: 0.93, width: 0.36, soft: 1.1, softAlpha: 0.26, low: 0.65, period: 1.8, tip: 0.2, tipWidth: 0.4 };
+const GLOW = { inset: 0.93, width: 0.42, soft: 1.5, softAlpha: 0.3, low: 0.65, period: 1.8, tip: 0.2, tipWidth: 0.46 };
 const BIRTH = { wait: 0.45, gap: 0.35, seconds: 0.6 };
 const POP = { seconds: 0.28, past: 2.4 };
 const REVEAL = { from: 0.12, seconds: 0.4, part: 0.8, hold: 0.6, fade: 1.6, width: 0.13 };
@@ -53,10 +53,12 @@ pen.stage.useFrame({ x: room.x + noOf(pen, room) * REFUSED.reach, y: room.y, k: 
 export function paintSolved(pen, room, part = 1) {
 const { here, arrived } = pen.state.board;
 if (part <= 0) return;
+if (!pen.stage.world) {
 pen.view.floor(room.shape, {
 colour: sectorColour(room.sector), seed: circuitSeed(`${room.id}0`),
 alpha: SOLVED.alpha * part, glow: SOLVED.glow * part, flow: room.id === here && arrived < SOLVED.flow,
 });
+}
 outline(pen.ctx, room.shape);
 line(pen.ctx, { colour: COLOURS.bg, width: SOLVED.gap, alpha: part });
 }
@@ -94,8 +96,10 @@ ctx.restore();
 function paintGround(pen, room, born) {
 const { ctx } = pen;
 outline(ctx, room.shape);
+if (!pen.stage.world) {
 paint(ctx, TONES.closed);
 if (born > 0) paint(ctx, TONES.open, born);
+}
 line(ctx, { colour: TONES.wall, width: WALL });
 }
 function paintDot(pen, room, born) {

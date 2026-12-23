@@ -7,7 +7,7 @@ const missesStars = ({ locks }, earned) => Boolean(earned) && countStars(locks[e
 export function giveTip(flow, earned) {
 const { state } = flow;
 const { board, record } = state;
-if (hintOf(state)) return;
+if (hintOf(state) || board.next !== null) return;
 const fits = { echo: board.echo === 'new', stars: missesStars(record, earned) };
 const tip = Object.keys(KEYS).find((name) => fits[name] && !record.told.includes(KEYS[name]));
 if (!tip) return;

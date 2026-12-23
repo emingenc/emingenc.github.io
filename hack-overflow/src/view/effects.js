@@ -23,6 +23,7 @@ const WORD_LIFE = 0.8;
 const WORD_RISE = 1.4;
 export const WORD_CLIMB = WORD_LIFE * WORD_RISE;
 const WORD_FADE = 2.5;
+const PLATE = { alpha: 0.72, side: 0.25, high: 1.1 };
 const vary = ({ least, range }) => least + Math.random() * range;
 function makeSpark(at, look) {
 const { dir, spread } = look;
@@ -61,9 +62,15 @@ ctx.stroke();
 }
 function drawWord(ctx, word) {
 const { text, colour, size, left } = word;
-ctx.globalAlpha = Math.min(1, left * WORD_FADE);
-ctx.fillStyle = colour;
+const shown = Math.min(1, left * WORD_FADE);
 ctx.font = `${size}px ${FONT}`;
+const wide = ctx.measureText(text).width + 2 * PLATE.side * size;
+const high = PLATE.high * size;
+ctx.globalAlpha = shown * PLATE.alpha;
+ctx.fillStyle = COLOURS.bg;
+ctx.fillRect(word.x - wide / 2, word.y - high / 2, wide, high);
+ctx.globalAlpha = shown;
+ctx.fillStyle = colour;
 ctx.fillText(text, word.x, word.y);
 }
 function drawLive(ctx, { sparks, rings, words }) {

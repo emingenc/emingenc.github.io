@@ -1,7 +1,6 @@
 import { blowWay } from '../cast/actors.js';
-import { hold } from '../cast/springs.js';
-import { WORD_CLIMB } from '../effects.js';
 import { COLOURS, foeColour, sectorColour } from '../palette.js';
+import { placeWords } from './say.js';
 const BUZZ = { burst: 14, hit: 45 };
 const DASH = {
 whoosh: { seconds: 0.16, volume: 0.2, highpass: 700, to: 1500 },
@@ -29,7 +28,9 @@ slow: { factor: 0.3, seconds: 0.2 },
 ring: { inner: 1, radius: 1.35, seconds: 0.2, colour: COLOURS.ink, width: 0.05 },
 chirp: { from: 1200, to: 2100, seconds: 0.16, type: 'sine', volume: 0.12 },
 };
-const SAY = { size: 0.9, lift: 1.15, inward: 2 };
+const REACH = {
+ring: { up: 1.45, down: 1.45, side: 1.45 }, flash: { up: 1.3, down: 1.3, side: 1.3 }, lock: { up: 2, down: 1.15, side: 1.2 },
+};
 const BURST = {
 freeze: 0.08,
 kick: { least: 5, gain: 1, most: 9 },
@@ -41,9 +42,8 @@ thump: { from: 240, to: 45, seconds: 0.34, type: 'triangle' },
 volume: { least: 0.5, gain: 0.05, most: 0.7 },
 climb: { from: 2, to: 4, step: 2, base: 392, top: 784 },
 note: { seconds: 0.24, type: 'square', volume: 0.13 },
-word: { lift: 0.9, size: 0.9, grow: 0.15, letter: 0.2 },
 };
-const LOCK = { above: 1.85, below: 1, gap: 0.15 };
+const WORD = { size: 0.9, grow: 0.15 };
 const SQUASH = {
 kick: 6,
 sparks: { count: 26, speed: 10, colour: COLOURS.red },
@@ -104,8 +104,7 @@ function hearNearMiss(scene, near) {
 const { effects, sound, layer, close } = scene;
 if (close.left > 0 && !layer.room.over) {
 close.left -= 1;
-const [left, top] = near[0];
-sayAt(scene, [left, top - SAY.lift], 'CLOSE');
+say(scene, near[0], { text: 'NEAR MISS', reach: REACH.ring });
 }
 effects.slow(NEAR_MISS.slow.factor, NEAR_MISS.slow.seconds);
 for (const at of near) effects.ring(at, NEAR_MISS.ring);
@@ -133,35 +132,14 @@ sound.noise({ ...BURST.boom, volume });
 glide(sound, { ...BURST.thump, volume });
 sound.tone(sound.note(from + chain * step, base), { ...BURST.note, to: sound.note(to + chain * step, top) });
 }
-function insideWalls({ shape }, across, { text, size }) {
-const corners = shape.map(([corner]) => corner);
-const half = size * BURST.word.letter * text.length;
-return hold(across, Math.min(...corners) + half, Math.max(...corners) - half);
+function say({ effects, layer: { room } }, point, { text, reach, size = WORD.size }) {
+const { at, rises } = placeWords(room, point, { text, size, reach });
+effects.word(at, text, { colour: COLOURS.ink, size, ...(rises ? {} : { rise: 0 }) });
 }
-const underRoof = ({ shape }, size) => Math.min(...shape.map(([, corner]) => corner)) + WORD_CLIMB + size / 2;
-function clearOfLock(room, top, size) {
-const above = top - LOCK.above - LOCK.gap - size / 2;
-if (above >= underRoof(room, size)) return { down: above };
-return { down: top + LOCK.below + LOCK.gap + size / 2, rise: 0 };
-}
-function sayAt({ effects, layer: { room } }, [left, top], text) {
-const words = { text, size: SAY.size };
-const at = [insideWalls(room, left, words), Math.max(top, underRoof(room, SAY.size))];
-effects.word(at, text, { colour: COLOURS.ink, size: SAY.size });
-}
-function offWall({ shape }, [left, top]) {
-const middle = [0, 1].map((axis) => shape.reduce((sum, point) => sum + point[axis], 0) / shape.length);
-const [across, down] = [middle[0] - left, middle[1] - top];
-const part = SAY.inward / (Math.hypot(across, down) || 1);
-return [left + across * part, top + down * part];
-}
-function sayChain({ effects, layer }, { x, y, chain }) {
-const { room, last } = layer;
-const { lift, size: base, grow: growth } = BURST.word;
-const words = { text: `${chain} AT ONCE`, size: base + (chain - 1) * growth };
-const isLocked = last && room.over === 'won';
-const { down, ...more } = isLocked ? clearOfLock(room, y, words.size) : { down: Math.max(y - lift, underRoof(room, words.size)) };
-effects.word([insideWalls(room, x, words), down], words.text, { colour: COLOURS.ink, size: words.size, ...more });
+function sayChain(scene, event) {
+const { room, last } = scene.layer;
+const reach = last && room.over === 'won' ? REACH.lock : REACH.flash;
+say(scene, [event.x, event.y], { text: `${event.chain} AT ONCE`, reach, size: WORD.size + (event.chain - 1) * WORD.grow });
 }
 function hearBurst(scene, event) {
 const { effects, sound, layer } = scene;
@@ -186,7 +164,7 @@ glide(sound, SQUASH.fall);
 }
 function hearReturn(scene, { x, y }) {
 const { sound } = scene;
-sayAt(scene, offWall(scene.layer.room, [x, y]), 'IT IS BACK');
+say(scene, [x, y], { text: 'IT IS BACK', reach: REACH.ring });
 sound.noise(RETURN.scratch);
 glide(sound, RETURN.growl);
 }

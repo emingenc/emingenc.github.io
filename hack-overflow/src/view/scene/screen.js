@@ -39,6 +39,10 @@ const size = viewSize(scene.kit.stage.size, safe);
 const camera = CAMERAS[state.mode]?.(scene, state, size) ?? boardCamera(size);
 return inSafeArea(camera, safe);
 }
+export function restOf(scene, layer) {
+const safe = scene.safe();
+return inSafeArea(targetCamera(viewOf(layer), viewSize(scene.kit.stage.size, safe)), safe);
+}
 export function zoomOf(scene) {
 const { stage } = scene.kit;
 return stage.camera.s / boardCamera(viewSize(stage.size, scene.safe())).s;

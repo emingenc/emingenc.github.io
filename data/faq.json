@@ -349,6 +349,7 @@
         "support agent",
         "customer service"
       ],
+      "proof": "support:cresta",
       "a": "Yes. At <b>Cresta</b> he builds production AI agents for Fortune 500 companies, on a customer experience platform with AI voice and chat agents. At <b>Goodfintech</b> he developed a \"Plug-and-Play\" customer support AI, with a script that lets clients deploy their own trained agent."
     },
     {
@@ -490,6 +491,8 @@
         "best repo",
         "popular repo"
       ],
+      "cites": "repos:1",
+      "proof": "lens:even_glasses",
       "a": "<b>even_glasses</b> (78 stars) — reverse-engineered BLE SDK for G1 smart glasses, the most-starred open-source project. See all: /repos."
     },
     {
@@ -527,6 +530,7 @@
         "gpt bot"
       ],
       "cites": "repos:2",
+      "proof": "router:telegramGPT",
       "a": "<b>telegramGPT</b> (52 stars) — step-by-step guide for building AI Telegram bots with Python + GPT. <a href='https://github.com/emingenc/telegramGPT' target='_blank'>GitHub</a>"
     },
     {
@@ -539,6 +543,7 @@
         "routing",
         "model selection"
       ],
+      "proof": "router:llm_adaptive_router",
       "a": "<b>llm_adaptive_router</b> (6 stars) — intelligent LLM query router. Picks best model based on task, cost, and performance. Smart load balancer for LLMs. <a href='https://github.com/emingenc/llm_adaptive_router' target='_blank'>GitHub</a>"
     },
     {
@@ -1233,6 +1238,7 @@
         "cresta company",
         "about cresta"
       ],
+      "proof": "support:cresta",
       "a": "<a href='https://cresta.com' target='_blank'>Cresta</a> is the leading generative AI platform for customer experience — turning every conversation into a competitive advantage. Its platform gives frontline teams real-time AI coaching during live conversations, powers fully autonomous AI Voice and Chat Agents, analyzes millions of conversations with AI, and translates across 30+ languages in real time. Customers include Fortune 500 companies such as Intuit, Hilton and Alaska Airlines, and Cox. Founded by Stanford AI researchers, backed by Sequoia, a16z, and Greylock."
     },
     {

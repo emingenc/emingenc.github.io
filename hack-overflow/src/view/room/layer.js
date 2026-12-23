@@ -26,7 +26,7 @@ const { calm } = kit;
 const bodies = actors.bodiesOf(room);
 const pen = {
 ctx: kit.stage.ctx, calm, time: calm ? 0 : look.time, colour: look.colour,
-floors, marks, squeeze, bodies, jolt: joltOf(bodies.blow, kit.effects.tremble()),
+clear: Boolean(kit.stage.world), floors, marks, squeeze, bodies, jolt: joltOf(bodies.blow, kit.effects.tremble()),
 };
 const wires = floors.wiresOf(spec.shape, circuitSeed(spec.id + spec.index));
 const scene = { layer, room, wires, ...aimOf(room, look) };

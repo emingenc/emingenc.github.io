@@ -19,15 +19,15 @@ node.style.setProperty('--letters', lettersOf(plates));
 mark(node, 'data-single', plates.length === 1);
 return node;
 }
-function buildReport(doc, failure) {
-const rows = failureRows(failure).flatMap(([name, text]) => [make(doc, 'dt', { text: name }), make(doc, 'dd', { text })]);
+function buildReport(doc, view) {
+const rows = failureRows(view).flatMap(([name, text]) => [make(doc, 'dt', { text: name }), make(doc, 'dd', { text })]);
 return make(doc, 'dl', { className: 'lock-detail', children: rows });
 }
-function buildFailure({ doc, fit }, { rung, build }) {
-const { failure } = build;
-if (!failure) return [];
-const report = buildReport(doc, failure);
-return failure.isOld ? [report] : [report, make(doc, 'p', { className: 'lock-say', text: fit(WORDS.next(rung, build)) })];
+function buildFailure({ doc, fit }, view) {
+const { rung, build } = view;
+if (!build.failure) return [];
+const report = buildReport(doc, view);
+return build.failure.isOld ? [report] : [report, make(doc, 'p', { className: 'lock-say', text: fit(WORDS.next(rung, build)) })];
 }
 export function paintTray(parts, view) {
 const { doc, body } = parts;

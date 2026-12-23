@@ -2,26 +2,25 @@ import { wordScale } from '../layout.js';
 import { COLOURS, sectorColour } from '../palette.js';
 import { layerShare } from './board-blend.js';
 const MOST_PIXELS = 4000;
-const DIM = { board: 0.62, layer: 0.86 };
+const DIM = { board: 0.62, layer: 0.86, world: 1 };
 const SHADE = { top: 84, step: 8, steps: 5, alpha: 0.35 };
-function darken({ stage, ctx }, alpha) {
-if (alpha <= 0) return;
+function shade({ stage, ctx }, alpha, boxes) {
 stage.usePixels();
 ctx.globalAlpha = alpha;
 ctx.fillStyle = COLOURS.bg;
-ctx.fillRect(0, 0, stage.size.width, stage.size.height);
+if (stage.world) ctx.globalCompositeOperation = 'destination-out';
+for (const height of boxes) ctx.fillRect(0, 0, stage.size.width, height);
+ctx.globalCompositeOperation = 'source-over';
 ctx.globalAlpha = 1;
 }
-function shadeTop({ stage, ctx, edges }, part) {
+export function darken(pen, alpha) {
+if (alpha > 0) shade(pen, alpha, [pen.stage.size.height]);
+}
+function shadeTop(pen, part) {
 if (part <= 0) return;
-const scale = wordScale(stage.size);
-stage.usePixels();
-ctx.globalAlpha = SHADE.alpha * part;
-ctx.fillStyle = COLOURS.bg;
-for (let i = 0; i < SHADE.steps; i += 1) {
-ctx.fillRect(0, 0, stage.size.width, edges.top + (SHADE.top + i * SHADE.step) * scale);
-}
-ctx.globalAlpha = 1;
+const scale = wordScale(pen.stage.size);
+const boxes = Array.from({ length: SHADE.steps }, (_, i) => pen.edges.top + (SHADE.top + i * SHADE.step) * scale);
+shade(pen, SHADE.alpha * part, boxes);
 }
 function lookOf({ state, time }, layer) {
 const { run, mode, board } = state;
@@ -37,17 +36,18 @@ time,
 }
 function drawLayer(pen, layer) {
 const { stage, ctx, state } = pen;
-if (stage.useFrame(layer.frame) > MOST_PIXELS) return;
+const next = state.run.layers[layer.index + 1];
+const passed = next ? pen.passed(layer, next) : 0;
+if (stage.useFrame(layer.frame) > MOST_PIXELS || (stage.world && passed >= 1)) return;
 ctx.save();
 if (layer.grow < 1 && !pen.calm) ctx.scale(layer.grow, layer.grow);
 pen.view.draw(layer, lookOf(pen, layer));
 ctx.restore();
-const next = state.run.layers[layer.index + 1];
-if (next) darken(pen, DIM.layer * pen.passed(layer, next));
+if (passed) darken(pen, (stage.world ? DIM.world : DIM.layer) * passed);
 }
 export function dimBoard(pen) {
 const { run } = pen.state;
-if (run) darken(pen, DIM.board * pen.passed(null, run.layers[0]));
+if (run) darken(pen, (pen.stage.world ? DIM.world : DIM.board) * pen.passed(null, run.layers[0]));
 }
 export function drawLayers(pen) {
 const { run, flight } = pen.state;

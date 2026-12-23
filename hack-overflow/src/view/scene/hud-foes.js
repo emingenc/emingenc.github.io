@@ -1,3 +1,4 @@
+import { roomById } from '../../core/levels.js';
 import { drawFoeIcon } from '../cast/foe/index.js';
 import { hold, mix, smooth } from '../cast/springs.js';
 import { COLOURS, foeColour } from '../palette.js';
@@ -16,8 +17,8 @@ const half = (steps * gap + FOES.alive) / 2;
 const middle = Math.min(Math.max(edges.middle, left + half), end - half);
 return { middle, gap, first: middle - (steps * gap) / 2, part: Math.min(1, (gap - FOES.air) / FOES.wide) };
 }
-function drawGone(ctx, at, { shown, part }) {
-drawFoeIcon(ctx, { at, size: FOES.gone * part, colour: COLOURS.dim, alpha: shown * FOES.goneAlpha });
+function drawGone(ctx, at, { shown, part, sector }) {
+drawFoeIcon(ctx, { at, sector, size: FOES.gone * part, colour: COLOURS.dim, alpha: shown * FOES.goneAlpha });
 }
 function drawSparks(ctx, [left, top], { done, colour }) {
 const out = smooth((done - SPARKS.start) / (1 - SPARKS.start));
@@ -31,25 +32,27 @@ ctx.lineTo(left + across * (radius + SPARKS.long * (1 - out)), top + down * (rad
 }
 line(ctx, { colour, width: SPARKS.width, alpha: 1 - out * out });
 }
-function drawPopBody(ctx, at, { done, colour, part }) {
+function drawPopBody(ctx, at, { done, colour, part, sector }) {
 const up = smooth(done / POP.top);
 const down = smooth((done - POP.white) / (POP.end - POP.white));
 const size = FOES.alive * part * mix(mix(1, POP.grow, up), FOES.gone / FOES.alive, down);
 const tint = done < POP.white ? COLOURS.ink : colour;
-drawFoeIcon(ctx, { at, size, colour: tint, alpha: 1 - down });
+drawFoeIcon(ctx, { at, sector, size, colour: tint, alpha: 1 - down });
 }
 function drawPop(ctx, at, look) {
 const left = hold((look.done - POP.top) / (POP.end - POP.top), 0, 1);
-if (left) drawGone(ctx, at, { shown: left, part: look.part });
+if (left) drawGone(ctx, at, { ...look, shown: left });
 if (look.done < POP.end) drawPopBody(ctx, at, look);
 if (look.done > SPARKS.start) drawSparks(ctx, at, look);
 }
 function drawIcon(ctx, at, { index, motion, part }) {
-const colour = foeColour(motion.layer.spec.foes[index].key);
+const { foes, id } = motion.layer.spec;
+const colour = foeColour(foes[index].key);
+const sector = roomById(id)?.sector;
 const age = motion.pops.get(index);
-if (age !== undefined) return drawPop(ctx, at, { done: age / HUD_SECONDS.pop, colour, part });
-if (motion.alive.has(index)) return drawFoeIcon(ctx, { at, size: FOES.alive * part, colour });
-return drawGone(ctx, at, { shown: 1, part });
+if (age !== undefined) return drawPop(ctx, at, { done: age / HUD_SECONDS.pop, colour, part, sector });
+if (motion.alive.has(index)) return drawFoeIcon(ctx, { at, sector, size: FOES.alive * part, colour });
+return drawGone(ctx, at, { shown: 1, part, sector });
 }
 export function drawFoes({ ctx, edges }, motion, { row, top }) {
 for (let index = 0; index < motion.layer.spec.foes.length; index += 1) {

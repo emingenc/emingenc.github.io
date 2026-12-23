@@ -48,12 +48,6 @@ if (Math.abs(dot.value - live) > ARRIVED) emptySheet(ctx, at);
 traceSheet(ctx, place(dot.value), SHEETS.live);
 return paint(ctx, COLOURS.ink);
 }
-function drawDepth({ ctx, edges }, motion, middle) {
-const { depth } = motion.run;
-if (depth < 2) return;
-const place = (index) => [middle + (index - (depth - 1) / 2) * SHEETS.gap, edges.top + ROW.top + SHEETS.below];
-for (let index = 0; index < depth; index += 1) paintSheet(ctx, place, { motion, index });
-}
 function shownFor({ since, calm }, seconds) {
 if (since >= seconds) return 0;
 return calm ? 1 : clamp(Math.min(since * WORDS.comes, (seconds - since) * WORDS.goes));
@@ -64,18 +58,26 @@ ctx.globalAlpha = shown;
 write(ctx, text, { size: WORDS.size, colour: COLOURS.ink, ...look });
 ctx.globalAlpha = 1;
 }
-function drawWords({ ctx, edges, state }, motion, middle) {
-const { run, layer, arrived } = motion;
-if (!arrived || state.legend) return;
-const top = edges.top + ROW.top;
-if (run.depth > 1) {
-const shown = shownFor(motion, HUD_SECONDS.layerWords);
-const beside = [middle + (run.depth * SHEETS.gap) / 2 + WORDS.beside, top + SHEETS.below];
-fadedWords(ctx, `LAYER ${layer.index + 1} OF ${run.depth}`, { shown, at: beside, align: 'left' });
+const canSay = ({ state }, { arrived }) => arrived && !state.legend;
+function drawDepth(pen, motion, middle) {
+const { ctx, edges } = pen;
+const { run: { depth }, layer } = motion;
+if (depth < 2) return;
+const text = `LAYER ${layer.index + 1} OF ${depth}`;
+const shown = canSay(pen, motion) ? shownFor(motion, HUD_SECONDS.layerWords) : 0;
+ctx.font = `${WORDS.size}px ${FONT}`;
+const aside = smooth(shown) * (WORDS.beside + ctx.measureText(text).width) / 2;
+const top = edges.top + ROW.top + SHEETS.below;
+const place = (index) => [middle - aside + (index - (depth - 1) / 2) * SHEETS.gap, top];
+for (let index = 0; index < depth; index += 1) paintSheet(ctx, place, { motion, index });
+fadedWords(ctx, text, { shown, at: [middle - aside + (depth * SHEETS.gap) / 2 + WORDS.beside, top], align: 'left' });
 }
-if (!layer.healed) return;
-const at = [edges.left + WORDS.inset, top + WORDS.heart];
-fadedWords(ctx, `${heartsOf(layer)} LIVES AGAIN`, { shown: shownFor(motion, HUD_SECONDS.healedWords), at, align: 'left' });
+function drawHealed(pen, motion) {
+if (!motion.layer.healed || !canSay(pen, motion)) return;
+const { ctx, edges } = pen;
+const at = [edges.left + WORDS.inset, edges.top + ROW.top + WORDS.heart];
+const shown = shownFor(motion, HUD_SECONDS.healedWords);
+fadedWords(ctx, `${heartsOf(motion.layer)} LIVES AGAIN`, { shown, at, align: 'left' });
 }
 function drawRow(pen, motion, right) {
 if (!motion.presence && !motion.shows) return;
@@ -86,7 +88,7 @@ ctx.translate(0, (smooth(motion.presence) - 1) * (edges.top + SLIDE.rise));
 drawHearts(pen, motion, ROW.top);
 drawFoes(pen, motion, { row, top: ROW.top });
 drawDepth(pen, motion, row.middle);
-drawWords(pen, motion, row.middle);
+drawHealed(pen, motion);
 ctx.restore();
 }
 function signSpot(stage, { frame, room }, radius) {
@@ -165,5 +167,6 @@ const motion = createHudMotion(calm);
 return {
 step: motion.step,
 draw: (pen) => drawHud(pen, motion),
+drawTitle: (pen) => drawLarge(pen, (large) => drawWordmark(large, motion)),
 };
 }

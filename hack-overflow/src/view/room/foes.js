@@ -6,6 +6,7 @@ import { drawGauge, willBurst } from './gauge.js';
 import { drawRays } from './rays.js';
 import { TURN, stroke, traceLine } from './trace.js';
 const FOE = { darkGain: 1.4 };
+const GLANCE = { every: 2, open: 1.2, fade: 0.2, apart: 0.7, alpha: 0.9 };
 const SHIELD = { plates: 6, radius: 0.78, half: 0.041, width: 0.13, edge: 0.07, turn: 0.7, fly: 0.55, tumble: 1.6 };
 const NUMBER = { at: 0.5, room: 0.075 };
 const CORNERS = { width: 0.14, reach: 1.05, swing: 0.1, rate: 16, inner: 0.6 };
@@ -14,6 +15,16 @@ const LINK = { width: 0.06, alpha: 0.55, clear: 0.86, lit: { width: 0.11, alpha:
 const WAY = { dash: 0.16, back: 0.24, half: 0.15 };
 const DIAGONALS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 const alphaOf = (room, foe) => (room.spec.dark ? Math.min(1, foe.seen * FOE.darkGain) : 1);
+function glanceOf({ time, calm }, foe) {
+if (calm) return GLANCE.alpha;
+const now = (time + foe.id * GLANCE.apart) % GLANCE.every;
+return GLANCE.alpha * Math.max(0, Math.min(1, now / GLANCE.fade, (GLANCE.open - now) / GLANCE.fade));
+}
+function drawGlance(pen, foe, share) {
+pen.ctx.globalAlpha = share * glanceOf(pen, foe);
+if (pen.ctx.globalAlpha > 0) pen.bodies.foes.get(foe).drawEyes(pen);
+pen.ctx.globalAlpha = 1;
+}
 function shownOf(turn) {
 const away = Math.abs((turn % 1) - NUMBER.at) - NUMBER.room;
 return Math.max(0, Math.min(1, away / SHIELD.half));
@@ -74,6 +85,7 @@ drawGauge(pen, scene, { foe, colour: foeColour(foe.key) });
 function drawFoe(pen, scene, foe) {
 const { room, preview } = scene;
 const alpha = alphaOf(room, foe);
+if (alpha < 1) drawGlance(pen, foe, 1 - alpha);
 if (alpha <= 0) return;
 pen.ctx.globalAlpha = alpha;
 drawBody(pen, scene, foe);

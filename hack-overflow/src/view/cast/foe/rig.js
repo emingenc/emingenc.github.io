@@ -1,7 +1,9 @@
+import { roomById } from '../../../core/levels.js';
 import { speedFactor } from '../../../core/room.js';
 import { createSpring, follow, hold, mix, smooth } from '../springs.js';
+import { kindOf } from './kinds.js';
 import { pressBy, pressPoint } from './press.js';
-import { GAPS, TAILS, TIP, outlineOf } from './robe.js';
+import { GAPS, TAILS, TIP } from './robe.js';
 import { createStates, shiftOf, stepStates } from './states.js';
 const REACH = 0.63;
 const FULL_SPEED = 2.6;
@@ -29,7 +31,7 @@ calm: false, lean: createSpring(), dragX: createSpring(), dragY: createSpring(),
 lookY: createSpring(foe.dy), slow: createSpring(), along: 1, across: 1, bob: 0, open: 1, risen: 0,
 tip: pointOf(), tails: TAILS.map(pointOf), gaps: GAPS.map(pointOf), sway: 0,
 states: createStates(room, foe), shift: pointOf(), press: null, burst: null,
-label: foe.order === undefined ? '' : String(foe.order),
+label: foe.order === undefined ? '' : String(foe.order), sector: roomById(room.spec.id)?.sector,
 };
 shapeRobe(rig);
 pressRobe(rig);
@@ -109,6 +111,7 @@ const flat = (right * normal[0] + down * normal[1]) * (along - across);
 const shift = shiftOf(rig, pointOf());
 return [shift[0] + right * across + normal[0] * flat, shift[1] + down * across + normal[1] * flat];
 }
+const outlineOf = (rig) => kindOf(rig.sector).outline(rig);
 function pressRobe(rig) {
 rig.press = pressBy(rig.foe, outlineOf(rig).map((point) => fromPlace(rig, point)));
 }

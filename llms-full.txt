@@ -33,6 +33,9 @@ Flutter implementation of Bluetooth Low Energy connectivity for G1 smart glasses
 ### visionlink (★11)
 Real-time operating system for managing multiple G1 smart glasses connections simultaneously. Enables multi-device orchestration.
 
+### even_glasses_redis_control (★7)
+Controls G1 smart glasses through Redis, on top of even_glasses. Any program can publish one of 12 commands, and the glasses carry it out.
+
 ### llm_adaptive_router (★6)
 Intelligent query routing system that selects the optimal LLM model based on task requirements, cost constraints, and performance characteristics.
 

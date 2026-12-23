@@ -52,13 +52,14 @@ for (const leg of body.legs) Object.assign(leg, { state: 'air', foot: placeOn(bo
 }
 const goalBelow = ({ home, side }) => [home * RISE.tuck, RISE.drop, side * RISE.tuck];
 const ENDS = { rise: RISE.seconds, hop: HOP.seconds, fall: FALL.seconds };
+const isBeaten = ({ room, spider }) => spider.away > 0 || room.over === 'won';
 function changeMode(body) {
 const { spider, mode, since } = body;
 const isAway = mode === 'fall' || mode === 'gone';
 const isDone = since >= (ENDS[mode] ?? Infinity);
 const bites = spider.fleeing > 0 && !body.fled;
 body.fled = spider.fleeing > 0;
-if (spider.away > 0) {
+if (isBeaten(body)) {
 if (!isAway) setMode(body, 'fall');
 else if (isDone) setMode(body, 'gone');
 } else if (isAway) enter(body);

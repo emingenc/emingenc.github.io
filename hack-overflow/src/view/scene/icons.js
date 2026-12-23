@@ -32,7 +32,7 @@ ctx.translate(aside * GLANCE.shift * pixel, top * pixel);
 ctx.rotate(aside * GLANCE.lean);
 circle(ctx, [0, 0], GHOST.halo * pixel * grow);
 paint(ctx, COLOURS.red, alpha * GHOST.haloAlpha);
-drawFoeIcon(ctx, { at: [0, 0], size, colour: COLOURS.red, alpha, eyes: { open, aside } });
+drawFoeIcon(ctx, { at: [0, 0], sector: room.sector, size, colour: COLOURS.red, alpha, eyes: { open, aside } });
 ctx.restore();
 }
 function drawLock(pen, { room, pixel, grow }) {

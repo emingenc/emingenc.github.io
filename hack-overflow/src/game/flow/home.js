@@ -1,5 +1,5 @@
 import { KERNEL, ROOMS } from '../../core/levels.js';
-import { sectorOf, sectorSolved } from './board-state.js';
+import { nextSector, sectorOf, sectorSolved } from './board-state.js';
 import { startEnding } from './ending.js';
 import { boardTarget, startFlight } from './flights.js';
 import { FAILED_SECONDS } from './numbers.js';
@@ -9,6 +9,7 @@ const { board } = flow.state;
 const sector = sectorOf(key);
 if (!sectorSolved(board, sector)) return;
 board.wave = { sector, elapsed: 0 };
+board.next = nextSector(board);
 flow.send('sector-complete', { sector });
 }
 function announce(flow, key) {

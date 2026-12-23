@@ -1,11 +1,11 @@
-import { KERNEL, ROOMS } from '../../core/levels.js';
+import { KERNEL, ROOMS, SECTORS } from '../../core/levels.js';
 import { stepGhost } from './ghost.js';
 import { liveLayer } from './layers.js';
 import { lessonNow } from './lessons.js';
 import { stepNote } from './notes.js';
-import { FEW_LOCKS, FIRST_ROOM } from './numbers.js';
+import { FEW_LOCKS, FIRST_ROOM, NEXT_PLACE } from './numbers.js';
 const WORDS = {
-tap: 'TAP TO CUT THE ROOM',
+tap: 'TAP TO CUT THE DARK',
 squeeze: 'SQUEEZE IT UNTIL IT BURSTS',
 goal: 'FILL EACH RING TO BURST THE GHOSTS',
 pairs: 'FILL ONE RING OF EACH PAIR',
@@ -45,11 +45,13 @@ return run.cuts ? WORDS.squeeze : WORDS.tap;
 function echoWords({ family, stars }) {
 return `ECHO SOLVED\n${family}: ${['NO STAR', '1 STAR'][stars] ?? `${stars} STARS`} IN SKILL`;
 }
+const nextPlace = ({ next, arrived }) => (arrived < NEXT_PLACE ? null : `NOW WAKE ${SECTORS[next].place}`);
 function boardHint({ board, record }) {
 if (board.refused) return board.refused.room === KERNEL.id ? WORDS.allRooms : WORDS.refused;
 if (board.failed) return WORDS.failed;
 if (board.echoSolved) return echoWords(board.echoSolved);
 if (board.solved.length === ROOMS.length && !record.ended) return WORDS.kernel;
+if (board.next !== null) return nextPlace(board);
 if (board.tip) return TIPS[board.tip];
 return isNew(board) ? WORDS.glow : null;
 }

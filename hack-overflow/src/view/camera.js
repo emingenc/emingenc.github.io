@@ -26,7 +26,7 @@ y: frame.y + ((top + bottom) / 2 - (middle - height / 2) / zoom) * frame.k,
 s: zoom / frame.k,
 };
 }
-function extent(shape, axis) {
+export function extent(shape, axis) {
 const values = shape.map((corner) => corner[axis]);
 return [Math.min(...values), Math.max(...values)];
 }

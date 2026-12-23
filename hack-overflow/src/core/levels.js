@@ -5,12 +5,12 @@ import { KERNEL_LAYERS, NODES } from './levels/tables.js';
 import { hashText, seeded } from './random.js';
 import { spiderPlace } from './room/spiders.js';
 export const SECTORS = [
-{ id: 'hash', name: 'ARRAYS & HASHING', colour: 'teal', rule: 'link' },
-{ id: 'two-pointers', name: 'TWO POINTERS', colour: 'blue', rule: 'twin' },
-{ id: 'stack', name: 'STACK', colour: 'pink', rule: 'shield' },
-{ id: 'binary-search', name: 'BINARY SEARCH', colour: 'amber', rule: 'dark' },
-{ id: 'window', name: 'SLIDING WINDOW', colour: 'green', rule: 'band' },
-{ id: 'kernel', name: 'KERNEL', colour: 'ink', rule: 'last' },
+{ id: 'hash', name: 'ARRAYS & HASHING', place: 'THE ARCHIVE', colour: 'teal', rule: 'link' },
+{ id: 'two-pointers', name: 'TWO POINTERS', place: 'THE NARROWS', colour: 'blue', rule: 'twin' },
+{ id: 'stack', name: 'STACK', place: 'THE HARBOUR', colour: 'pink', rule: 'shield' },
+{ id: 'binary-search', name: 'BINARY SEARCH', place: 'THE STEPWELL', colour: 'amber', rule: 'dark' },
+{ id: 'window', name: 'SLIDING WINDOW', place: 'THE NIGHT LINE', colour: 'green', rule: 'band' },
+{ id: 'kernel', name: 'KERNEL', place: 'THE MACHINE', colour: 'ink', rule: 'last' },
 ];
 const KERNEL_NODE = { id: 'kernel', sector: 5, from: [], layers: KERNEL_LAYERS };
 const KERNEL_PIECE = 24;
