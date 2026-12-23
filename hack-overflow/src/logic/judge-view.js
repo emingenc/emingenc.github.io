@@ -8,7 +8,6 @@ import { Meter, budgetFor, sizeOfArgs } from '../py/meter.js';
 import { callFunction } from '../py/run.js';
 import { pyDeepCopy } from '../py/copy.js';
 import { PyError, TimeLimitExceeded } from '../py/errors.js';
-import { parseCandidate } from './parse-bridge.js';
 
 function fullJudge(catalog,key,text) {
 const problem = catalog.problemByKey.get(key);
@@ -41,22 +40,13 @@ input:testCase.args,expected:testCase.expected,got:outcome.got,error:outcome.err
 message:outcome.errorMessage,errorText:errorText(outcome.error,outcome.errorMessage),pass:outcome.pass,
 };
 }
-function runMessage(exampleCount,hiddenCount) {
-return `EXAMPLES PASS ${exampleCount}/${exampleCount}. SUBMIT runs all ${hiddenCount} hidden tests and the max test.`;
-}
-function passedExamplesMessage(examples,counts) {
-const allPassed = examples.every((example) => example.pass);
-if (!allPassed) return null;
-return runMessage(counts.examples,counts.hidden);
-}
 function examplesFor(catalog,key,text) {
 const problem = catalog.problemByKey.get(key);
 const func = compileLine(problem,text);
-if (!func) return { ok:false,syntaxError:parseCandidate(problem,text),examples:[],message:null };
+if (!func) return { ok:false,examples:[] };
 const context = catalog.contextFor(key);
 const compiled = compiledLine(func,problem,context);
-const examples = exampleCases(context).map((testCase) => exampleView(compiled,testCase));
-return { ok:true,syntaxError:null,examples,message:passedExamplesMessage(examples,context.counts) };
+return { ok:true,examples:exampleCases(context).map((testCase) => exampleView(compiled,testCase)) };
 }
 
 export { fullJudge, isFullPass, examplesFor };

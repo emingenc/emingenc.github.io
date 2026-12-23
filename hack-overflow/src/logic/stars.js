@@ -10,7 +10,6 @@ const FEW_FAILS_CEILING = 2;
 const FIRST_TRY_OPEN = 'open';
 const FIRST_TRY_WON = 'won';
 const FIRST_TRY_LOST = 'lost';
-const FIRST_TRY_RULE = 'First try = your first BREACH. PROBE is free.';
 
 function countFailedSubmits(submitted) {
 return submitted.filter((entry) => !isFullPass(entry.outcomes)).length;
@@ -25,33 +24,5 @@ if (firstTryFor(submitted) === FIRST_TRY_WON) return THREE_STARS;
 const failed = countFailedSubmits(submitted);
 return failed <= FEW_FAILS_CEILING ? TWO_STARS :ONE_STAR;
 }
-const GRADE_A_RATIO = 0.8;
-const GRADE_B_RATIO = 0.5;
-function isCleanBreach(starsList) {
-return starsList.length > 0 && starsList.every((stars) => stars === MAX_STARS_PER_LOCK);
-}
-function starsRatio(starsList) {
-if (starsList.length === 0) return 0;
-const earned = starsList.reduce((sum,stars) => sum + stars,0);
-return earned / (starsList.length * MAX_STARS_PER_LOCK);
-}
-function gradeFor(starsList) {
-if (isCleanBreach(starsList)) return 'S';
-const ratio = starsRatio(starsList);
-if (ratio >= GRADE_A_RATIO) return 'A';
-return ratio >= GRADE_B_RATIO ? 'B' :'C';
-}
 
-export {
-MAX_STARS_PER_LOCK,
-GRADE_A_RATIO,
-GRADE_B_RATIO,
-FIRST_TRY_OPEN,
-FIRST_TRY_WON,
-FIRST_TRY_LOST,
-FIRST_TRY_RULE,
-starsFor,
-firstTryFor,
-isCleanBreach,
-gradeFor,
-};
+export { MAX_STARS_PER_LOCK, starsFor, firstTryFor };

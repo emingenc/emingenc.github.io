@@ -35,12 +35,12 @@ indices[j] = swap;
 }
 return indices;
 }
-function traySeed(problem,day,attempt) {
-return `${problem.key}:tray:${day}:${attempt}`;
+function traySeed(problem,attempt) {
+return `${problem.key}:tray:0:${attempt}`;
 }
-function buildTray(problem,day,attempt) {
-const order = seededPermutation(problem.palette.length,traySeed(problem,day,attempt));
+function buildTray(problem,attempt) {
+const order = seededPermutation(problem.palette.length,traySeed(problem,attempt));
 return { order,labels:order.map((paletteIndex) => problem.palette[paletteIndex]) };
 }
 
-export { hashStr, mulberry32, seededPermutation, buildTray };
+export { buildTray };

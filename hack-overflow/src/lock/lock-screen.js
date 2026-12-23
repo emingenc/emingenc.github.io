@@ -1,4 +1,4 @@
-import { lockHistory, newLockRun } from '../game/lock-run.js';
+import { lockHistory, newLockRun } from './lock-run.js';
 import { testCounts } from '../judge/counts.js';
 import { act, VERDICT_WORDS, view } from '../logic/index.js';
 import { cue } from './screen/cues.js';
