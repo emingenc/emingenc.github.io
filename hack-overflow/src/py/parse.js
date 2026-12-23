@@ -81,32 +81,22 @@ expectOp(parser,':');
 const body = parseSuite(parser);
 return nodeAt(start,{ type:'For',target,iterable,body,orelse:parseOptionalElse(parser) });
 }
-function parseWhileStmt(parser) {
+function parseTested(parser,type,parseRest) {
 const start = current(parser);
 advance(parser);
 const test = parseTest(parser);
 expectOp(parser,':');
 const body = parseSuite(parser);
-return nodeAt(start,{ type:'While',test,body,orelse:parseOptionalElse(parser) });
+return nodeAt(start,{ type,test,body,orelse:parseRest(parser) });
 }
-function parseElifClause(parser) {
-const start = current(parser);
-advance(parser);
-const test = parseTest(parser);
-expectOp(parser,':');
-const body = parseSuite(parser);
-return [nodeAt(start,{ type:'If',test,body,orelse:parseElifOrElse(parser) })];
+function parseWhileStmt(parser) {
+return parseTested(parser,'While',parseOptionalElse);
 }
 function parseElifOrElse(parser) {
-return atKeyword(parser,'elif') ? parseElifClause(parser) :parseOptionalElse(parser);
+return atKeyword(parser,'elif') ? [parseIfStmt(parser)] :parseOptionalElse(parser);
 }
 function parseIfStmt(parser) {
-const start = current(parser);
-advance(parser);
-const test = parseTest(parser);
-expectOp(parser,':');
-const body = parseSuite(parser);
-return nodeAt(start,{ type:'If',test,body,orelse:parseElifOrElse(parser) });
+return parseTested(parser,'If',parseElifOrElse);
 }
 const COMPOUND_STATEMENTS = { def:parseFunctionDef,for:parseForStmt,while:parseWhileStmt,if:parseIfStmt };
 const AUG_ASSIGN_OPS = new Set(['+=','-=','*=','//=','%=']);
@@ -175,27 +165,5 @@ const lexed = tokenize(source);
 if (lexed.error) return { ok:false,line:lexed.error.line,col:lexed.error.col,message:lexed.error.message };
 return runParser(lexed.tokens);
 }
-function chipStartColumns(chips,indent) {
-const columns = [];
-let offset = indent;
-for (const chip of chips) {
-columns.push(offset);
-offset += chip.length + 1;
-}
-return columns;
-}
-function chipIndexForColumn(chips,indent,col) {
-const columns = chipStartColumns(chips,indent);
-for (let index = columns.length - 1; index >= 0; index -= 1) {
-if (col >= columns[index]) return index;
-}
-return 0;
-}
-function parseProgram(options) {
-const result = parseModule(options.source);
-if (result.ok) return result;
-if (result.line !== options.slotLine) return { ok:false,chip:options.chips.length - 1,message:result.message };
-return { ok:false,chip:chipIndexForColumn(options.chips,options.indent,result.col),message:result.message };
-}
 
-export { parseModule, parseProgram };
+export { parseModule };

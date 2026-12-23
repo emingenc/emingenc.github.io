@@ -25,6 +25,7 @@ const SOLVED = {
   noise: { seconds: 0.35, volume: 0.2, highpass: 200, lowpass: 5000, to: 700 },
 };
 const REVEAL = { notes: 4, base: 392, wait: 0.45, room: 0.35, gap: 0.06, tone: { seconds: 0.26, type: 'triangle', volume: 0.12 } };
+const STAR = { base: 523, step: 2, tone: { seconds: 0.18, type: 'triangle', volume: 0.12 } };
 const REFUSED = { from: 150, to: 90, seconds: 0.16, type: 'square', volume: 0.12, lowpass: 900 };
 
 function playTone(sound, { from, ...look }) {
@@ -59,9 +60,16 @@ function onRoomEnter(scene, event, state) {
   if (event.cold) scene.kit.effects.rebase(state.run.layers[0].frame);
 }
 
-function onLockCleared(scene, event, state) {
-  scene.cleared = event.key;
-  scene.board.hold(event.key);
+function listenForStars({ board, kit: { sound } }) {
+  board.chime((place) => sound.tone(sound.note(place * STAR.step, STAR.base), STAR.tone));
+}
+
+function onLockCleared(scene, { kind, id }, state) {
+  if (kind === 'echo') return;
+  listenForStars(scene);
+  if (kind !== 'lock') return;
+  scene.cleared = id;
+  scene.board.hold(id);
   if (state.board.solved.length === ROOMS.length) scene.kernel.hidden = true;
 }
 

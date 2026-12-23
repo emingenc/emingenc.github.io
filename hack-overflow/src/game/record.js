@@ -1,74 +1,23 @@
-export const RECORD_KEY = 'ho-cut-v1';
+import { mergeRecords } from './record/merge.js';
+import { oldSave } from './record/old-saves.js';
+import { newRecord, repairRecord } from './record/repair.js';
 
-const GRID_KEY = 'ho-grid-v1';
-const ONELINER_KEY = 'ho-oneliner-v1';
-const OLD_VERSION = 1;
-const NEVER_SOLVED = -1;
-const BEST_MAX = 3;
+export { newRecord };
 
-export function newRecord() {
-  return { version: 1, locks: {}, cleared: {}, pending: {}, told: [], sound: true, ended: false };
-}
-
-function isObject(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function countOf(value) {
-  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-}
-
-function listOf(value) {
-  return Array.isArray(value) ? value : [];
-}
-
-function keptEntries(raw, keys, repair) {
-  const entries = Object.entries(isObject(raw) ? raw : {})
-    .filter(([key]) => keys.has(key))
-    .map(([key, value]) => [key, repair(value)])
-    .filter(([, value]) => value !== null);
-  return Object.fromEntries(entries);
-}
-
-function repairLock(value) {
-  const clears = countOf(value?.clears);
-  return clears > 0 ? { best: Math.min(BEST_MAX, countOf(value.best)), clears } : null;
-}
-
-function isHistoryEntry(entry) {
-  return typeof entry?.text === 'string' && typeof entry.outcomes === 'string';
-}
-
-function repairTries(list) {
-  return listOf(list).filter(isHistoryEntry).map(({ text, outcomes }) => ({ text, outcomes }));
-}
-
-function repairHistory(value) {
-  if (!isObject(value)) return null;
-  return {
-    submitted: repairTries(value.submitted),
-    visibleFails: countOf(value.visibleFails),
-    revealed: value.revealed === true,
-  };
-}
-
-function repairRecord(data, keys) {
-  return {
-    ...newRecord(),
-    locks: keptEntries(data?.locks, keys, repairLock),
-    cleared: keptEntries(data?.cleared, keys, (value) => (value === true ? true : null)),
-    pending: keptEntries(data?.pending, keys, repairHistory),
-    told: listOf(data?.told).filter((id) => typeof id === 'string'),
-    sound: data?.sound !== false,
-    ended: data?.ended === true,
-  };
-}
+export const RECORD_KEY = 'ho-cut-v2';
 
 function readText(storage, key) {
   try {
     return storage.getItem(key);
   } catch {
     return undefined;
+  }
+}
+
+function writeText(storage, text) {
+  try {
+    storage.setItem(RECORD_KEY, text);
+  } catch {
   }
 }
 
@@ -80,54 +29,26 @@ function parsedJson(text) {
   }
 }
 
-function oldSave(storage, key) {
-  const data = parsedJson(readText(storage, key));
-  return data?.version === OLD_VERSION ? data : null;
+const recordIn = (text) => repairRecord(parsedJson(text));
+
+function createWriter(storage, record, last) {
+  return () => {
+    const text = readText(storage, RECORD_KEY);
+    const isFromOtherTab = Boolean(text) && text !== last;
+    if (isFromOtherTab) Object.assign(record, mergeRecords(record, recordIn(text), recordIn(last)));
+    last = JSON.stringify(record);
+    if (text !== undefined) writeText(storage, last);
+    return isFromOtherTab;
+  };
 }
 
-function gridLocks(data) {
-  return Object.entries(data?.locks ?? {})
-    .filter(([, lock]) => isObject(lock))
-    .map(([key, lock]) => [key, { best: lock.best, clears: Math.max(1, countOf(lock.clears)) }]);
-}
-
-function onelinerLocks(data) {
-  return Object.entries(data?.profile?.problems ?? {})
-    .filter(([, problem]) => Number.isFinite(problem?.solvedSeq) && problem.solvedSeq !== NEVER_SOLVED)
-    .map(([key]) => [key, { best: 1, clears: 1 }]);
-}
-
-function higherLock(held, next) {
-  return { best: Math.max(countOf(held?.best), countOf(next.best)), clears: Math.max(countOf(held?.clears), next.clears) };
-}
-
-function importedLocks(storage) {
-  const found = [...gridLocks(oldSave(storage, GRID_KEY)), ...onelinerLocks(oldSave(storage, ONELINER_KEY))];
-  const locks = new Map();
-  for (const [key, lock] of found) locks.set(key, higherLock(locks.get(key), lock));
-  return Object.fromEntries(locks);
-}
-
-function importOldSaves(storage, keys) {
-  const record = repairRecord({ locks: importedLocks(storage) }, keys);
-  saveRecord(storage, record);
-  return { record, imported: solvedKeys(record).length };
-}
-
-export function loadRecord(storage, lockKeys) {
-  const keys = new Set(lockKeys);
+export function openSave(storage) {
   const text = readText(storage, RECORD_KEY);
-  if (text === null) return importOldSaves(storage, keys);
-  return { record: repairRecord(parsedJson(text), keys), imported: 0 };
-}
-
-export function saveRecord(storage, record) {
-  try {
-    storage.setItem(RECORD_KEY, JSON.stringify(record));
-    return true;
-  } catch {
-    return false;
-  }
+  const older = text === null ? oldSave((key) => parsedJson(readText(storage, key))) : null;
+  const record = older ? repairRecord(older) : recordIn(text);
+  const write = createWriter(storage, record, text);
+  if (text === null) write();
+  return { record, isReturning: Boolean(text || older), write };
 }
 
 export function isSolved(record, key) {

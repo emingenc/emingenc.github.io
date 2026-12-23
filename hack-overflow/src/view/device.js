@@ -4,7 +4,9 @@ const MOUSE_WORDS = {
 };
 const FINGER_WORDS = new RegExp(`\\b(${Object.keys(MOUSE_WORDS).join('|')})\\b`, 'g');
 
+export const hasMouse = (win) => win.matchMedia(MOUSE).matches;
+
 export function wordsFor(win) {
-  if (!win.matchMedia(MOUSE).matches) return (text) => text;
+  if (!hasMouse(win)) return (text) => text;
   return (text) => text.replace(FINGER_WORDS, (word) => MOUSE_WORDS[word]);
 }

@@ -6,6 +6,7 @@ import { createChipLight, drawKernel } from './board-kernel.js';
 import { createOpening } from './board-open.js';
 import { bornOf, drawReveal, paintDark, paintSolved, useRoomFrame } from './board-pieces.js';
 import { createRing } from './board-ring.js';
+import { createStars } from './board-stars.js';
 import { line, outline, paint } from './pen.js';
 import { drawWaves } from './waves.js';
 
@@ -54,6 +55,7 @@ function drawBoard(parts, pen) {
   const full = boardPen(pen, parts.opening);
   paintTable(full);
   for (const room of PIECES) paintPiece(full, room, parts.opening);
+  parts.stars.draw(full, parts.opening.shut());
   full.stage.useFrame(BOARD_FRAME);
   for (const id of full.state.board.news) drawReveal(full, id);
   drawKernel(full, parts.light.of(isComplete(parts.opening, full.state)));
@@ -62,8 +64,9 @@ function drawBoard(parts, pen) {
   drawWaves(full);
 }
 
-function stepBoard({ calm, opening, light, hero, ring }, seconds, state) {
+function stepBoard({ calm, opening, light, hero, ring, stars }, seconds, state) {
   opening.step(seconds, state);
+  stars.step(seconds, { state, shut: opening.shut() });
   if (UNSEEN.has(state.mode)) {
     hero.step(0, { state, calm });
     return;
@@ -76,12 +79,14 @@ function stepBoard({ calm, opening, light, hero, ring }, seconds, state) {
 export function createBoard(calm) {
   const parts = {
     calm, opening: createOpening(calm), light: createChipLight(calm), hero: createBoardHero(calm), ring: createRing(),
+    stars: createStars(calm),
   };
   return {
     step: (seconds, state) => stepBoard(parts, seconds, state),
     draw: (pen) => drawBoard(parts, pen),
     hold: parts.opening.hold,
     unlock: parts.opening.unlock,
+    chime: parts.stars.chime,
     solvedIn: (state) => solvedIn(parts.opening, state),
   };
 }

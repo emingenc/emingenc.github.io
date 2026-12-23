@@ -17,7 +17,7 @@ export function startFlight(flow, { kind, from, to, passed = 0 }, arrive) {
   state.flight = { kind, seconds, elapsed: 0, from, to };
   state.aim = null;
   state.lock = null;
-  Object.assign(state.board, { news: [], selected: null, refused: null });
+  Object.assign(state.board, { news: [], selected: null, refused: null, tip: null, earned: null });
   flow.arrive = arrive;
   flow.send('flight', { kind, from: frameOf(from), to: frameOf(to) });
 }

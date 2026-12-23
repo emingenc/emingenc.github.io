@@ -24,9 +24,7 @@ function requireNonZeroDivisor(right) {
 if (Number(right) === 0) throw new PyError('ZeroDivisionError',ZERO_DIVISION_MESSAGE);
 }
 function repeatList(list,count) {
-const result = [];
-for (let i = 0; i < count; i += 1) result.push(...list);
-return result;
+return Array.from({ length:list.length * Math.max(count,0) },(_,at) => list[at % list.length]);
 }
 function repeatCount(value) {
 return isNumericType(pyType(value)) ? Number(value) :null;

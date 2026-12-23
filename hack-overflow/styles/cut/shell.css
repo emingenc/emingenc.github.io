@@ -1,6 +1,6 @@
 @font-face {
   font-family:'VT323';
-  src:url('../../assets/fonts/VT323-Regular.woff') format('woff');
+  src:url('../../assets/fonts/VT323-Regular.woff2') format('woff2');
   font-display:swap;
 }
 
@@ -84,14 +84,33 @@ html,body {
   }
 }
 
-.shell-map,.shell-sound {
+.shell-map,.shell-sound,.shell-corner {
   position:fixed;
   bottom:0;
 }
 
-.shell-map {
+.shell-map,.shell-corner {
   left:0;
+}
+
+.shell-map,.shell-skill {
   padding:12px 12px calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+}
+
+.shell-corner {
+  display:flex;
+}
+
+.shell-echo {
+  padding:12px 12px calc(16px + var(--safe-bottom)) 0;
+}
+
+.shell-skill[hidden]+.shell-echo {
+  padding-left:calc(16px + var(--safe-left));
+}
+
+.shell-echo[data-pulse] .shell-face {
+  border-color:#19f0c4;
 }
 
 .shell-sound {
@@ -156,6 +175,13 @@ html,body {
   font-weight:normal;
 }
 
+.ending-row {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+}
+
 .ending p {
   margin:0 0 8px;
   font-size:20px;
@@ -190,7 +216,7 @@ html,body {
     animation:panel-rise 200ms ease-out both;
   }
 
-  .ending p,.ending .shell-keep {
+  .ending p,.ending-row {
     animation:line-in 140ms ease-out both;
   }
 
@@ -198,8 +224,24 @@ html,body {
     animation-delay:80ms;
   }
 
-  .ending .shell-keep {
+  .ending-row {
     animation-delay:160ms;
+  }
+
+  .shell-echo[data-pulse] .shell-face {
+    animation:echo-beat 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes echo-beat {
+  0%,100% {
+    border-color:#1d3350;
+    box-shadow:0 0 0 0 transparent;
+  }
+
+  50% {
+    border-color:#19f0c4;
+    box-shadow:0 0 10px 0 rgba(25,240,196,0.55);
   }
 }
 

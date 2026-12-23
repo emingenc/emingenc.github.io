@@ -1,7 +1,6 @@
 import { analytics as pageAnalytics } from './analytics.js';
-import { ROOMS } from './core/levels.js';
 import { createGame } from './game/game.js';
-import { RECORD_KEY, loadRecord, saveRecord, solvedKeys } from './game/record.js';
+import { openSave, solvedKeys } from './game/record.js';
 import { createEffects } from './view/effects.js';
 import { bindInput } from './view/input.js';
 import { createScene } from './view/scene.js';
@@ -14,12 +13,19 @@ const MILLISECONDS = 1000;
 const CALM_QUERY = '(prefers-reduced-motion: reduce)';
 const TURNS = { left: [-1, 0], up: [0, -1], right: [1, 0], down: [0, 1] };
 
+const OPENED = {
+  lock: (id) => ['lock_open', { lock: id }],
+  echo: (id) => ['echo_open', { echo: id }],
+};
+
 const TRACKED = {
   'room-enter': ({ room }) => ['room_enter', { room }],
   'room-clear': ({ room, cuts, losses }) => ['room_clear', { room, cuts, losses }],
   loss: ({ room, layer }) => ['room_loss', { room, layer }],
-  'lock-open': ({ key }) => ['lock_open', { lock: key }],
-  'lock-cleared': ({ key, attempts }) => ['lock_cleared', { lock: key, attempts }],
+  'lock-open': ({ kind, id }) => OPENED[kind]?.(id),
+  'lock-cleared': ({ kind, id, stars, clears }) => (
+    kind === 'echo' ? ['echo_cleared', { echo: id, stars }] : ['lock_cleared', { lock: id, stars, look_no: clears }]
+  ),
   'map-open': () => ['map_open', {}],
   ending: ({ losses }) => ['game_end', { losses }],
 };
@@ -82,38 +88,51 @@ function shellCalls(app) {
     act(app);
     app.page.canvas.focus();
   };
-  return { map: thenCanvas(goBack), sound: thenCanvas(toggleSound), keep: () => app.game.toBoard() };
-}
-
-function lockCalls(app, screen, key) {
   return {
-    accepted: app.game.lockAccepted,
-    tried: app.game.lockTried,
-    left: (result) => {
-      screen.close();
-      app.game.lockLeft(result);
-    },
-    attempt: ({ result, attemptNo }) => app.analytics.track('breach_attempt', { lock: key, result, attempt_no: attemptNo }),
-    sound: app.game.setSound,
+    map: thenCanvas(goBack), sound: thenCanvas(toggleSound), keep: () => app.game.toBoard(),
+    skill: thenCanvas(({ game }) => game.openSkill()), echo: thenCanvas(({ game }) => game.openEcho()),
   };
 }
 
-async function openLock(app) {
-  const { lock, record } = app.game.state;
+function save(app) {
+  if (app.write()) app.game.refresh();
+}
+
+function lockCalls(app, screen) {
+  const { game, analytics } = app;
+  const andSave = (act) => (work) => {
+    const kept = act(work);
+    save(app);
+    return kept;
+  };
+  return {
+    keep: andSave(game.keepWork),
+    solved: andSave(game.lockSolved),
+    left: (goal) => {
+      screen.close();
+      game.lockLeft(goal);
+    },
+    sound: game.setSound,
+    track: (name, fields) => analytics.track(name, fields),
+  };
+}
+
+async function openLock(app, { kind, id }) {
+  const { record, newcomer } = app.game.state;
   const screen = await app.locks.load();
   if (app.stopped) return;
   if (!screen) {
     app.game.lockFailed();
     return;
   }
-  screen.open({ ...lock, muted: !record.sound }, lockCalls(app, screen, lock.key));
+  screen.open({ kind, id, record, isFirst: newcomer, isMuted: !record.sound }, lockCalls(app, screen));
 }
 
 function createLockKeeper(load, host) {
   let loading = null;
   const keeper = { screen: null, load: () => (loading ??= Promise.resolve().then(load).then(boot).catch(fail)) };
-  function boot(lazy) {
-    keeper.screen = lazy.bootLock(host);
+  async function boot(lazy) {
+    keeper.screen = await lazy.bootLock(host);
     return keeper.screen;
   }
   function fail(error) {
@@ -140,7 +159,7 @@ function stepFrame(app, now) {
   const simulated = scene.step(real, game.state);
   game.update(simulated);
   const events = game.takeEvents();
-  if (events.some((event) => event.type === 'record')) saveRecord(app.storage, game.state.record);
+  if (events.some((event) => event.type === 'record')) save(app);
   for (const event of events) hear(app, event);
   scene.animate(simulated, game.state);
   shell.sync(game.state);
@@ -197,21 +216,6 @@ function storageOf(win) {
   }
 }
 
-function holdsRecord(storage) {
-  try {
-    return storage.getItem(RECORD_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
-function openSave(storage) {
-  const held = holdsRecord(storage);
-  const { record, imported } = loadRecord(storage, ROOMS.map((room) => room.id));
-  const opened = { returning: held || imported > 0, locks_cleared: solvedKeys(record).length };
-  return { record, opened };
-}
-
 function createKit({ canvas, win, root }, record) {
   const calm = win.matchMedia(CALM_QUERY).matches;
   const sound = createSound(win);
@@ -221,13 +225,14 @@ function createKit({ canvas, win, root }, record) {
 
 function createApp(page, options) {
   const { storage = storageOf(page.win), loadLock = () => import('./lock/boot.js'), analytics = pageAnalytics } = options;
-  const { record, opened } = openSave(storage);
+  const { record, isReturning, write } = openSave(storage);
+  const opened = { returning: isReturning, locks_cleared: solvedKeys(record).length };
   const kit = createKit(page, record);
   const { root, calm, sound, win } = kit;
   const locks = createLockKeeper(loadLock, { root, calm, sound, win });
   const game = createGame({ record, calm });
   const loop = { pointer: null, last: null, request: null, removers: [], stopped: false, scene: null, shell: null };
-  return { page, kit, game, storage, analytics, opened, locks, ...loop };
+  return { page, kit, game, write, analytics, opened, locks, ...loop };
 }
 
 export function startApp(page, options = {}) {

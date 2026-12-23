@@ -25,27 +25,27 @@ function refuse(flow, room) {
   flow.send('refused', { room: room.id });
 }
 
-function pick(flow, room) {
+export function pickRoom(flow, room) {
   const { board } = flow.state;
   if (!canEnter(board, room)) {
     refuse(flow, room);
     return;
   }
   board.selected = room.id;
-  if (board.pending.includes(room.id)) visitLock(flow, room);
-  else enterRoom(flow, room, false);
+  if (board.pending.includes(room.id) || board.solved.includes(room.id)) visitLock(flow, room);
+  else enterRoom(flow, room, boardTarget());
 }
 
 export function pressBoard(flow, point) {
   const room = roomAt(point);
-  if (room) pick(flow, room);
+  if (room) pickRoom(flow, room);
 }
 
-export function pressAhead({ state }, point) {
-  const { flight, board } = state;
+export function pressAhead(flow, point) {
+  const { flight, board } = flow.state;
   if (flight.kind !== 'out' || flight.elapsed < flight.seconds / 2) return;
   const room = roomAt(point);
-  flight.press = point;
+  flow.goal = { kind: 'press', point };
   board.selected = room && canEnter(board, room) ? room.id : null;
 }
 

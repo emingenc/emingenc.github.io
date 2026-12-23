@@ -1,3 +1,4 @@
+
 export function make(doc, tag, look = {}) {
   const { className, text, attrs = {}, children = [] } = look;
   const node = doc.createElement(tag);
@@ -10,4 +11,9 @@ export function make(doc, tag, look = {}) {
 
 export function makeButton(doc, act, look = {}) {
   return make(doc, 'button', { ...look, attrs: { type: 'button', 'data-act': act, ...look.attrs } });
+}
+
+export function mark(node, name, isOn) {
+  if (isOn) node.setAttribute(name, '');
+  else node.removeAttribute(name);
 }

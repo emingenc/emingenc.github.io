@@ -1,4 +1,5 @@
 import { KERNEL, ROOMS, openRooms, roomById } from '../../core/levels.js';
+import { starsOf } from '../../core/skill.js';
 import { isSolved } from '../record.js';
 import { FIRST_ROOM, SETTLED, WAVE_SECONDS } from './numbers.js';
 
@@ -6,25 +7,35 @@ export const BOARD_ROOMS = [...ROOMS, KERNEL];
 
 export const frameOfRoom = ({ x, y, k }) => ({ x, y, k });
 
-function syncBoard(board, record) {
+export const NO_STARS = starsOf(null);
+
+function echoState({ echo, looks }) {
+  if (!echo) return null;
+  return looks[echo] ? 'open' : 'new';
+}
+
+export function syncBoard({ board, record }) {
   const ids = ROOMS.map((room) => room.id);
   board.solved = ids.filter((id) => isSolved(record, id));
   board.open = openRooms(board.solved);
   board.pending = ids.filter((id) => record.cleared[id] && !isSolved(record, id));
+  board.stars = Object.fromEntries(board.solved.map((id) => [id, starsOf(record.locks[id].best)]));
+  board.echo = echoState(record);
+  board.hasSkill = Object.values(record.looks).some(({ n }) => n > 0);
 }
 
 export function newBoard(record) {
   const board = {
     solved: [], open: [], pending: [], news: [], arrived: SETTLED,
-    here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null,
+    here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null, tip: null, earned: null,
   };
-  syncBoard(board, record);
+  syncBoard({ board, record });
   board.here = board.solved.at(-1) ?? FIRST_ROOM;
   return board;
 }
 
 export function recordChanged(flow) {
-  syncBoard(flow.state.board, flow.state.record);
+  syncBoard(flow.state);
   flow.send('record');
 }
 

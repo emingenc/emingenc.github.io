@@ -3,7 +3,7 @@ import { startDash, stepRoom } from '../../core/room.js';
 import { isSolved } from '../record.js';
 import { isCancel } from './aim.js';
 import { frameOfRoom, recordChanged } from './board-state.js';
-import { boardTarget, layerTarget, spotTarget, startFlight } from './flights.js';
+import { layerTarget, spotTarget, startFlight } from './flights.js';
 import { isNew, stepHelp } from './hints.js';
 import { flyHome } from './home.js';
 import { deeperFrame, liveLayer, newLayer, restartLayer, resumeRun } from './layers.js';
@@ -33,15 +33,15 @@ function takeRun({ left, state }, room) {
   return run;
 }
 
-export function enterRoom(flow, room, cold) {
+export function enterRoom(flow, room, from) {
   const { state } = flow;
   const run = takeRun(flow, room);
   const layer = liveLayer(run);
   state.run = run;
   state.board.here = room.id;
-  flow.send('room-enter', { room: room.id, sector: room.sector, cold });
-  if (cold) arriveInRoom(flow);
-  else startFlight(flow, { kind: 'dive', from: boardTarget(), to: layerTarget(layer), passed: layer.index }, arriveInRoom);
+  flow.send('room-enter', { room: room.id, sector: room.sector, cold: !from });
+  if (from) startFlight(flow, { kind: 'dive', from, to: layerTarget(layer), passed: layer.index }, arriveInRoom);
+  else arriveInRoom(flow);
 }
 
 export function pressRoom(flow, point) {

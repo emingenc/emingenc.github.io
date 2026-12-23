@@ -49,26 +49,19 @@ const values = [];
 for (let at = 0; at < range.length; at += 1) values.push(pyRangeItem(range,at));
 return values;
 }
-const TYPE_TESTS = [
-['NoneType',(value) => value === NONE],
-['bool',(value) => typeof value === 'boolean'],
-['int',(value) => typeof value === 'number'],
-['str',(value) => typeof value === 'string'],
-['list',(value) => Array.isArray(value)],
-['tuple',(value) => value instanceof PyTuple],
-['dict',(value) => value instanceof PyDict],
-['set',(value) => value instanceof PySet],
-['slice',(value) => value instanceof PySlice],
-['range',(value) => value instanceof PyRange],
-['builtin_function_or_method',(value) => value instanceof PyBuiltinFunction],
-];
+const TYPE_NAME = Symbol('type');
+Object.entries({
+tuple:PyTuple,dict:PyDict,set:PySet,slice:PySlice,range:PyRange,builtin_function_or_method:PyBuiltinFunction,
+}).forEach(([name,type]) => { type.prototype[TYPE_NAME] = name; });
 const PRIMITIVE_TYPE_NAMES = { boolean:'bool',number:'int',string:'str' };
 function pyType(value) {
 const primitive = PRIMITIVE_TYPE_NAMES[typeof value];
 if (primitive) return primitive;
-const found = TYPE_TESTS.find(([,test]) => test(value));
-if (!found) throw new PyError('TypeError');
-return found[0];
+if (Array.isArray(value)) return 'list';
+if (value === NONE) return 'NoneType';
+const name = value && value[TYPE_NAME];
+if (!name) throw new PyError('TypeError');
+return name;
 }
 const TRUTHY_CHECKS = {
 NoneType:() => false,
@@ -84,6 +77,7 @@ range:(value) => value.length > 0,
 builtin_function_or_method:() => true,
 };
 function pyTruthy(value) {
+if (typeof value === 'boolean') return value;
 return TRUTHY_CHECKS[pyType(value)](value);
 }
 const HASH_BUILDERS = {

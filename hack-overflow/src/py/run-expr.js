@@ -1,7 +1,7 @@
 import { NONE, PyTuple, PyDict, PyBuiltinFunction, pyType, pyTruthy } from './value-types.js';
 import { dictSet } from './containers.js';
 import { pyEquals, pyOrder, pyContains } from './compare.js';
-import { containsCost } from './op-cost.js';
+import { containsCost, joinCost } from './op-cost.js';
 import { getVar } from './run-context.js';
 import { evaluateCall } from './run-call.js';
 import { BUILTINS } from './run-builtins.js';
@@ -15,6 +15,8 @@ function isBareBuiltinName(id,ctx) {
 return Boolean(BUILTINS[id]) && !ctx.scope.has(id) && !ctx.localNames.has(id);
 }
 function evalName(node,ctx) {
+const value = ctx.scope.get(node.id);
+if (value !== undefined) return value;
 if (isBareBuiltinName(node.id,ctx)) return new PyBuiltinFunction(node.id);
 return getVar(ctx,node.id);
 }
@@ -57,33 +59,33 @@ return negateValue(evaluateExpr(node.value,ctx));
 function evalUnaryPlus(node,ctx) {
 return posateValue(evaluateExpr(node.value,ctx));
 }
+function newSequenceSize(op,left,right) {
+if (op === '+') return joinCost(left,right);
+return op === '*' ? repeatResultSize(left,right) ?? 0 :0;
+}
 function evalBinOp(node,ctx) {
 const left = evaluateExpr(node.left,ctx);
 const right = evaluateExpr(node.right,ctx);
-if (node.op === '*') {
-const size = repeatResultSize(left,right);
-if (size !== null) ctx.chargeSlot(size);
-}
+if (!areNumbers(left,right)) ctx.meter.charge(newSequenceSize(node.op,left,right));
 return applyBinOp(node.op,left,right);
 }
+function areNumbers(left,right) {
+return typeof left === 'number' && typeof right === 'number';
+}
 const COMPARATORS = {
-'==':(left,right) => pyEquals(left,right),
-'!=':(left,right) => !pyEquals(left,right),
-'<':(left,right) => pyOrder('<',left,right),
-'<=':(left,right) => pyOrder('<=',left,right),
-'>':(left,right) => pyOrder('>',left,right),
-'>=':(left,right) => pyOrder('>=',left,right),
+'==':(left,right) => (areNumbers(left,right) ? left === right :pyEquals(left,right)),
+'!=':(left,right) => (areNumbers(left,right) ? left !== right :!pyEquals(left,right)),
+'<':(left,right) => (areNumbers(left,right) ? left < right :pyOrder('<',left,right)),
+'<=':(left,right) => (areNumbers(left,right) ? left <= right :pyOrder('<=',left,right)),
+'>':(left,right) => (areNumbers(left,right) ? left > right :pyOrder('>',left,right)),
+'>=':(left,right) => (areNumbers(left,right) ? left >= right :pyOrder('>=',left,right)),
 in:(left,right) => pyContains(left,right),
 'not in':(left,right) => !pyContains(left,right),
 };
 function compareLink(op,operands,ctx) {
 const [left,right] = operands;
-if ((op === 'in' || op === 'not in') && ctx.onSlotLine) ctx.chargeSlot(containsCost(right));
+if (op === 'in' || op === 'not in') ctx.meter.charge(containsCost(right));
 return COMPARATORS[op](left,right);
-}
-const MEMBERSHIP_COMPARE_OPS = new Set(['in','not in']);
-function needsChainThunk(node) {
-return node.ops.length > 1 && node.ops.some((op) => MEMBERSHIP_COMPARE_OPS.has(op));
 }
 function evalCompareChain(node,ctx) {
 let current = evaluateExpr(node.left,ctx);
@@ -94,29 +96,30 @@ current = next;
 }
 return true;
 }
-function evalCompare(node,ctx) {
-if (ctx.onSlotLine && needsChainThunk(node)) return ctx.withChainThunk(() => evalCompareChain(node,ctx));
-return evalCompareChain(node,ctx);
-}
-function evaluateExpr(node,ctx) {
+function evaluateRareExpr(node,ctx) {
 switch (node.type) {
-case 'Name':return evalName(node,ctx);
-case 'Num':return node.value;
 case 'Str':return node.value;
 case 'NameConstant':return evalNameConstant(node);
 case 'List':return evalList(node,ctx);
 case 'Tuple':return evalTuple(node,ctx);
 case 'Dict':return evalDict(node,ctx);
-case 'BoolOp':return evalBoolOp(node,ctx);
 case 'UnaryNot':return evalUnaryNot(node,ctx);
-case 'UnaryMinus':return evalUnaryMinus(node,ctx);
 case 'UnaryPlus':return evalUnaryPlus(node,ctx);
-case 'BinOp':return evalBinOp(node,ctx);
-case 'Compare':return evalCompare(node,ctx);
-case 'Call':return evaluateCall(node,ctx);
-case 'Subscript':return evaluateSubscript(node,ctx);
 case 'Slice':return evalPySlice(node,ctx);
 default:throw new PyError(INTERNAL_ERROR_CLASS,`unsupported expression: ${node.type}`);
+}
+}
+function evaluateExpr(node,ctx) {
+switch (node.type) {
+case 'Name':return evalName(node,ctx);
+case 'Num':return node.value;
+case 'Compare':return evalCompareChain(node,ctx);
+case 'BinOp':return evalBinOp(node,ctx);
+case 'Subscript':return evaluateSubscript(node,ctx);
+case 'Call':return evaluateCall(node,ctx);
+case 'BoolOp':return evalBoolOp(node,ctx);
+case 'UnaryMinus':return evalUnaryMinus(node,ctx);
+default:return evaluateRareExpr(node,ctx);
 }
 }
 

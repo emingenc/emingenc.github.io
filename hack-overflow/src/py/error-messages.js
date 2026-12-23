@@ -104,9 +104,6 @@ function nameErrorMessage(name) {
 function unboundLocalMessage(name) {
   return `cannot access local variable '${name}' where it is not associated with a value`;
 }
-function freeVariableMessage(name) {
-  return `cannot access free variable '${name}' where it is not associated with a value in enclosing scope`;
-}
 function rangeArgTypeMessage(value) {
   return `'${pyType(value)}' object cannot be interpreted as an integer`;
 }
@@ -155,7 +152,6 @@ export {
   notIterableMessage, starredNotIterableMessage, notSubscriptableMessage, noLenMessage, notCallableMessage, noAttributeMessage,
   itemAssignmentMessage, indexTypeMessage, indexRangeMessage, SLICE_INDEX_TYPE_MESSAGE, SLICE_STEP_ZERO_MESSAGE,
   unhashableContextMessage, unpackMismatchMessage, notEnoughValuesForStarredMessage, extendedSliceSizeMessage, nameErrorMessage, unboundLocalMessage,
-  freeVariableMessage,
   rangeArgTypeMessage, RANGE_TOO_FEW_ARGS_MESSAGE, rangeTooManyArgsMessage, setTooManyArgsMessage,
   intTooManyArgsMessage, intArgTypeMessage, absArgCountMessage, absArgTypeMessage,
   SUM_TOO_FEW_ARGS_MESSAGE, sumTooManyArgsMessage, extremeTooFewArgsMessage, extremeEmptyMessage,

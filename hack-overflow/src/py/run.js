@@ -17,7 +17,7 @@ return NONE;
 }
 function callFunction(funcNode,args,run) {
 try {
-const ctx = new RunContext(run.meter,run.slot,collectLocalNames(funcNode.body));
+const ctx = new RunContext(run.meter,collectLocalNames(funcNode.body));
 bindParams(funcNode,args,ctx);
 return runBody(funcNode,ctx);
 } catch (signal) {

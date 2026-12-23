@@ -1,86 +1,42 @@
-import { lineTextFor, parseCandidate, VERDICT_WORDS } from '../../logic/index.js';
-import { pyRepr } from '../../py/repr.js';
+import { RUNG } from '../../core/skill.js';
 
-export const HELP_WORDS = 'Tap the chips in order. They fill the glowing gap.';
+const ENDS = { W: 'FAILS', T: 'NEVER ENDS', R: 'STOPS WITH AN ERROR' };
 
-export const BUTTON_WORDS = 'PROBE runs the examples. BREACH tries to open the lock.';
+const isFull = ({ lines }) => lines.every(({ kind }) => kind !== 'empty');
+const order = (rung) => (rung === RUNG.oneLine ? 'TAP THE LINE THAT FITS' : 'TAP ONE LINE OF EACH BLOCK, IN ORDER');
 
-export const BUSY_WORDS = { run: 'PROBE: the examples run.', submit: 'BREACH: all tests run.' };
-
-export const JUDGE_FAILED_WORDS = 'The judge did not answer. Try again.';
-
-const STAR_WORDS = [
-  '0 stars: the line was shown. Solve the next locks without SHOW LINE to get stars.',
-  '1 star: three or more BREACHes were wrong. In the next locks, fewer wrong BREACHes give more stars. PROBE never costs a star.',
-  '2 stars: one or two BREACHes were wrong. In the next locks, be right at the first BREACH to get 3 stars. PROBE never costs a star.',
-  '3 stars: your first BREACH was right. That is the most.',
-];
-
-export function starWords(stars) {
-  return STAR_WORDS[stars];
+function failureTitle({ letter, isLargest, passed, of }, size) {
+  if (letter === 'S') return 'THIS IS NOT PYTHON';
+  if (isLargest) return letter === 'T' ? `TOO SLOW FOR ${size.toUpperCase()}` : 'THE LARGEST TEST FAILS';
+  return `TEST ${passed + 1} OF ${of} ${ENDS[letter]}`;
 }
 
-const count = (value) => value.toLocaleString('en-US');
-
-function inputsOf(problem, args) {
-  return problem.params.map((name, index) => `${name} = ${pyRepr(args[index])}`).join('; ');
+function buildSaying({ rung, task, build }) {
+  if (build.failure) return { text: failureTitle(build.failure, task.size), mood: 'bad' };
+  return { text: isFull(build) ? WORDS.ready : order(rung) };
 }
 
-export function exampleWords(problem, testCase, index) {
-  return `Example ${index + 1}: ${inputsOf(problem, testCase.args)} → ${pyRepr(testCase.expected)}`;
-}
-
-const raised = (shown) => `raised ${shown.errorText ?? shown.error}`;
-
-function gotWords(example) {
-  if (example.error) return raised(example);
-  return example.got === null ? 'too slow' : `got ${pyRepr(example.got)}`;
-}
-
-function syntaxWords(problem, lock) {
-  const found = parseCandidate(problem, lineTextFor(problem, lock.line));
-  return `SYNTAX ERROR. ${found.message ?? 'The line is not complete.'}`;
-}
-
-export function probeWords(problem, lock) {
-  const { ok, examples } = lock.lastRun;
-  if (!ok) return syntaxWords(problem, lock);
-  const failed = examples.findIndex((example) => !example.pass);
-  if (failed < 0) return `EXAMPLES PASS ${examples.length}/${examples.length}. BREACH runs all tests.`;
-  const example = examples[failed];
-  const expected = pyRepr(example.expected);
-  return `Example ${failed + 1}: ${inputsOf(problem, example.input)} → expected ${expected}; ${gotWords(example)}`;
-}
-
-const TEST_DETAILS = {
-  [VERDICT_WORDS.W]: (submit) => `expected ${pyRepr(submit.expected)}; got ${pyRepr(submit.got)}`,
-  [VERDICT_WORDS.R]: raised,
-  [VERDICT_WORDS.T]: (submit) => `too slow, stopped after ${count(submit.budget)} steps`,
+const SAYINGS = {
+  plan: ({ isEcho }) => ({ text: isEcho ? 'WHICH PATTERN?' : 'TAP THE PLAN THAT IS RIGHT AND FAST' }),
+  why: ({ isEcho }) => ({ text: isEcho ? 'THAT PATTERN FAILS' : 'THAT PLAN FAILS', mood: 'bad' }),
+  build: buildSaying,
+  judging: () => ({ text: 'THE TESTS RUN' }),
+  solved: () => ({ text: 'THE LOCK IS OPEN', mood: 'good' }),
 };
 
-function testWords(problem, submit) {
-  const detail = TEST_DETAILS[submit.verdict](submit);
-  return `${submit.verdict} on test ${submit.test} of ${submit.of}. ${inputsOf(problem, submit.input)} → ${detail}`;
-}
+export const WORDS = {
+  ready: 'THE KEY IS READY',
+  noAnswer: { text: 'THE JUDGE DID NOT ANSWER. TRY AGAIN.', mood: 'bad' },
+  next(rung, build) {
+    if (build.can.breach) return WORDS.ready;
+    return isFull(build) ? 'TAP A LINE TO CHANGE IT' : order(rung);
+  },
+};
 
-function slowNoteOf(problem, lock) {
-  const notes = problem.slow_notes ?? {};
-  const chip = lock.line.map((index) => problem.palette[index]).find((text) => notes[text]);
-  return chip ? ` ${notes[chip]}` : '';
-}
+export const sayingOf = (view) => SAYINGS[view.step](view);
 
-function maxTestWords(problem, lock) {
-  const submit = lock.lastSubmit;
-  const head = `${submit.verdict} on the max test (${problem.max.label}).`;
-  if (submit.verdict === VERDICT_WORDS.T) {
-    return `${head} Too slow: stopped after ${count(submit.ops)} steps.${slowNoteOf(problem, lock)}`;
-  }
-  return submit.error ? `${head} It ${raised(submit)}` : head;
-}
+export const isKeyReady = ({ build }) => Boolean(build) && isFull(build) && !build.failure;
 
-export function breachWords(problem, lock) {
-  const submit = lock.lastSubmit;
-  if (submit.of === null) return syntaxWords(problem, lock);
-  if (submit.verdict === VERDICT_WORDS.P) return `ACCEPTED. ${submit.of}/${submit.of} tests and the max test.`;
-  return submit.test === null ? maxTestWords(problem, lock) : testWords(problem, submit);
+export function failureRows({ input, right, yours }) {
+  return [['input', input], ['right', right], ['yours', yours]].filter(([, text]) => text !== null);
 }

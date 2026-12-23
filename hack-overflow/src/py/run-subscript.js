@@ -40,7 +40,7 @@ str:(object,at) => object[at],
 };
 function readSliceOfSequence(object,sliceNode,ctx) {
 const result = sliceSequence(object,evalPySlice(sliceNode,ctx));
-ctx.chargeSlot(sliceResultCost(result));
+ctx.meter.charge(sliceResultCost(result));
 return result;
 }
 function readSequenceIndex(object,node,ctx) {
@@ -55,8 +55,15 @@ function readRangeIndex(object,node,ctx) {
 const at = boundIndex(evaluateExpr(node.slice,ctx),object.length,{ kind:'range' });
 return pyRangeItem(object,at);
 }
+function readList(list,node,ctx) {
+if (node.slice.type === 'Slice') return readSliceOfSequence(list,node.slice,ctx);
+const index = evaluateExpr(node.slice,ctx);
+if (typeof index === 'number' && index >= 0 && index < list.length) return list[index];
+return list[boundIndex(index,list.length,{ kind:'list' })];
+}
 function evaluateSubscript(node,ctx) {
 const object = evaluateExpr(node.object,ctx);
+if (Array.isArray(object)) return readList(object,node,ctx);
 const kind = pyType(object);
 if (kind === 'dict') return readDict(object,node,ctx);
 if (kind === 'range') return readRangeIndex(object,node,ctx);

@@ -1,47 +1,16 @@
 import { PyError } from './errors.js';
-import { nameErrorMessage, unboundLocalMessage, freeVariableMessage } from './error-messages.js';
+import { nameErrorMessage, unboundLocalMessage } from './error-messages.js';
 
 class RunContext {
-constructor(meter,slot,localNames = new Set()) {
+constructor(meter,localNames = new Set()) {
 this.meter = meter;
-this.slotLine = slot.line;
-this.slotKind = slot.kind;
 this.scope = new Map();
-this.onSlotLine = false;
 this.localNames = localNames;
-this.inChainThunk = false;
 }
-isSlotLine(node) {
-return node.line === this.slotLine;
-}
-withSlot(fn) {
-this.onSlotLine = true;
-try {
-return fn();
-} finally {
-this.onSlotLine = false;
-}
-}
-withChainThunk(fn) {
-const previous = this.inChainThunk;
-this.inChainThunk = true;
-try {
-return fn();
-} finally {
-this.inChainThunk = previous;
-}
-}
-chargeSlot(amount) {
-if (this.onSlotLine) this.meter.charge(amount);
-}
-}
-function unassignedLocalError(ctx,name) {
-if (ctx.inChainThunk) return new PyError('NameError',freeVariableMessage(name));
-return new PyError('UnboundLocalError',unboundLocalMessage(name));
 }
 function getVar(ctx,name) {
 if (ctx.scope.has(name)) return ctx.scope.get(name);
-if (ctx.localNames.has(name)) throw unassignedLocalError(ctx,name);
+if (ctx.localNames.has(name)) throw new PyError('UnboundLocalError',unboundLocalMessage(name));
 throw new PyError('NameError',nameErrorMessage(name));
 }
 function setVar(ctx,name,value) {

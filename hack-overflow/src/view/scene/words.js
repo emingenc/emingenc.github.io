@@ -8,7 +8,9 @@ const BACKING = 'rgba(7,11,20,.8)';
 const SOFT = { comes: 0.2, goes: 0.15 };
 const HALO = 0.85;
 const HINT = { size: 26, below: 34, gap: 18, under: 20, least: 20, margin: 12, alpha: 0.85, pad: 8, rim: 5 };
+const HINT_LEAD = 1.1;
 const BUTTON_SIDE = 100;
+const BUTTON_PAIR = 184;
 const BANNER = { gap: 10, near: 4, pad: 12, rim: 8, edge: 10 };
 const TITLE = { size: 30, high: 30 };
 const LINE = { size: 24, high: 28 };
@@ -25,12 +27,12 @@ function haloOf({ stage, scale, state }) {
   return (HALO * state.run.layers.at(-1).frame.k * stage.camera.s) / scale;
 }
 
-function hintTop(pen) {
+function hintTop(pen, deep) {
   const { stage, scale, edges, roomBox } = pen;
   const below = roomBox
     ? roomBox.bottom + haloOf(pen) + HINT.gap
     : boxOf(stage, BOARD_FRAME, BOARD).bottom / scale + HINT.below;
-  return Math.min(below, edges.bottom - HINT.least);
+  return Math.min(below, edges.bottom - HINT.least - deep);
 }
 
 function paintBacking(ctx, box) {
@@ -100,29 +102,44 @@ function bannerOf(pen) {
   return { text: banner.title, paint, bottom: isBelow ? top + high : 0 };
 }
 
-function hintPlace(pen, { size, width, banner }) {
-  const { scale, edges } = pen;
-  const top = Math.max(hintTop(pen), banner + HINT.under);
-  const row = edges.bottom - BUTTON_ROW / scale;
-  const hidden = top + size / 2 > row && edges.middle + width / 2 > edges.right - BUTTON_SIDE / scale;
-  return hidden ? { top: row - HINT.rim - size / 2, raised: true } : { top, raised: false };
+function meetsButtons({ state, scale, edges }, width) {
+  const atLeft = state.mode === 'board' && state.board.echo ? BUTTON_PAIR : BUTTON_SIDE;
+  return edges.middle - width / 2 < edges.left + atLeft / scale
+    || edges.middle + width / 2 > edges.right - BUTTON_SIDE / scale;
+}
+
+function hintPlace(pen, { size, width, deep, banner }) {
+  const top = Math.max(hintTop(pen, deep), banner + HINT.under);
+  const row = pen.edges.bottom - BUTTON_ROW / pen.scale;
+  const hidden = top + deep + size / 2 > row && meetsButtons(pen, width);
+  return hidden ? { top: row - HINT.rim - size / 2 - deep, raised: true } : { top, raised: false };
+}
+
+function hintLines({ ctx, state, edges, say }) {
+  const lines = state.hint.split('\n').map(say);
+  const room = edges.right - edges.left - 2 * HINT.margin;
+  const size = Math.min(...lines.map((text) => fitted(ctx, text, { size: HINT.size, room }).size));
+  const width = Math.max(...lines.map((text) => fitted(ctx, text, { size, room }).width));
+  return { lines, size, width };
 }
 
 function hintOf(pen, banner) {
   const { ctx, state, edges } = pen;
   if (!state.hint) return null;
-  const text = pen.say(state.hint);
-  const { size, width } = fitted(ctx, text, { size: HINT.size, room: edges.right - edges.left - 2 * HINT.margin });
-  const { top, raised } = hintPlace(pen, { size, width, banner });
+  const { lines, size, width } = hintLines(pen);
+  const step = size * HINT_LEAD;
+  const deep = step * (lines.length - 1);
+  const { top, raised } = hintPlace(pen, { size, width, deep, banner });
   if (raised && banner) return null;
   const wide = width + 2 * HINT.pad;
+  const isBacked = raised || lines.length > 1;
   const paint = (shown) => {
     ctx.globalAlpha = shown;
-    if (raised) paintBacking(ctx, [edges.middle - wide / 2, top - size / 2 - HINT.rim, wide, size + 2 * HINT.rim]);
+    if (isBacked) paintBacking(ctx, [edges.middle - wide / 2, top - size / 2 - HINT.rim, wide, deep + size + 2 * HINT.rim]);
     ctx.globalAlpha = HINT.alpha * shown;
-    write(ctx, text, { at: [edges.middle, top], size, colour: COLOURS.ink, align: 'center' });
+    lines.forEach((text, i) => write(ctx, text, { at: [edges.middle, top + i * step], size, colour: COLOURS.ink, align: 'center' }));
   };
-  return { text, paint };
+  return { text: lines.join('\n'), paint };
 }
 
 function createPlace(calm) {

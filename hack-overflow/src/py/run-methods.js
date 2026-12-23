@@ -3,7 +3,7 @@ import { dictLookup, dictDelete, setAdd, setRemove } from './containers.js';
 import { pyEquals } from './compare.js';
 import { pyRepr } from './repr.js';
 import { PyError } from './errors.js';
-import { iterableItems } from './run-iterable.js';
+import { extendList } from './run-iterable.js';
 import { noAttributeMessage, methodArgCountMessage } from './error-messages.js';
 
 const LIST_INDEX_NOT_FOUND_MESSAGE = 'list.index(x): x not in list';
@@ -20,7 +20,7 @@ return NONE;
 }
 function listExtend(receiver,args) {
 requireOneArg('list.extend',args);
-receiver.push(...iterableItems(args[0]));
+extendList(receiver,args[0]);
 return NONE;
 }
 function popIndex(receiver,args) {

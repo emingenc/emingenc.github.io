@@ -19,8 +19,13 @@ return items(value);
 function iterableItems(value) {
 return itemsOrThrow(value,notIterableMessage);
 }
+function extendList(list,value) {
+const items = iterableItems(value);
+const { length } = items;
+for (let at = 0; at < length; at += 1) list.push(items[at]);
+}
 function starredItems(value) {
 return itemsOrThrow(value,starredNotIterableMessage);
 }
 
-export { iterableItems, starredItems, itemsOrThrow };
+export { iterableItems, starredItems, itemsOrThrow, extendList };

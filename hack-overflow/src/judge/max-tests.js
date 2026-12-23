@@ -42,6 +42,10 @@ function genRotate({ of,by }) {
 const values = resolveMaxArg(of);
 return values.slice(by).concat(values.slice(0,by));
 }
+function genConcat({ parts }) {
+const values = parts.map(resolveMaxArg);
+return typeof values[0] === 'string' ? values.join('') :values.flat(1);
+}
 function genConst({ value }) {
 return value;
 }
@@ -54,6 +58,7 @@ cycle_list:genCycleList,
 repeat:genRepeat,
 grid_range:genGridRange,
 rotate:genRotate,
+concat:genConcat,
 const:genConst,
 };
 

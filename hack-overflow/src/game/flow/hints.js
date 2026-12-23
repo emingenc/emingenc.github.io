@@ -14,6 +14,10 @@ const WORDS = {
   kernel: 'THE KERNEL IS OPEN',
   glow: 'TAP A GLOWING ROOM',
 };
+const TIPS = {
+  stars: 'EACH LOCK HAS THREE STARS\nTAP A SOLVED ROOM TO EARN THEM',
+  echo: 'AN ECHO WAITS\nA NEW PROBLEM. FIND ITS PATTERN.',
+};
 
 const inFirstLayer = (run) => run.id === FIRST_ROOM && liveLayer(run).index === 0;
 
@@ -29,6 +33,7 @@ function boardHint({ board, record }) {
   if (board.refused) return WORDS.refused;
   if (board.failed) return WORDS.failed;
   if (board.solved.length === ROOMS.length && !record.ended) return WORDS.kernel;
+  if (board.tip) return TIPS[board.tip];
   return isNew(board) ? WORDS.glow : null;
 }
 

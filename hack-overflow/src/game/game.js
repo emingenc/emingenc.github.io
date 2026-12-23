@@ -2,14 +2,17 @@ import { BOARD_FRAME } from '../core/board.js';
 import { roomById } from '../core/levels.js';
 import { aimAt, refreshAim, turnAim } from './flow/aim.js';
 import { confirmBoard, pressAhead, pressBoard, turnBoard } from './flow/board-input.js';
-import { frameOfRoom, newBoard, recordChanged, stepBoard } from './flow/board-state.js';
+import { frameOfRoom, newBoard, recordChanged, stepBoard, syncBoard } from './flow/board-state.js';
 import { closeEnding, stepEnding } from './flow/ending.js';
 import { spotTarget, stepFlight } from './flow/flights.js';
+import { goOn } from './flow/goals.js';
 import { bannerOf, ghostOf, hintOf, legendOf } from './flow/hints.js';
 import { growLayers, liveLayer } from './flow/layers.js';
-import { acceptLock, failLock, keepTries, leaveLock, openLock } from './flow/lock.js';
+import { failLock, leaveLock } from './flow/leave.js';
+import { callEcho, keepWork, openEcho, openLock, openSkill, solveLock } from './flow/lock.js';
 import { FIRST_ROOM } from './flow/numbers.js';
 import { confirmRoom, enterRoom, leaveByMap, pressRoom, stepRun } from './flow/room-run.js';
+import { giveTip } from './flow/tips.js';
 
 const PRESS = { room: pressRoom, board: pressBoard, flight: pressAhead };
 const TURN = { room: turnAim, board: turnBoard };
@@ -30,25 +33,32 @@ function newState(record) {
   };
 }
 
-function begin(flow) {
-  const { state } = flow;
-  if (!state.newcomer) return;
+function beginNew(flow) {
   const room = roomById(FIRST_ROOM);
-  if (!state.record.cleared[FIRST_ROOM]) {
-    enterRoom(flow, room, true);
+  if (!flow.state.record.cleared[FIRST_ROOM]) {
+    enterRoom(flow, room, null);
     return;
   }
   flow.lockSpot = spotTarget(frameOfRoom(room), [0, 0]);
   openLock(flow, FIRST_ROOM);
 }
 
+function begin(flow) {
+  const { state } = flow;
+  if (state.newcomer) {
+    beginNew(flow);
+    return;
+  }
+  if (callEcho(state.record)) recordChanged(flow);
+  giveTip(flow, null);
+}
+
 function update(flow, seconds) {
   const { state } = flow;
-  const { flight } = state;
-  stepBoard(state.board, seconds, Boolean(flight));
+  stepBoard(state.board, seconds, Boolean(state.flight));
   growLayers(state.run, seconds);
   STEP[state.mode]?.(flow, seconds);
-  if (flight?.press && !state.flight) act(flow, PRESS, flight.press);
+  goOn(flow);
   refreshAim(state);
 }
 
@@ -66,7 +76,8 @@ function setSound(flow, on) {
 function newFlow({ record, calm = false }) {
   const events = [];
   const send = (type, fields) => events.push({ type, ...fields });
-  return { state: newState(record), calm, events, send, arrive: null, lockSpot: null, left: new Map() };
+  const way = { arrive: null, lockSpot: null, outcome: null, goal: null, left: new Map() };
+  return { state: newState(record), calm, events, send, ...way };
 }
 
 export function createGame(setup) {
@@ -81,10 +92,13 @@ export function createGame(setup) {
     confirm: () => act(flow, CONFIRM),
     toBoard: () => TO_BOARD[flow.state.mode]?.(flow),
     setSound: (on) => setSound(flow, on),
-    lockAccepted: (result) => acceptLock(flow, result),
-    lockTried: (result) => keepTries(flow, result),
-    lockLeft: (result) => leaveLock(flow, result),
+    openEcho: () => openEcho(flow),
+    openSkill: () => openSkill(flow),
+    keepWork: (work) => keepWork(flow, work),
+    lockSolved: (work) => solveLock(flow, work),
+    lockLeft: (goal) => leaveLock(flow, goal),
     lockFailed: () => failLock(flow),
+    refresh: () => syncBoard(flow.state),
     takeEvents: () => flow.events.splice(0),
   };
 }

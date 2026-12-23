@@ -6,25 +6,26 @@ import { starredItems } from './run-iterable.js';
 import { PyError } from './errors.js';
 import { notCallableMessage } from './error-messages.js';
 
+const NO_KEYWORDS = Object.freeze([]);
 function evalArgs(node,ctx) {
 const positional = [];
 for (const arg of node.args) {
 if (arg.type === 'Starred') positional.push(...starredItems(evaluateExpr(arg.value,ctx)));
 else positional.push(evaluateExpr(arg,ctx));
 }
-const keyword = node.keywords.map((kw) => ({ name:kw.name,value:evaluateExpr(kw.value,ctx) }));
+const keyword = node.keywords.length ? node.keywords.map((kw) => ({ name:kw.name,value:evaluateExpr(kw.value,ctx) })) :NO_KEYWORDS;
 return { positional,keyword };
 }
 function evaluateBuiltinCall(node,ctx) {
 const { positional,keyword } = evalArgs(node,ctx);
-ctx.chargeSlot(builtinCost(node.func.id,positional));
+ctx.meter.charge(builtinCost(node.func.id,positional));
 return BUILTINS[node.func.id](positional,keyword);
 }
 function evaluateMethodCall(node,ctx) {
 const receiver = evaluateExpr(node.func.object,ctx);
 const { positional } = evalArgs(node,ctx);
 const method = findMethod(receiver,node.func.name);
-ctx.chargeSlot(methodCost(receiver,node.func.name,positional));
+ctx.meter.charge(methodCost(receiver,node.func.name,positional));
 return method(receiver,positional);
 }
 function evaluateOtherCall(node,ctx) {
