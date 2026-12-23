@@ -14,13 +14,18 @@ if (!entry) return;
 pending.delete(id);
 if (ok) entry.resolve(event.data); else entry.reject(new Error(error || 'judge worker failed'));
 }
+function dropWorker(failed,message) {
+failed.terminate();
+if (worker !== failed) return;
+worker = null;
+rejectAllPending(message || 'judge worker error');
+}
 function ensureWorker() {
 if (worker) return worker;
-worker = new Worker(new URL('../judge/judge-worker.js',import.meta.url),{ type:'module' });
-worker.addEventListener('message',handleWorkerMessage);
-worker.addEventListener('error',function (event) {
-rejectAllPending(event.message || 'judge worker error');
-});
+const fresh = new Worker(new URL('../judge/judge-worker.js',import.meta.url),{ type:'module' });
+fresh.addEventListener('message',handleWorkerMessage);
+fresh.addEventListener('error',(event) => dropWorker(fresh,event.message));
+worker = fresh;
 return worker;
 }
 function reviveMap(map,reviveEntry) {

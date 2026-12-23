@@ -2114,7 +2114,7 @@
         "tools here",
         "available tools"
       ],
-      "a": "On this site you can:<br><br><b>Chat with me</b> — this agent runs 100% locally in your browser<br><b>Play HACK://OVERFLOW</b> — a LeetCode puzzle game solved one line of Python at a time (<b>/game</b>)<br><b>Read the blog</b> — AI engineering posts (<b>/blog</b>)<br><b>Device commands</b> — <b>/time</b>, <b>/device</b>, <b>/screen</b>, <b>/network</b>, <b>/status</b>, <b>/lucky</b><br><br>Ask me about Emin's career, projects, or skills anytime."
+      "a": "On this site you can:<br><br><b>Chat with me</b> — this agent runs 100% locally in your browser<br><b>Play HACK://OVERFLOW</b> — cut dark rooms with one tap, then open each lock with one line of Python (<b>/game</b>)<br><b>Read the blog</b> — AI engineering posts (<b>/blog</b>)<br><b>Device commands</b> — <b>/time</b>, <b>/device</b>, <b>/screen</b>, <b>/network</b>, <b>/status</b>, <b>/lucky</b><br><br>Ask me about Emin's career, projects, or skills anytime."
     },
     {
       "q": "What is the learning hub?",
