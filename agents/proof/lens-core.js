@@ -1,0 +1,5 @@
+export const LINE_LETTERS=40,PAGE_LINES=5,ARM_PAUSE_MS=400;const A=800,T=100,L=5e3,I=78,N=1,f=48,P=64,p=7,u=9;function _(e){const t=[];let n=[...e];for(;n.length>40;){const o=n.slice(0,40).lastIndexOf(" "),E=o<0?40:o;t.push(n.slice(0,E).join("")),n=[...n.slice(E).join("").trim()]}return n.length?[...t,n.join("")]:t}export const linesOf=e=>e.split(`
+`).map(t=>t.trim()).filter(Boolean).flatMap(_);function i(e){const t=5-e.length,n=Math.floor(t/2);return[...Array(n).fill(""),...e,...Array(t-n).fill("")]}function a(e){const t=Math.ceil(e.length/5);return Array.from({length:t},(n,o)=>i(e.slice(o*5,(o+1)*5)))}function l(e,t,[n,o]){const[E,s,r,c]=[0,1,0,0],S=[78,E,s,r,t,c,c,n,o];return new Uint8Array([...S,...new TextEncoder().encode(e)])}export function sendText(e){const t=linesOf(e),n=a(t),o=[];let E=0;const s=(r,c,S)=>{o.push({at:E,bytes:l(r,c,[S,n.length])}),E+=800};return n.length>1&&(s(t[0],49,1),E+=100),n.forEach((r,c)=>{c&&(E+=5e3),s(r.join(`
+`),48,c+1)}),n.length&&s(n.at(-1).join(`
+`),64,n.length),o}export function readPacket(e){const[t,n]=e.subarray(7,9);return{lines:new TextDecoder().decode(e.subarray(9)).split(`
+`),page:t,pages:n}}

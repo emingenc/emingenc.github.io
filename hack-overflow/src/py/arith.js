@@ -1,11 +1,9 @@
 import { pyType, PyTuple } from './value-types.js';
 import { PyError } from './errors.js';
 import { binOpTypeMessage, unaryMinusMessage, unaryPlusMessage } from './error-messages.js';
-
 const MAX_INT_MAGNITUDE = Number.MAX_SAFE_INTEGER;
 const ZERO_DIVISION_MESSAGE = 'division by zero';
 const INTERNAL_ERROR_CLASS = 'InternalError';
-
 function isNumericType(type) {
 return type === 'int' || type === 'bool';
 }
@@ -24,9 +22,7 @@ function requireNonZeroDivisor(right) {
 if (Number(right) === 0) throw new PyError('ZeroDivisionError',ZERO_DIVISION_MESSAGE);
 }
 function repeatList(list,count) {
-const result = [];
-for (let i = 0; i < count; i += 1) result.push(...list);
-return result;
+return Array.from({ length:list.length * Math.max(count,0) },(_,at) => list[at % list.length]);
 }
 function repeatCount(value) {
 return isNumericType(pyType(value)) ? Number(value) :null;
@@ -92,7 +88,6 @@ function posateValue(value) {
 if (!isNumericType(pyType(value))) throw new PyError('TypeError',unaryPlusMessage(value));
 return guardIntMagnitude(Number(value));
 }
-
 export {
 applyBinOp, negateValue, posateValue, guardIntMagnitude, isNumericType, INTERNAL_ERROR_CLASS,
 repeatResultSize,

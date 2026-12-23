@@ -1,6 +1,5 @@
 import { pyType } from './value-types.js';
 import { dictEntries, setValues } from './containers.js';
-
 const SINGLETON_LENGTH = 1;
 function pyRepr(value) {
 return REPR_BUILDERS[pyType(value)](value);
@@ -61,5 +60,4 @@ set:reprSet,
 slice:reprSlice,
 range:reprRange,
 };
-
 export { pyRepr };

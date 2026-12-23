@@ -6,7 +6,6 @@ import { PyEnumerate } from './run-builtins.js';
 import { execBody, headerTest } from './run-stmt.js';
 import { PyError } from './errors.js';
 import { notIterableMessage } from './error-messages.js';
-
 function listCursor(list) {
 return { length:() => list.length,item:(at) => list[at] };
 }
@@ -65,5 +64,4 @@ execBody(node.body,ctx);
 }
 execBody(node.orelse,ctx);
 }
-
 export { execFor, execWhile };

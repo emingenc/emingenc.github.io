@@ -1,6 +1,5 @@
 import { pyType } from './value-types.js';
 import { pySize, hasPySize } from './size.js';
-
 const LINEAR_METHODS = new Set(['count','index','remove','insert']);
 const SEQUENCE_TYPES = new Set(['list','tuple','str']);
 const ITERABLE_BUILTINS = new Set(['min','max','sum','any','all','list','set','tuple','sorted']);
@@ -22,6 +21,10 @@ function augAddCost(current,addend) {
 if (!SEQUENCE_TYPES.has(pyType(current))) return 0;
 return hasPySize(addend) ? pySize(addend) :1;
 }
+function joinCost(left,right) {
+const type = pyType(left);
+return SEQUENCE_TYPES.has(type) && type === pyType(right) ? pySize(left) + pySize(right) :0;
+}
 function sortedCost(size) {
 return size > 1 ? size * Math.ceil(Math.log2(size)) :size;
 }
@@ -37,5 +40,4 @@ return name === 'sorted' ? sortedCost(size) :size;
 function sliceResultCost(result) {
 return pySize(result);
 }
-
-export { containsCost, methodCost, builtinCost, sliceResultCost, augAddCost };
+export { containsCost, methodCost, builtinCost, sliceResultCost, augAddCost, joinCost };

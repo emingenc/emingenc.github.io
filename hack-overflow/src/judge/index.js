@@ -1,37 +1,57 @@
-import { compileLine } from './compile.js';
-import { runCaseDetail } from './case.js';
-import { pyRepr } from '../py/repr.js';
-import { buildContext } from './context.js';
-
-const MAX_LABEL = 'max';
-function evidenceDetail(caseLabel,result) {
-if (result.letter === 'R') return result.detail;
-if (result.letter === 'W' && caseLabel !== MAX_LABEL) return pyRepr(result.detail);
-return null;
+import { parseModule } from '../py/parse.js';
+import { callFunction } from '../py/run.js';
+import { Meter } from '../py/meter.js';
+import { pyDeepCopy } from '../py/copy.js';
+import { PyError, TimeLimitExceeded } from '../py/errors.js';
+import { brokenRow } from './broken-row.js';
+import { matches } from './compare.js';
+import { hashResult } from './hash.js';
+import { maxTestArgs } from './max-tests.js';
+const SMALL_STEPS = 20000;
+const STEP_ROOM = 8;
+function failedRun(error, meter) {
+if (error instanceof TimeLimitExceeded) return { letter: 'T', steps: meter.ops };
+if (error instanceof PyError) return { letter: 'R', steps: meter.ops, error: `${error.pyClass}: ${error.pyMessage}` };
+throw error;
 }
-function evidence(caseLabel,result) {
-return { case:caseLabel,letter:result.letter,detail:evidenceDetail(caseLabel,result) };
+export function runProgram(func, args, most) {
+const meter = new Meter(most);
+try {
+const got = callFunction(func, args.map(pyDeepCopy), { meter });
+return { letter: 'D', steps: meter.ops, got };
+} catch (error) {
+return failedRun(error, meter);
 }
-function compiledLine(func,problem,context) {
-return { func,slot:{ line:context.slotLine,kind:problem.slot_kind },compare:problem.compare,budget:context.budget };
 }
-function outcomesFor(compiled,cases) {
-const results = cases.small.map((testCase) => runCaseDetail(compiled,testCase));
-const letters = results.map((result) => result.letter).join('');
-const failingIndex = results.findIndex((result) => result.letter !== 'P');
-if (failingIndex !== -1) {
-const failing = results[failingIndex];
-return { outcomes:`${letters}-`,max_ops:null,first:evidence(failingIndex,failing),message:failing.message };
+export function compileProgram(source) {
+const parsed = parseModule(source);
+return parsed.ok ? parsed.body[0] : null;
 }
-const maxResult = runCaseDetail(compiled,cases.max);
-const first = maxResult.letter === 'P' ? null :evidence(MAX_LABEL,maxResult);
-const message = maxResult.letter === 'P' ? null :maxResult.message;
-return { outcomes:letters + maxResult.letter,max_ops:maxResult.ops,first,message };
+function judged(run, right) {
+if (run.letter !== 'D') return run;
+return { ...run, letter: right(run.got) ? 'P' : 'W' };
 }
-function judgeLine(problem,text,context) {
-const func = compileLine(problem,text);
-if (!func) return { outcomes:'S',max_ops:null,first:null,message:null };
-return outcomesFor(compiledLine(func,problem,context),context.cases);
+function smallTest(problem, func, [input, expected]) {
+const run = judged(runProgram(func, input, SMALL_STEPS), (got) => matches(problem.compare, got, expected));
+return { ...run, input, expected };
 }
-
-export { judgeLine, buildContext, compiledLine };
+function largestTest(problem, func) {
+const { args, steps, hash } = problem.max;
+const run = runProgram(func, maxTestArgs(args), steps * STEP_ROOM);
+return { ...judged(run, (got) => hashResult(problem.compare, got) === hash), largest: true };
+}
+function* resultsOf(problem, func) {
+for (const test of problem.tests) yield smallTest(problem, func, test);
+yield largestTest(problem, func);
+}
+export function judgeProgram(problem, source) {
+const of = problem.tests.length + 1;
+const parsed = parseModule(source);
+if (!parsed.ok) return { passed: 0, of, failure: { letter: 'S', ...brokenRow(source, parsed.line) } };
+let passed = 0;
+for (const result of resultsOf(problem, parsed.body[0])) {
+if (result.letter !== 'P') return { passed, of, failure: result };
+passed += 1;
+}
+return { passed, of, failure: null };
+}

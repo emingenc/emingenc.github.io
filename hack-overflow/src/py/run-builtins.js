@@ -3,6 +3,7 @@ import { pySize } from './size.js';
 import { pyOrder } from './compare.js';
 import { pyRepr } from './repr.js';
 import { iterableItems } from './run-iterable.js';
+import { setAdd } from './containers.js';
 import { applyBinOp, isNumericType } from './arith.js';
 import { PyError } from './errors.js';
 import {
@@ -11,7 +12,6 @@ intTooManyArgsMessage, intArgTypeMessage, absArgCountMessage, absArgTypeMessage,
 SUM_TOO_FEW_ARGS_MESSAGE, sumTooManyArgsMessage, extremeTooFewArgsMessage, extremeEmptyMessage,
 extremeUnexpectedKeywordMessage,
 } from './error-messages.js';
-
 class PyEnumerate {
 constructor(target) {
 this.target = target;
@@ -46,8 +46,10 @@ function callEnumerate(positional) {
 return new PyEnumerate(positional[0]);
 }
 function callSet(positional) {
-if (positional.length > 0) throw new PyError('TypeError',setTooManyArgsMessage(positional.length));
-return new PySet();
+if (positional.length > 1) throw new PyError('TypeError',setTooManyArgsMessage(positional.length));
+const made = new PySet();
+if (positional.length === 1) iterableItems(positional[0]).forEach((item) => setAdd(made,item));
+return made;
 }
 function pickExtreme(items,better,name) {
 if (items.length === 0) throw new PyError('ValueError',extremeEmptyMessage(name));
@@ -117,5 +119,4 @@ const BUILTINS = {
 len:callLen,range:callRange,enumerate:callEnumerate,set:callSet,min:callMin,max:callMax,
 int:callInt,sum:callSum,abs:callAbs,
 };
-
 export { BUILTINS, PyEnumerate };

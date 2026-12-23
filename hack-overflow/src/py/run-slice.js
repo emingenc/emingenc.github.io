@@ -2,7 +2,6 @@ import { NONE, PyTuple, pyType } from './value-types.js';
 import { pySize } from './size.js';
 import { PyError } from './errors.js';
 import { SLICE_INDEX_TYPE_MESSAGE, SLICE_STEP_ZERO_MESSAGE } from './error-messages.js';
-
 function sliceBound(value) {
 if (value === NONE) return null;
 const kind = pyType(value);
@@ -61,5 +60,4 @@ const plainCopy = Array.isArray(object) || typeof object === 'string';
 if (window.step === 1 && plainCopy) return object.slice(window.start,window.stop);
 return REBUILD_BY_TYPE[pyType(object)](object,sliceIndexList(window));
 }
-
 export { sliceSequence, sliceWindow, sliceIndexList };

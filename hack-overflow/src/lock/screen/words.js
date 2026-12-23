@@ -1,75 +1,59 @@
-import { lineTextFor, parseCandidate, VERDICT_WORDS } from '../../logic/index.js';
-import { pyRepr } from '../../py/repr.js';
-
-export const HELP_WORDS = 'Tap the chips in order. They fill the glowing gap.';
-
-export const BUTTON_WORDS = 'PROBE runs the examples. BREACH tries to open the lock.';
-
-export const BUSY_WORDS = { run: 'PROBE: the examples run.', submit: 'BREACH: all tests run.' };
-
-export const JUDGE_FAILED_WORDS = 'The judge did not answer. Try again.';
-
-const count = (value) => value.toLocaleString('en-US');
-
-function inputsOf(problem, args) {
-  return problem.params.map((name, index) => `${name} = ${pyRepr(args[index])}`).join('; ');
+import { RUNG } from '../../core/skill.js';
+const ENDS = { W: 'FAILS', T: 'NEVER ENDS', R: 'STOPS WITH AN ERROR' };
+const isFull = ({ lines }) => lines.every(({ kind }) => kind !== 'empty');
+const order = (rung) => (rung === RUNG.oneLine ? 'TAP THE LINE THAT FITS' : 'TAP THE NEXT LINE. ONE PER BLOCK.');
+const isFailed = ({ failure }) => Boolean(failure) && !failure.isOld;
+const HELPED = { placed: 'HELP PLACED A LINE', struck: 'HELP CROSSED OUT A WRONG LINE' };
+function failureTitle({ letter, isLargest, passed, of }, size) {
+if (letter === 'S') return 'THIS IS NOT PYTHON';
+if (isLargest) return letter === 'T' ? `TOO SLOW FOR ${size.toUpperCase()}` : 'THE LARGEST TEST FAILS';
+return `TEST ${passed + 1} OF ${of} ${ENDS[letter]}`;
 }
-
-export function exampleWords(problem, testCase, index) {
-  return `Example ${index + 1}: ${inputsOf(problem, testCase.args)} → ${pyRepr(testCase.expected)}`;
+function buildSaying({ rung, task, build }) {
+if (build.helped) return { text: HELPED[build.helped] };
+if (isFailed(build)) return { text: failureTitle(build.failure, task.size), mood: 'bad' };
+return { text: isFull(build) ? WORDS.ready : order(rung) };
 }
-
-const raised = (shown) => `raised ${shown.errorText ?? shown.error}`;
-
-function gotWords(example) {
-  if (example.error) return raised(example);
-  return example.got === null ? 'too slow' : `got ${pyRepr(example.got)}`;
-}
-
-function syntaxWords(problem, lock) {
-  const found = parseCandidate(problem, lineTextFor(problem, lock.line));
-  return `SYNTAX ERROR. ${found.message ?? 'The line is not complete.'}`;
-}
-
-export function probeWords(problem, lock) {
-  const { ok, examples } = lock.lastRun;
-  if (!ok) return syntaxWords(problem, lock);
-  const failed = examples.findIndex((example) => !example.pass);
-  if (failed < 0) return `EXAMPLES PASS ${examples.length}/${examples.length}. BREACH runs all tests.`;
-  const example = examples[failed];
-  const expected = pyRepr(example.expected);
-  return `Example ${failed + 1}: ${inputsOf(problem, example.input)} → expected ${expected}; ${gotWords(example)}`;
-}
-
-const TEST_DETAILS = {
-  [VERDICT_WORDS.W]: (submit) => `expected ${pyRepr(submit.expected)}; got ${pyRepr(submit.got)}`,
-  [VERDICT_WORDS.R]: raised,
-  [VERDICT_WORDS.T]: (submit) => `too slow, stopped after ${count(submit.budget)} steps`,
+const SAYINGS = {
+plan: ({ isEcho }) => ({ text: isEcho ? 'WHICH PATTERN?' : 'TAP THE PLAN THAT IS RIGHT AND FAST' }),
+why: ({ isEcho, isPickRight }) => (
+isPickRight ? { text: 'THAT PATTERN WORKS TOO', mood: 'good' } : { text: isEcho ? 'THAT PATTERN FAILS' : 'THAT PLAN FAILS', mood: 'bad' }
+),
+build: buildSaying,
+judging: () => ({ text: 'THE TESTS RUN' }),
+solved: ({ isEcho }) => ({ text: isEcho ? 'ECHO SOLVED' : 'THE LOCK IS OPEN', mood: 'good' }),
 };
-
-function testWords(problem, submit) {
-  const detail = TEST_DETAILS[submit.verdict](submit);
-  return `${submit.verdict} on test ${submit.test} of ${submit.of}. ${inputsOf(problem, submit.input)} → ${detail}`;
+export const WORDS = {
+ready: 'THE KEY IS READY',
+noAnswer: { text: 'THE JUDGE DID NOT ANSWER. TRY AGAIN.', mood: 'bad' },
+order: 'Each line was right, but their order was not.',
+next(rung, build) {
+if (build.can.breach) return WORDS.ready;
+return isFull(build) ? 'TAP A LINE TO CHANGE IT' : order(rung);
+},
+};
+export const sayingOf = (view) => SAYINGS[view.step](view);
+const BLOCK_NAMES = { free: '', used: ', in the program', locked: ', placed by HELP' };
+export const blockName = ({ state }, place) => `Block ${place}${BLOCK_NAMES[state]}`;
+export function helpWords(price) {
+if (price === 0) return {};
+const stars = price === 1 ? '1 star' : `${price} stars`;
+return { note: `-${stars.toUpperCase()}`, name: `HELP, costs ${stars}` };
 }
-
-function slowNoteOf(problem, lock) {
-  const notes = problem.slow_notes ?? {};
-  const chip = lock.line.map((index) => problem.palette[index]).find((text) => notes[text]);
-  return chip ? ` ${notes[chip]}` : '';
+export const isKeyReady = ({ build }) => Boolean(build) && isFull(build) && !isFailed(build);
+const RULES = {
+below: 'A line with : needs a deeper line below it.',
+above: 'A deeper line needs a line with : above it.',
+if: 'This line needs its if above it.',
+};
+export function failureRows({ build: { failure }, task }) {
+const { isOld, row, rule, input, right, yours } = failure;
+const rows = [
+['last try', isOld && failureTitle(failure, task.size)],
+['line', row], ['rule', RULES[rule]], ['input', input], ['right', right], ['yours', yours],
+];
+return rows.filter(([, text]) => text);
 }
-
-function maxTestWords(problem, lock) {
-  const submit = lock.lastSubmit;
-  const head = `${submit.verdict} on the max test (${problem.max.label}).`;
-  if (submit.verdict === VERDICT_WORDS.T) {
-    return `${head} Too slow: stopped after ${count(submit.ops)} steps.${slowNoteOf(problem, lock)}`;
-  }
-  return submit.error ? `${head} It ${raised(submit)}` : head;
-}
-
-export function breachWords(problem, lock) {
-  const submit = lock.lastSubmit;
-  if (submit.of === null) return syntaxWords(problem, lock);
-  if (submit.verdict === VERDICT_WORDS.P) return `ACCEPTED. ${submit.of}/${submit.of} tests and the max test.`;
-  return submit.test === null ? maxTestWords(problem, lock) : testWords(problem, submit);
+export function buildWords({ isPickRight, cards }) {
+return isPickRight ? `BUILD WITH ${cards.find(({ mark }) => mark === 'built').text}` : 'BUILD THE RIGHT ONE';
 }

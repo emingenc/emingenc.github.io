@@ -1,8 +1,6 @@
-
 const DEFAULT_STEP = 1;
 const DEFAULT_START = 0;
 const DEFAULT_REVERSE = false;
-
 function genRange({ start,stop,step = DEFAULT_STEP }) {
 const values = [];
 for (let value = start; step > 0 ? value < stop :value > stop; value += step) values.push(value);
@@ -42,6 +40,10 @@ function genRotate({ of,by }) {
 const values = resolveMaxArg(of);
 return values.slice(by).concat(values.slice(0,by));
 }
+function genConcat({ parts }) {
+const values = parts.map(resolveMaxArg);
+return typeof values[0] === 'string' ? values.join('') :values.flat(1);
+}
 function genConst({ value }) {
 return value;
 }
@@ -54,15 +56,13 @@ cycle_list:genCycleList,
 repeat:genRepeat,
 grid_range:genGridRange,
 rotate:genRotate,
+concat:genConcat,
 const:genConst,
 };
-
 function resolveMaxArg(argSpec) {
 return MAX_ARG_GENERATORS[argSpec.gen](argSpec);
 }
-
 function maxTestArgs(argSpecs) {
 return argSpecs.map(resolveMaxArg);
 }
-
 export { maxTestArgs, resolveMaxArg, MAX_ARG_GENERATORS };

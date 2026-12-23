@@ -3,86 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="HACK://OVERFLOW: dash from wall to wall, cut dark rooms down to size and burst the ghosts inside. Each LeetCode one-liner you solve opens more of the board.">
+<meta name="description" content="HACK://OVERFLOW: dash from wall to wall, cut dark rooms down to size and burst the ghosts inside. Each LeetCode problem you solve opens more of the board.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="data:,">
 <title>HACK://OVERFLOW</title>
-<link rel="preload" href="assets/fonts/VT323-Regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="assets/art/cast.webp" as="image">
-<link rel="preload" href="assets/art/cast.json" as="fetch" crossorigin>
+<link rel="preload" href="assets/fonts/VT323-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles/cut/shell.css">
-<link rel="stylesheet" href="styles/cut/lock.css">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/app.js">
 <link rel="modulepreload" href="src/view/stage.js">
-<link rel="modulepreload" href="src/view/sprites.js">
 <link rel="modulepreload" href="src/view/sound.js">
 <link rel="modulepreload" href="src/view/shell.js">
+<link rel="modulepreload" href="src/view/map-words.js">
+<link rel="modulepreload" href="src/view/device.js">
+<link rel="modulepreload" href="src/core/levels.js">
+<link rel="modulepreload" href="src/core/room/spiders.js">
+<link rel="modulepreload" href="src/core/room/rules.js">
+<link rel="modulepreload" href="src/core/geometry.js">
+<link rel="modulepreload" href="src/core/room/hurt.js">
+<link rel="modulepreload" href="src/core/random.js">
+<link rel="modulepreload" href="src/core/levels/tables.js">
+<link rel="modulepreload" href="src/core/levels/shapes.js">
+<link rel="modulepreload" href="src/core/board.js">
 <link rel="modulepreload" href="src/view/scene.js">
 <link rel="modulepreload" href="src/view/scene/words.js">
 <link rel="modulepreload" href="src/view/scene/pen.js">
 <link rel="modulepreload" href="src/view/room/trace.js">
 <link rel="modulepreload" href="src/view/palette.js">
-<link rel="modulepreload" href="src/core/board.js">
-<link rel="modulepreload" href="src/core/geometry.js">
-<link rel="modulepreload" href="src/view/scene/traces.js">
-<link rel="modulepreload" href="src/core/random.js">
-<link rel="modulepreload" href="src/core/levels.js">
-<link rel="modulepreload" href="src/core/levels/tables.js">
-<link rel="modulepreload" href="src/core/levels/shapes.js">
+<link rel="modulepreload" href="src/view/layout.js">
+<link rel="modulepreload" href="src/view/room/aim.js">
+<link rel="modulepreload" href="src/view/cast/springs.js">
 <link rel="modulepreload" href="src/view/scene/screen.js">
 <link rel="modulepreload" href="src/view/camera.js">
-<link rel="modulepreload" href="src/view/scene/layers.js">
-<link rel="modulepreload" href="src/view/scene/hud.js">
+<link rel="modulepreload" href="src/view/scene/legend.js">
+<link rel="modulepreload" href="src/view/cast/foe/index.js">
+<link rel="modulepreload" href="src/view/cast/foe/states.js">
 <link rel="modulepreload" href="src/core/room.js">
 <link rel="modulepreload" href="src/core/room/way.js">
-<link rel="modulepreload" href="src/core/room/rules.js">
 <link rel="modulepreload" href="src/core/room/dash.js">
-<link rel="modulepreload" href="src/core/room/spiders.js">
-<link rel="modulepreload" href="src/core/room/hurt.js">
+<link rel="modulepreload" href="src/core/room/foes.js">
+<link rel="modulepreload" href="src/core/walls.js">
 <link rel="modulepreload" href="src/core/room/cut.js">
 <link rel="modulepreload" href="src/core/room/burst.js">
 <link rel="modulepreload" href="src/core/room/aside.js">
 <link rel="modulepreload" href="src/core/room/aim.js">
-<link rel="modulepreload" href="src/core/room/foes.js">
+<link rel="modulepreload" href="src/view/cast/foe/rig.js">
+<link rel="modulepreload" href="src/view/cast/foe/robe.js">
+<link rel="modulepreload" href="src/view/cast/foe/press.js">
+<link rel="modulepreload" href="src/view/cast/foe/kinds.js">
+<link rel="modulepreload" href="src/view/cast/foe/draw.js">
+<link rel="modulepreload" href="src/view/cast/foe/worn.js">
+<link rel="modulepreload" href="src/view/cast/ink.js">
+<link rel="modulepreload" href="src/view/cast/ways.js">
+<link rel="modulepreload" href="src/view/cast/foe/burst.js">
+<link rel="modulepreload" href="src/view/scene/layers.js">
+<link rel="modulepreload" href="src/view/scene/board-blend.js">
+<link rel="modulepreload" href="src/view/scene/hud.js">
+<link rel="modulepreload" href="src/view/scene/hud-motion.js">
+<link rel="modulepreload" href="src/view/scene/board-open.js">
+<link rel="modulepreload" href="src/view/scene/icons.js">
+<link rel="modulepreload" href="src/view/scene/hud-hearts.js">
+<link rel="modulepreload" href="src/view/scene/hud-foes.js">
+<link rel="modulepreload" href="src/view/scene/hud-count.js">
 <link rel="modulepreload" href="src/view/scene/hear.js">
 <link rel="modulepreload" href="src/view/scene/board.js">
 <link rel="modulepreload" href="src/view/scene/waves.js">
-<link rel="modulepreload" href="src/view/scene/icons.js">
+<link rel="modulepreload" href="src/view/scene/map-ending.js">
+<link rel="modulepreload" href="src/view/scene/board-stars.js">
+<link rel="modulepreload" href="src/view/scene/board-ring.js">
+<link rel="modulepreload" href="src/view/scene/board-pieces.js">
 <link rel="modulepreload" href="src/view/circuits.js">
+<link rel="modulepreload" href="src/view/scene/board-kernel.js">
+<link rel="modulepreload" href="src/view/cast/chip.js">
+<link rel="modulepreload" href="src/view/scene/board-hero.js">
+<link rel="modulepreload" href="src/view/cast/wall.js">
+<link rel="modulepreload" href="src/view/cast/hero/map.js">
+<link rel="modulepreload" href="src/view/cast/hero/index.js">
+<link rel="modulepreload" href="src/view/cast/hero/wishes.js">
+<link rel="modulepreload" href="src/view/cast/hero/skeleton.js">
+<link rel="modulepreload" href="src/view/cast/hero/poses.js">
+<link rel="modulepreload" href="src/view/cast/bones.js">
+<link rel="modulepreload" href="src/view/cast/hero/modes.js">
+<link rel="modulepreload" href="src/view/cast/hero/idle.js">
+<link rel="modulepreload" href="src/view/cast/hero/draw.js">
+<link rel="modulepreload" href="src/view/cast/hero/pixels.js">
+<link rel="modulepreload" href="src/view/cast/hero/cloth.js">
+<link rel="modulepreload" href="src/view/cast/cloth.js">
 <link rel="modulepreload" href="src/view/room-view.js">
+<link rel="modulepreload" href="src/view/room/squeeze.js">
+<link rel="modulepreload" href="src/view/room/gauge.js">
+<link rel="modulepreload" href="src/view/room/bubble.js">
 <link rel="modulepreload" href="src/view/room/pulse.js">
 <link rel="modulepreload" href="src/view/room/padlock.js">
 <link rel="modulepreload" href="src/view/room/marks.js">
+<link rel="modulepreload" href="src/view/room/slim.js">
+<link rel="modulepreload" href="src/view/room/blade.js">
 <link rel="modulepreload" href="src/view/room/layer.js">
 <link rel="modulepreload" href="src/view/room/ground.js">
+<link rel="modulepreload" href="src/view/room/part.js">
 <link rel="modulepreload" href="src/view/room/foes.js">
 <link rel="modulepreload" href="src/view/room/rays.js">
 <link rel="modulepreload" href="src/view/room/cast.js">
-<link rel="modulepreload" href="src/view/room/aim.js">
 <link rel="modulepreload" href="src/view/room/hear.js">
+<link rel="modulepreload" href="src/view/room/say.js">
+<link rel="modulepreload" href="src/view/effects.js">
+<link rel="modulepreload" href="src/view/cast/actors.js">
+<link rel="modulepreload" href="src/view/cast/spider/index.js">
+<link rel="modulepreload" href="src/view/cast/spider/place.js">
+<link rel="modulepreload" href="src/view/cast/spider/gait.js">
+<link rel="modulepreload" href="src/view/cast/spider/draw.js">
 <link rel="modulepreload" href="src/view/room/floor.js">
 <link rel="modulepreload" href="src/view/input.js">
-<link rel="modulepreload" href="src/view/effects.js">
 <link rel="modulepreload" href="src/game/record.js">
+<link rel="modulepreload" href="src/game/record/repair.js">
+<link rel="modulepreload" href="src/game/record/values.js">
+<link rel="modulepreload" href="src/core/skill.js">
+<link rel="modulepreload" href="src/core/families.js">
+<link rel="modulepreload" href="src/game/record/old-saves.js">
+<link rel="modulepreload" href="src/game/record/merge.js">
 <link rel="modulepreload" href="src/game/game.js">
-<link rel="modulepreload" href="src/game/flow/room-run.js">
+<link rel="modulepreload" href="src/game/flow/tips.js">
+<link rel="modulepreload" href="src/game/flow/hints.js">
 <link rel="modulepreload" href="src/game/flow/numbers.js">
+<link rel="modulepreload" href="src/game/flow/notes.js">
+<link rel="modulepreload" href="src/game/flow/lessons.js">
+<link rel="modulepreload" href="src/game/flow/layers.js">
+<link rel="modulepreload" href="src/game/flow/ghost.js">
+<link rel="modulepreload" href="src/game/flow/board-state.js">
+<link rel="modulepreload" href="src/game/flow/room-run.js">
 <link rel="modulepreload" href="src/game/flow/lock.js">
 <link rel="modulepreload" href="src/game/flow/flights.js">
-<link rel="modulepreload" href="src/game/flow/board-state.js">
+<link rel="modulepreload" href="src/core/echo.js">
 <link rel="modulepreload" href="src/game/flow/home.js">
 <link rel="modulepreload" href="src/game/flow/ending.js">
-<link rel="modulepreload" href="src/game/flow/layers.js">
-<link rel="modulepreload" href="src/game/flow/hints.js">
-<link rel="modulepreload" href="src/game/flow/ghost.js">
 <link rel="modulepreload" href="src/game/flow/aim.js">
+<link rel="modulepreload" href="src/game/flow/leave.js">
+<link rel="modulepreload" href="src/game/flow/goals.js">
 <link rel="modulepreload" href="src/game/flow/board-input.js">
 <link rel="modulepreload" href="src/analytics.js">
 </head>
 <body>
-<main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Arrow keys turn the aim, Space dashes."></canvas></main>
+<main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Press a place to go there. Arrow keys aim, Space dashes."></canvas></main>
 <div id="live" aria-live="polite" role="status"></div>
 <script type="module" src="src/main.js"></script>
 </body>

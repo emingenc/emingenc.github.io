@@ -1,5 +1,4 @@
 import { TOKEN_TYPES, KEYWORDS, peek, current, advance, tokenIsKeyword, tokenIsOp, atKeyword, atOp, expectType, expectOp, parseFail, nodeAt, describeToken } from './lex.js';
-
 function parseTest(parser) {
 return parseOrTest(parser);
 }
@@ -306,5 +305,4 @@ trailingComma = false;
 }
 return wrapTestList(start,parts,trailingComma);
 }
-
 export { parseTest, parseTestListStarExpr, parseExprListTarget };

@@ -1,57 +1,64 @@
+import { wordScale } from '../layout.js';
 import { COLOURS, sectorColour } from '../palette.js';
-import { outline, paint } from './pen.js';
-
+import { layerShare } from './board-blend.js';
 const MOST_PIXELS = 4000;
-const DIM = 0.62;
-
-function dimOf(flight, isLeft) {
-  if (!flight) return DIM;
-  const done = Math.min(1, flight.elapsed / flight.seconds);
-  if (flight.kind === 'out') return DIM * (1 - done);
-  return isLeft ? DIM * done : DIM;
+const DIM = { board: 0.62, layer: 0.86, world: 1 };
+const SHADE = { top: 84, step: 8, steps: 5, alpha: 0.35 };
+function shade({ stage, ctx }, alpha, boxes) {
+stage.usePixels();
+ctx.globalAlpha = alpha;
+ctx.fillStyle = COLOURS.bg;
+if (stage.world) ctx.globalCompositeOperation = 'destination-out';
+for (const height of boxes) ctx.fillRect(0, 0, stage.size.width, height);
+ctx.globalCompositeOperation = 'source-over';
+ctx.globalAlpha = 1;
 }
-
-function layerDim({ flight, run }, layer) {
-  const live = run.layers.at(-1);
-  if (layer === live) return 0;
-  return dimOf(flight, flight?.kind === 'deeper' && layer.index === live.index - 1);
+export function darken(pen, alpha) {
+if (alpha > 0) shade(pen, alpha, [pen.stage.size.height]);
 }
-
+function shadeTop(pen, part) {
+if (part <= 0) return;
+const scale = wordScale(pen.stage.size);
+const boxes = Array.from({ length: SHADE.steps }, (_, i) => pen.edges.top + (SHADE.top + i * SHADE.step) * scale);
+shade(pen, SHADE.alpha * part, boxes);
+}
 function lookOf({ state, time }, layer) {
-  const { run, mode, board } = state;
-  const isLive = layer === run.layers.at(-1);
-  return {
-    colour: sectorColour(run.sector),
-    live: isLive && mode === 'room',
-    flying: mode === 'flight',
-    aim: state.aim,
-    lock: layer.last && !run.kernel && !board.solved.includes(run.id),
-    time,
-  };
+const { run, mode, board } = state;
+const isLive = layer === run.layers.at(-1);
+return {
+colour: sectorColour(run.sector),
+live: isLive && mode === 'room',
+flying: mode === 'flight',
+aim: state.aim,
+lock: layer.last && !run.kernel && !board.solved.includes(run.id),
+time,
+};
 }
-
 function drawLayer(pen, layer) {
-  const { stage, ctx, state } = pen;
-  if (stage.useFrame(layer.frame) > MOST_PIXELS) return;
-  ctx.save();
-  if (layer.grow < 1) ctx.scale(layer.grow, layer.grow);
-  pen.view.draw(layer, lookOf(pen, layer));
-  ctx.restore();
-  const dim = layerDim(state, layer);
-  if (dim <= 0) return;
-  outline(ctx, layer.room.shape);
-  paint(ctx, COLOURS.bg, dim);
+const { stage, ctx, state } = pen;
+const next = state.run.layers[layer.index + 1];
+const passed = next ? pen.passed(layer, next) : 0;
+if (stage.useFrame(layer.frame) > MOST_PIXELS || (stage.world && passed >= 1)) return;
+ctx.save();
+if (layer.grow < 1 && !pen.calm) ctx.scale(layer.grow, layer.grow);
+pen.view.draw(layer, lookOf(pen, layer));
+ctx.restore();
+if (passed) darken(pen, (stage.world ? DIM.world : DIM.layer) * passed);
 }
-
-export function dimBoard({ stage, ctx, state }) {
-  if (!state.run) return;
-  stage.usePixels();
-  ctx.globalAlpha = dimOf(state.flight, state.flight?.kind === 'dive');
-  ctx.fillStyle = COLOURS.bg;
-  ctx.fillRect(0, 0, stage.size.width, stage.size.height);
-  ctx.globalAlpha = 1;
+export function dimBoard(pen) {
+const { run } = pen.state;
+if (run) darken(pen, (pen.stage.world ? DIM.world : DIM.board) * pen.passed(null, run.layers[0]));
 }
-
 export function drawLayers(pen) {
-  for (const layer of pen.state.run?.layers ?? []) drawLayer(pen, layer);
+const { run, flight } = pen.state;
+if (!run) return;
+pen.group(layerShare(flight), (ctx) => {
+const lent = { ...pen, ctx };
+const live = run.layers.at(-1);
+const outer = run.layers[run.layers.length - 2];
+for (const layer of run.layers) {
+if (layer === live && outer) shadeTop(lent, pen.passed(outer, live));
+drawLayer(lent, layer);
+}
+});
 }

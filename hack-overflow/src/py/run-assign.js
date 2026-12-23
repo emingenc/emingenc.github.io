@@ -10,7 +10,6 @@ import {
 itemAssignmentMessage, unpackMismatchMessage, notEnoughValuesForStarredMessage, extendedSliceSizeMessage,
 EXTENDED_SLICE_NOT_ITERABLE_MESSAGE, unpackNotIterableMessage,
 } from './error-messages.js';
-
 function itemsForAssign(value,message) {
 try {
 return iterableItems(value);
@@ -54,7 +53,11 @@ throw new PyError('ValueError',unpackMismatchMessage(target.elts.length,items.le
 }
 target.elts.forEach((element,i) => storeTarget(element,items[i],write.ctx));
 }
-function storeTupleStarred(target,starIndex,items,write) {
+function starIndexOf(target) {
+return target.elts.findIndex((element) => element.type === 'Starred');
+}
+function storeTupleStarred(target,items,write) {
+const starIndex = starIndexOf(target);
 const fixedCount = target.elts.length - 1;
 if (items.length < fixedCount) {
 throw new PyError('ValueError',notEnoughValuesForStarredMessage(fixedCount,items.length));
@@ -68,20 +71,18 @@ after.forEach((element,i) => storeTarget(element,items[starIndex + starCount + i
 }
 function storeTuple(target,write) {
 const items = itemsForAssign(write.value,unpackNotIterableMessage(write.value));
-const starIndex = target.elts.findIndex((element) => element.type === 'Starred');
-if (starIndex === -1) storeTupleFlat(target,items,write);
-else storeTupleStarred(target,starIndex,items,write);
+if (starIndexOf(target) === -1) storeTupleFlat(target,items,write);
+else storeTupleStarred(target,items,write);
 }
 const TARGET_STORERS = {
-Name:(target,write) => setVar(write.ctx,target.id,write.value),
 Subscript:storeSubscript,
 Tuple:storeTuple,
 };
 function storeTarget(target,value,ctx) {
+if (target.type === 'Name') { setVar(ctx,target.id,value); return; }
 TARGET_STORERS[target.type](target,{ value,ctx });
 }
 function assignTargets(targets,value,ctx) {
 targets.forEach((target) => storeTarget(target,value,ctx));
 }
-
 export { storeTarget, assignTargets };
