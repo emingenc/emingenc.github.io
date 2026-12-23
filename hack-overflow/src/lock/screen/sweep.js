@@ -1,4 +1,4 @@
-import { pinPlan, probePlan } from '../../game/pins.js';
+import { pinPlan, probePlan } from '../pins.js';
 import { EXAMPLE_KIND } from '../../judge/counts.js';
 
 const PIN_STATES = { pass: 'passed', jam: 'jammed' };

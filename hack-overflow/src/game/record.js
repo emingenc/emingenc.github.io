@@ -5,7 +5,6 @@ const ONELINER_KEY = 'ho-oneliner-v1';
 const OLD_VERSION = 1;
 const NEVER_SOLVED = -1;
 const BEST_MAX = 3;
-const HISTORY_KINDS = new Set(['run', 'submit']);
 
 export function newRecord() {
   return { version: 1, locks: {}, cleared: {}, pending: {}, told: [], sound: true, ended: false };
@@ -37,18 +36,17 @@ function repairLock(value) {
 }
 
 function isHistoryEntry(entry) {
-  return typeof entry?.text === 'string' && typeof entry.outcomes === 'string' && HISTORY_KINDS.has(entry.kind);
+  return typeof entry?.text === 'string' && typeof entry.outcomes === 'string';
 }
 
 function repairTries(list) {
-  return listOf(list).filter(isHistoryEntry).map(({ text, outcomes, kind }) => ({ text, outcomes, kind }));
+  return listOf(list).filter(isHistoryEntry).map(({ text, outcomes }) => ({ text, outcomes }));
 }
 
 function repairHistory(value) {
   if (!isObject(value)) return null;
   return {
     submitted: repairTries(value.submitted),
-    judged: repairTries(value.judged),
     visibleFails: countOf(value.visibleFails),
     revealed: value.revealed === true,
   };
