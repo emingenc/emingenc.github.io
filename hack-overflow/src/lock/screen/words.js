@@ -9,6 +9,17 @@ export const BUSY_WORDS = { run: 'PROBE: the examples run.', submit: 'BREACH: al
 
 export const JUDGE_FAILED_WORDS = 'The judge did not answer. Try again.';
 
+const STAR_WORDS = [
+  '0 stars: the line was shown. Solve the next locks without SHOW LINE to get stars.',
+  '1 star: three or more BREACHes were wrong. In the next locks, fewer wrong BREACHes give more stars. PROBE never costs a star.',
+  '2 stars: one or two BREACHes were wrong. In the next locks, be right at the first BREACH to get 3 stars. PROBE never costs a star.',
+  '3 stars: your first BREACH was right. That is the most.',
+];
+
+export function starWords(stars) {
+  return STAR_WORDS[stars];
+}
+
 const count = (value) => value.toLocaleString('en-US');
 
 function inputsOf(problem, args) {

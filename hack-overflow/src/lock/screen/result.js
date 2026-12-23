@@ -1,5 +1,6 @@
 import { MAX_STARS_PER_LOCK } from '../../logic/index.js';
 import { make, makeButton } from './dom.js';
+import { starWords } from './words.js';
 
 function starsOf(doc, stars) {
   const marks = Array.from({ length: MAX_STARS_PER_LOCK }, (_, index) => make(doc, 'span', {
@@ -19,12 +20,13 @@ function starsOf(doc, stars) {
 }
 
 export function resultCard(doc, lock) {
-  const button = makeButton(doc, 'open-board', { className: 'lock-action lock-action-submit', text: 'OPEN THE BOARD' });
+  const button = makeButton(doc, 'open-board', { className: 'lock-action lock-action-submit', text: 'OPEN THE MAP' });
   const card = make(doc, 'div', {
     className: 'lock-card',
     children: [
       make(doc, 'h2', { className: 'lock-card-title', text: `${lock.number}. ${lock.name}` }),
       starsOf(doc, lock.stars),
+      make(doc, 'p', { className: 'lock-why', text: starWords(lock.stars) }),
       make(doc, 'p', { className: 'lock-cost', text: `Time ${lock.time}` }),
       make(doc, 'p', { className: 'lock-cost', text: `Space ${lock.space}` }),
       make(doc, 'p', { className: 'lock-invariant', text: lock.invariant }),

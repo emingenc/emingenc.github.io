@@ -1,5 +1,8 @@
+import { hold } from './cast/springs.js';
+import { groundOf } from './layout.js';
+
 const BOARD_VIEW = { width: 10.7, height: 14.5, reserved: 96, lift: 10 };
-const LAYER_VIEW = { padX: 1.6, padY: 1.7, reserved: 120, lift: 4 };
+const LAYER_VIEW = { padX: 1.6, padY: 1.7, lift: 4 };
 const SPOT_SPAN = 3.4;
 const FLAT_ZOOM = 0.02;
 const EASE = { gain: 4, power: 3 };
@@ -10,14 +13,19 @@ export function boardCamera({ width, height }) {
   return { x: 0, y: -lift / scale, s: scale };
 }
 
-export function layerCamera({ width, height }, frame, shape) {
+export function layerCamera(size, frame, shape) {
+  const { width, height } = size;
   const [left, right] = extent(shape, 0);
   const [top, bottom] = extent(shape, 1);
-  const { padX, padY, reserved, lift } = LAYER_VIEW;
-  const zoom = Math.min(width / (right - left + padX), (height - reserved) / (bottom - top + padY));
+  const { padX, padY, lift } = LAYER_VIEW;
+  const { above, below } = groundOf(size);
+  const high = bottom - top + padY;
+  const zoom = Math.min(width / (right - left + padX), (height - above - below) / high);
+  const half = (high * zoom) / 2;
+  const middle = hold(height / 2 + lift, above + half, height - below - half);
   return {
     x: frame.x + ((left + right) / 2) * frame.k,
-    y: frame.y + ((top + bottom) / 2 - lift / zoom) * frame.k,
+    y: frame.y + ((top + bottom) / 2 - (middle - height / 2) / zoom) * frame.k,
     s: zoom / frame.k,
   };
 }
@@ -38,8 +46,11 @@ export function targetCamera(target, size) {
   return boardCamera(size);
 }
 
+export const LOCK_COAST = 0.25;
+
 export function flightCamera(flight, size) {
-  const progress = Math.min(1, flight.elapsed / flight.seconds);
+  const coast = flight.kind === 'lock' ? LOCK_COAST : 0;
+  const progress = Math.min(1, flight.elapsed / (flight.seconds + coast));
   const to = targetCamera(flight.to, size);
   if (progress >= 1) return to;
   return between(targetCamera(flight.from, size), to, easeInOut(progress));

@@ -42,5 +42,5 @@ function drawEndingWaves(pen, elapsed) {
 export function drawWaves(pen) {
   const { board, ending } = pen.state;
   if (board.wave) drawSectorWave(pen, board.wave);
-  if (ending && !ending.card) drawEndingWaves(pen, ending.elapsed);
+  if (ending && !pen.calm) drawEndingWaves(pen, ending.elapsed);
 }

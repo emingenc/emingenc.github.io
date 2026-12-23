@@ -1,3 +1,4 @@
+import { COLOURS } from '../palette.js';
 
 export const TURN = Math.PI * 2;
 
@@ -11,10 +12,14 @@ export function traceShape(ctx, shape, offset = [0, 0]) {
   ctx.closePath();
 }
 
-export function traceLine(ctx, from, to) {
-  ctx.beginPath();
+export function addLine(ctx, from, to) {
   ctx.moveTo(from[0], from[1]);
   ctx.lineTo(to[0], to[1]);
+}
+
+export function traceLine(ctx, from, to) {
+  ctx.beginPath();
+  addLine(ctx, from, to);
 }
 
 export function traceCircle(ctx, at, radius) {
@@ -22,12 +27,11 @@ export function traceCircle(ctx, at, radius) {
   ctx.arc(at[0], at[1], radius, 0, TURN);
 }
 
-export function traceCross(ctx, at, reach) {
+function traceCross(ctx, [across, down], reach) {
+  const [left, right, top, low] = [across - reach, across + reach, down - reach, down + reach];
   ctx.beginPath();
-  ctx.moveTo(at[0] - reach, at[1] - reach);
-  ctx.lineTo(at[0] + reach, at[1] + reach);
-  ctx.moveTo(at[0] + reach, at[1] - reach);
-  ctx.lineTo(at[0] - reach, at[1] + reach);
+  addLine(ctx, [left, top], [right, low]);
+  addLine(ctx, [right, top], [left, low]);
 }
 
 export function fill(ctx, colour, alpha = 1) {
@@ -40,4 +44,23 @@ export function stroke(ctx, colour, width) {
   ctx.strokeStyle = colour;
   ctx.lineWidth = width;
   ctx.stroke();
+}
+
+export function paint(ctx, colour, alpha = 1) {
+  fill(ctx, colour, alpha);
+  ctx.globalAlpha = 1;
+}
+
+export function line(ctx, { colour, width, alpha = 1 }) {
+  ctx.globalAlpha = alpha;
+  stroke(ctx, colour, width);
+  ctx.globalAlpha = 1;
+}
+
+export function drawCross(ctx, at, { reach, width, edge, colour }) {
+  ctx.lineCap = 'round';
+  traceCross(ctx, at, reach);
+  stroke(ctx, COLOURS.bg, width + edge);
+  stroke(ctx, colour, width);
+  ctx.lineCap = 'butt';
 }

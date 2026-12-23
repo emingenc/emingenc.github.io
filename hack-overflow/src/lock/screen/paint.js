@@ -7,7 +7,6 @@ function placedChips(doc, model) {
     attrs: { tabindex: '-1', title: `Remove ${text}` },
   }));
   for (const chip of chips) chip.disabled = model.busy;
-  if (model.added) chips.at(-1).classList.add('lock-placed-new');
   return chips;
 }
 
@@ -30,7 +29,6 @@ function paintButtons(parts, model) {
   parts.chips.forEach((chip, index) => { chip.disabled = waits(`chip-${index}`); });
   for (const [id, button] of Object.entries(parts.buttons)) button.disabled = waits(id);
   parts.buttons['show-line'].hidden = !model.options.has('show-line');
-  parts.map.hidden = model.first;
   parts.map.disabled = !model.canLeave;
 }
 

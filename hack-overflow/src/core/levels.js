@@ -1,16 +1,17 @@
 import { PLACES, sharedWall } from './board.js';
-import { distance, farPoint, reach } from './geometry.js';
+import { distance, farPoint, reach, rimOf, rimPoint } from './geometry.js';
 import { SHAPES } from './levels/shapes.js';
 import { KERNEL_LAYERS, NODES } from './levels/tables.js';
 import { hashText, seeded } from './random.js';
+import { spiderPlace } from './room/spiders.js';
 
 export const SECTORS = [
-  { id: 'hash', name: 'ARRAYS & HASHING', colour: 'teal', twist: 'LINKED GHOSTS BURST TOGETHER' },
-  { id: 'two-pointers', name: 'TWO POINTERS', colour: 'blue', twist: 'YOUR TWIN CUTS THE OTHER WAY' },
-  { id: 'stack', name: 'STACK', colour: 'pink', twist: 'ONLY THE TOP ONE HAS NO SHIELD' },
-  { id: 'binary-search', name: 'BINARY SEARCH', colour: 'amber', twist: 'EACH CUT SHOWS WHERE THEY HIDE' },
-  { id: 'window', name: 'SLIDING WINDOW', colour: 'green', twist: 'THE WINDOW SLOWS THEM' },
-  { id: 'kernel', name: 'KERNEL', colour: 'ink', twist: 'THE LAST RUN' },
+  { id: 'hash', name: 'ARRAYS & HASHING', colour: 'teal', rule: 'link' },
+  { id: 'two-pointers', name: 'TWO POINTERS', colour: 'blue', rule: 'twin' },
+  { id: 'stack', name: 'STACK', colour: 'pink', rule: 'shield' },
+  { id: 'binary-search', name: 'BINARY SEARCH', colour: 'amber', rule: 'dark' },
+  { id: 'window', name: 'SLIDING WINDOW', colour: 'green', rule: 'band' },
+  { id: 'kernel', name: 'KERNEL', colour: 'ink', rule: 'last' },
 ];
 
 const KERNEL_NODE = { id: 'kernel', sector: 5, from: [], layers: KERNEL_LAYERS };
@@ -112,13 +113,27 @@ function groundOf(room, line) {
   return { shape, start, twin: line.twin ? farPoint(shape, start) : null };
 }
 
-function spidersOf({ shape, start }, line) {
+function spidersOf({ shape, start, twin }, line) {
   if (!line.spider) return [];
-  return [{ at: farPoint(shape, start), speed: SPIDER_PACE.base + SPIDER_PACE.perFoeSpeed * line.speed }];
+  const rim = rimOf(shape);
+  const [left, top] = rimPoint(rim, spiderPlace(rim, start, twin));
+  return [{ at: [left, top], speed: SPIDER_PACE.base + SPIDER_PACE.perFoeSpeed * line.speed }];
 }
 
-const twistsOf = ({ foes, twin = false, dark = false, band = false }) => ({
-  twin, dark, band: band ? { ...BAND } : null, twist: twin || dark || band || foes !== foes.replace(/[^.]/g, ''),
+const HAS_RULE = {
+  spider: ({ spider }) => spider,
+  twin: ({ twin }) => twin,
+  shield: ({ foes }) => /\d/.test(foes),
+  link: ({ foes }) => /[a-z]/.test(foes),
+  dark: ({ dark }) => dark,
+  band: ({ band }) => band,
+};
+
+const twistsOf = (line) => ({
+  twin: Boolean(line.twin),
+  dark: Boolean(line.dark),
+  band: line.band ? { ...BAND } : null,
+  rules: Object.keys(HAS_RULE).filter((rule) => HAS_RULE[rule](line)),
 });
 
 export function layerSpec(roomId, index, ease = 1) {

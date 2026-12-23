@@ -15,7 +15,7 @@ const OUT = {
   base: 262, gap: 0.16, tone: { seconds: 0.3, type: 'triangle', volume: 0.1 },
 };
 const SOLVED = {
-  shake: 0.45, sparks: 40,
+  kick: { down: [0, 1], pixels: 6 }, sparks: 40,
   burst: { speed: 5, size: 0.12, life: 0.7 },
   ring: { radius: 3, seconds: 0.7, width: 0.14 },
   hits: [
@@ -61,13 +61,14 @@ function onRoomEnter(scene, event, state) {
 
 function onLockCleared(scene, event, state) {
   scene.cleared = event.key;
+  scene.board.hold(event.key);
   if (state.board.solved.length === ROOMS.length) scene.kernel.hidden = true;
 }
 
 function celebrate({ effects, sound }, room) {
   const at = [room.x, room.y];
   const colour = sectorColour(room.sector);
-  effects.shake(SOLVED.shake);
+  effects.kick(SOLVED.kick.down, SOLVED.kick.pixels);
   effects.burst(at, SOLVED.sparks, { ...SOLVED.burst, colour });
   effects.ring(at, { ...SOLVED.ring, colour });
   for (const hit of SOLVED.hits) playTone(sound, hit);
@@ -76,7 +77,8 @@ function celebrate({ effects, sound }, room) {
 
 function onArrive(scene, event) {
   if (event.kind !== 'out') return;
-  if (scene.cleared) celebrate(scene.kit, roomById(scene.cleared));
+  const { cleared, kit } = scene;
+  if (cleared) scene.board.unlock(() => celebrate(kit, roomById(cleared)));
   scene.cleared = null;
 }
 

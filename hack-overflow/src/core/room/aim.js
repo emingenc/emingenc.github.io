@@ -39,6 +39,7 @@ export function previewAim(room, target, late = LATE_HAND) {
     pockets = kept;
     gains.push(...freed);
   }
+  const idle = !gains.length && pockets.length === room.pockets.length;
   const hits = foesHit(room, target, late);
-  return { paths, hits, gains, pockets, pressure: pressureByFoe(room, pockets), bursts: burstsOf(room, pockets) };
+  return { paths, hits, gains, idle, pockets, pressure: pressureByFoe(room, pockets), bursts: burstsOf(room, pockets) };
 }

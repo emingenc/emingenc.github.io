@@ -1,102 +1,120 @@
-import { ROOMS } from '../../core/levels.js';
-import { RULES } from '../../core/room.js';
-import { COLOURS, foeColour, sectorColour } from '../palette.js';
-import { circle, line, paint, write } from './pen.js';
+import { smooth } from '../cast/springs.js';
+import { COLOURS, FONT, sectorColour } from '../palette.js';
+import { boardness, countLayout, drawCount } from './hud-count.js';
+import { drawFoes, foeRow } from './hud-foes.js';
+import { drawHearts } from './hud-hearts.js';
+import { HUD_SECONDS, createHudMotion } from './hud-motion.js';
+import { circle, clamp, drawLarge, line, paint, write } from './pen.js';
 
 const WORDMARK = 'HACK://OVERFLOW';
 const ROW = { top: 34, left: 20, right: 20 };
-const HEARTS = { left: 26, gap: 27, size: 9, emptyAlpha: 0.4, emptyWidth: 2 };
-const HEART = { tip: 0.9, dip: 0.45, wide: 1.7, shoulder: 0.2, lobe: 0.9, crown: 1.3 };
-const FOES = { gap: 22, alive: 25, gone: 18, goneAlpha: 0.22, clear: 4 };
+const SLIDE = { rise: 80 };
 const DOTS = { below: 22, gap: 12, radius: 3, live: 4, ring: 1.5 };
-const COUNT = { board: 34, room: 26 };
-const LOCK = { size: 0.28, half: 0.86, gap: 6 };
-const MARK = { size: 30, above: 34, least: 78, clear: 10 };
-const RESTART = { radius: 30, width: 5, from: -1.2, sweep: 5.2, seconds: 0.85 };
-const ARROW = { front: 10, back: 8, side: 6 };
+const PULSE = { swell: 1, reach: 9, width: 1.5 };
+const ARRIVED = 0.02;
+const MARK = { size: 30, above: 34, least: 78, clear: 10, wide: 0.8, line: 62 };
+const RESTART = {
+  radius: 20, width: 4, from: -1.2, sweep: 5.2, seconds: 0.85, after: 0.2, fade: 0.2, alpha: 0.85, clear: 70, apart: 2.8,
+};
+const ARROW = { front: 7, back: 6, side: 4 };
 
-function traceHeart(ctx, [left, top], size) {
-  const side = (sign) => [
-    left + sign * size * HEART.wide, top - size * HEART.shoulder,
-    left + sign * size * HEART.lobe, top - size * HEART.crown,
-  ];
+function ring(ctx, at, radius) {
+  circle(ctx, at, radius);
+  line(ctx, { colour: COLOURS.dim, width: DOTS.ring });
+}
+
+function pulseOf({ pulse }, index) {
+  if (pulse?.index !== index || pulse.age >= HUD_SECONDS.pulse) return 0;
+  return Math.sin((pulse.age / HUD_SECONDS.pulse) * Math.PI);
+}
+
+function paintWon(ctx, at, { motion, index }) {
+  const colour = sectorColour(motion.run.sector);
+  const swell = pulseOf(motion, index);
+  circle(ctx, at, DOTS.radius * (1 + PULSE.swell * swell));
+  paint(ctx, colour);
+  if (!swell) return;
+  const done = motion.pulse.age / HUD_SECONDS.pulse;
+  circle(ctx, at, DOTS.radius + PULSE.reach * smooth(done));
+  line(ctx, { colour, width: PULSE.width, alpha: 1 - done });
+}
+
+function paintDot(ctx, place, { motion, index }) {
+  const { live, dot } = motion;
+  const at = place(index);
+  if (index < live) return paintWon(ctx, at, { motion, index });
+  if (index > live) return ring(ctx, at, DOTS.radius);
+  if (Math.abs(dot.value - live) > ARRIVED) ring(ctx, at, DOTS.radius);
+  circle(ctx, place(dot.value), DOTS.live);
+  return paint(ctx, COLOURS.ink);
+}
+
+function drawDepth({ ctx, edges }, motion, middle) {
+  const { depth } = motion.run;
+  if (depth < 2) return;
+  const place = (index) => [middle + (index - (depth - 1) / 2) * DOTS.gap, edges.top + ROW.top + DOTS.below];
+  for (let index = 0; index < depth; index += 1) paintDot(ctx, place, { motion, index });
+}
+
+function drawRow(pen, motion, right) {
+  if (!motion.presence && !motion.shows) return;
+  const { ctx, edges } = pen;
+  const row = foeRow(pen, motion.layer, right);
+  ctx.save();
+  ctx.translate(0, (smooth(motion.presence) - 1) * (edges.top + SLIDE.rise));
+  drawHearts(pen, motion, ROW.top);
+  drawFoes(pen, motion, { row, top: ROW.top });
+  drawDepth(pen, motion, row.middle);
+  ctx.restore();
+}
+
+function signSpot(stage, { frame, room }, radius) {
+  const clear = Math.max(RESTART.clear, radius * RESTART.apart);
+  const [left, top] = stage.pixelOf(frame, [0, 0]);
+  const hero = stage.pixelOf(frame, [room.hero.x, room.hero.y]);
+  const [across, down] = [left - hero[0], top - hero[1]];
+  const gap = Math.hypot(across, down);
+  if (gap >= clear) return [left, top];
+  if (!gap) return [left, top + clear];
+  return [hero[0] + (across / gap) * clear, hero[1] + (down / gap) * clear];
+}
+
+function traceArrowTip(ctx, [left, top], part) {
   ctx.beginPath();
-  ctx.moveTo(left, top + size * HEART.tip);
-  ctx.bezierCurveTo(...side(-1), left, top - size * HEART.dip);
-  ctx.bezierCurveTo(...side(1).slice(2), ...side(1).slice(0, 2), left, top + size * HEART.tip);
+  ctx.moveTo(left + ARROW.front * part, top);
+  ctx.lineTo(left - ARROW.back * part, top - ARROW.back * part);
+  ctx.lineTo(left - ARROW.side * part, top + ARROW.front * part);
 }
 
-const heartsOf = (layer) => layer.spec.hearts || RULES.hearts;
-
-function drawHearts({ ctx, edges }, layer) {
-  const total = heartsOf(layer);
-  for (let i = 0; i < total; i += 1) {
-    traceHeart(ctx, [edges.left + HEARTS.left + i * HEARTS.gap, edges.top + ROW.top], HEARTS.size);
-    if (i < layer.room.hearts) paint(ctx, COLOURS.red);
-    else line(ctx, { colour: COLOURS.red, width: HEARTS.emptyWidth, alpha: HEARTS.emptyAlpha });
-  }
+function drawSign(ctx, [left, top], { since, calm, radius }) {
+  const shown = calm ? 1 : clamp((since - RESTART.after) / RESTART.fade);
+  if (!shown) return;
+  const alpha = shown * RESTART.alpha;
+  const angle = RESTART.from + (calm ? 1 : clamp(since / RESTART.seconds)) * RESTART.sweep;
+  const part = radius / RESTART.radius;
+  ctx.beginPath();
+  ctx.arc(left, top, radius, RESTART.from, angle);
+  line(ctx, { colour: COLOURS.ink, width: RESTART.width * part, alpha });
+  traceArrowTip(ctx, [left + Math.cos(angle) * radius, top + Math.sin(angle) * radius], part);
+  paint(ctx, COLOURS.ink, alpha);
 }
 
-function foeRow({ edges }, layer, right) {
-  const steps = layer.spec.foes.length - 1;
-  const left = edges.left + HEARTS.left + (heartsOf(layer) - 1) * HEARTS.gap + HEARTS.size + FOES.clear;
-  const end = right - FOES.clear;
-  const gap = Math.min(FOES.gap, (end - left - FOES.alive) / Math.max(1, steps));
-  const half = (steps * gap + FOES.alive) / 2;
-  const middle = Math.min(Math.max(edges.middle, left + half), end - half);
-  return { middle, gap, first: middle - (steps * gap) / 2 };
-}
-
-function drawFoes({ ctx, sprites, edges }, layer, { first, gap }) {
-  const total = layer.spec.foes.length;
-  const { foes } = layer.room;
-  for (let i = 0; i < total; i += 1) {
-    const look = foes[i] ? { size: FOES.alive, tint: foeColour(foes[i].key) } : { size: FOES.gone, tint: COLOURS.dim, alpha: FOES.goneAlpha };
-    sprites.draw(ctx, 'null', { x: first + i * gap, y: edges.top + ROW.top, ...look });
-  }
-}
-
-function paintDot(ctx, { at, index, run }) {
-  const live = run.layers.length - 1;
-  circle(ctx, at, index === live ? DOTS.live : DOTS.radius);
-  if (index > live) line(ctx, { colour: COLOURS.dim, width: DOTS.ring });
-  else paint(ctx, index < live ? sectorColour(run.sector) : COLOURS.ink);
-}
-
-function drawDepth({ ctx, state, edges }, middle) {
-  const { run } = state;
-  if (run.depth < 2) return;
-  for (let index = 0; index < run.depth; index += 1) {
-    const at = [middle + (index - (run.depth - 1) / 2) * DOTS.gap, edges.top + ROW.top + DOTS.below];
-    paintDot(ctx, { at, index, run });
-  }
-}
-
-function drawRestart({ ctx, stage }, layer) {
+function drawRestart({ ctx, stage, calm, state }) {
+  if (state.mode !== 'room') return;
+  const layer = state.run.layers.at(-1);
   if (layer.room.over !== 'lost') return;
-  const [left, top] = stage.pixelOf(layer.frame, [0, 0]);
-  const angle = RESTART.from + Math.min(1, layer.since / RESTART.seconds) * RESTART.sweep;
-  const tip = [left + Math.cos(angle) * RESTART.radius, top + Math.sin(angle) * RESTART.radius];
-  ctx.beginPath();
-  ctx.arc(left, top, RESTART.radius, RESTART.from, angle);
-  line(ctx, { colour: COLOURS.ink, width: RESTART.width });
-  ctx.beginPath();
-  ctx.moveTo(tip[0] + ARROW.front, tip[1]);
-  ctx.lineTo(tip[0] - ARROW.back, tip[1] - ARROW.back);
-  ctx.lineTo(tip[0] - ARROW.side, tip[1] + ARROW.front);
-  paint(ctx, COLOURS.ink);
+  const radius = Math.max(RESTART.radius, layer.frame.k * stage.camera.s);
+  drawSign(ctx, signSpot(stage, layer, radius), { since: layer.since, calm, radius });
 }
 
-function drawCount({ ctx, state, edges, view }, onBoard) {
-  const [right, middle] = [edges.right - ROW.right, edges.top + ROW.top];
-  if (state.newcomer) return right;
-  const look = onBoard ? { size: COUNT.board, colour: COLOURS.ink } : { size: COUNT.room, colour: COLOURS.dim };
-  const text = `${state.board.solved.length}/${ROOMS.length}`;
-  write(ctx, text, { ...look, at: [right, middle], align: 'right' });
-  const size = look.size * LOCK.size;
-  const at = [right - ctx.measureText(text).width - LOCK.gap - size * LOCK.half, middle];
-  view.padlock(at, { size, colour: look.colour });
-  return at[0] - size * LOCK.half;
+function tallMark({ ctx, stage, scale, edges, roomBox }) {
+  const { width, height } = stage.size;
+  if (scale > 1 || height <= width) return null;
+  ctx.font = `${MARK.size}px ${FONT}`;
+  const size = (MARK.size * MARK.wide * width) / ctx.measureText(WORDMARK).width;
+  const top = edges.top + MARK.line;
+  if (roomBox.top - top < size) return null;
+  return { size, at: [edges.middle, (top + roomBox.top) / 2], align: 'center' };
 }
 
 function firstMark({ edges, roomBox }) {
@@ -105,24 +123,36 @@ function firstMark({ edges, roomBox }) {
   return { at: [edges.right - ROW.right, edges.top + ROW.top], align: 'right' };
 }
 
-function drawWordmark(pen, onBoard) {
-  const { ctx, state, edges, roomBox } = pen;
-  const look = { size: MARK.size, colour: COLOURS.teal };
-  if (onBoard) write(ctx, WORDMARK, { ...look, at: [edges.left + ROW.left, edges.top + ROW.top] });
-  else if (state.newcomer && roomBox) write(ctx, WORDMARK, { ...look, ...firstMark(pen) });
+function writeMark(ctx, { shown, at, align, size = MARK.size }) {
+  if (!shown) return;
+  ctx.globalAlpha = shown;
+  write(ctx, WORDMARK, { size, colour: COLOURS.teal, at, align });
+  ctx.globalAlpha = 1;
 }
 
-export function drawHud(pen) {
-  const { state } = pen;
-  const onBoard = state.mode === 'board' || state.mode === 'ending';
-  const right = drawCount(pen, onBoard);
-  if (state.mode === 'room') {
-    const layer = state.run.layers.at(-1);
-    drawHearts(pen, layer);
-    const row = foeRow(pen, layer, right);
-    drawFoes(pen, layer, row);
-    drawDepth(pen, row.middle);
-    drawRestart(pen, layer);
-  }
-  drawWordmark(pen, onBoard);
+function drawWordmark(pen, { title }) {
+  const { ctx, state, edges, roomBox } = pen;
+  writeMark(ctx, { shown: boardness(state), at: [edges.left + ROW.left, edges.top + ROW.top] });
+  if (roomBox) writeMark(ctx, { shown: title, ...(tallMark(pen) ?? firstMark(pen)) });
+}
+
+function drawLine(pen, motion) {
+  const count = countLayout(pen, motion, ROW);
+  drawRow(pen, motion, count.left);
+  drawCount(pen, motion, count);
+  drawWordmark(pen, motion);
+}
+
+function drawHud(pen, motion) {
+  motion.watch(pen.state);
+  drawLarge(pen, (large) => drawLine(large, motion));
+  drawRestart(pen);
+}
+
+export function createHud(calm) {
+  const motion = createHudMotion(calm);
+  return {
+    step: motion.step,
+    draw: (pen) => drawHud(pen, motion),
+  };
 }

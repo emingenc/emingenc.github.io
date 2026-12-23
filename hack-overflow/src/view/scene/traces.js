@@ -50,20 +50,37 @@ function rowsOf() {
   return SIDES.flatMap((side) => tops.map((top) => ({ side, top })));
 }
 
-function buildGroups(Path2D) {
+function buildRoutes() {
   const random = seeded(hashText('traces'));
   const groups = new Map();
   for (const row of rowsOf()) {
     const sector = sectorAt(row.side, row.top);
-    if (!groups.has(sector)) groups.set(sector, { wires: new Path2D(), pads: new Path2D() });
-    addTrace(groups.get(sector), routeOf(random, row));
+    if (!groups.has(sector)) groups.set(sector, []);
+    groups.get(sector).push(routeOf(random, row));
   }
   return groups;
 }
 
-function isComplete(sector, solved) {
+function litCount(sector, solved, traces) {
   const rooms = ROOMS.filter((room) => room.sector === sector);
-  return rooms.length > 0 && rooms.every((room) => solved.includes(room.id));
+  if (!rooms.length) return 0;
+  return Math.ceil((traces * rooms.filter((room) => solved.includes(room.id)).length) / rooms.length);
+}
+
+function pathsOf(Path2D, routes) {
+  const paths = { wires: new Path2D(), pads: new Path2D() };
+  for (const route of routes) addTrace(paths, route);
+  return paths;
+}
+
+function groupOf(kit, sector, routes) {
+  const { cache, Path2D, solved } = kit;
+  const count = litCount(sector, solved, routes.length);
+  if (cache.get(sector)?.count !== count) {
+    const [lit, dim] = [routes.slice(0, count), routes.slice(count)];
+    cache.set(sector, { count, lit: pathsOf(Path2D, lit), dim: pathsOf(Path2D, dim) });
+  }
+  return cache.get(sector);
 }
 
 function drawGroup(ctx, { wires, pads }, look) {
@@ -77,16 +94,19 @@ function drawGroup(ctx, { wires, pads }, look) {
   ctx.globalAlpha = 1;
 }
 
+function drawSector(ctx, sector, group) {
+  drawGroup(ctx, group.dim, { colour: COLOURS.edge, alpha: LOOK.dim, pads: LOOK.dim });
+  if (group.count) drawGroup(ctx, group.lit, { colour: sectorColour(sector), alpha: LOOK.lit, pads: LOOK.litPads });
+}
+
 export function createTraces(win) {
-  let groups = null;
-  return function draw({ ctx, stage, state }) {
-    const { width } = stage.size;
-    if (width / stage.camera.s < 2 * (HALF_WIDTH + ROOM_BESIDE)) return;
-    groups ??= buildGroups(win.Path2D);
-    for (const [sector, group] of groups) {
-      const lit = isComplete(sector, state.board.solved);
-      const colour = lit ? sectorColour(sector) : COLOURS.edge;
-      drawGroup(ctx, group, { colour, alpha: lit ? LOOK.lit : LOOK.dim, pads: lit ? LOOK.litPads : LOOK.dim });
-    }
+  let routes = null;
+  const cache = new Map();
+  return function draw(pen) {
+    const { ctx, stage } = pen;
+    if (stage.size.width / stage.camera.s < 2 * (HALF_WIDTH + ROOM_BESIDE)) return;
+    routes ??= buildRoutes();
+    const kit = { cache, Path2D: win.Path2D, solved: pen.solved ?? pen.state.board.solved };
+    for (const [sector, list] of routes) drawSector(ctx, sector, groupOf(kit, sector, list));
   };
 }

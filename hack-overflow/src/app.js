@@ -7,14 +7,12 @@ import { bindInput } from './view/input.js';
 import { createScene } from './view/scene.js';
 import { createShell } from './view/shell.js';
 import { createSound } from './view/sound.js';
-import { createSprites, loadSprites as loadCast } from './view/sprites.js';
 import { createStage } from './view/stage.js';
 
 const LONGEST_STEP = 0.05;
 const MILLISECONDS = 1000;
 const CALM_QUERY = '(prefers-reduced-motion: reduce)';
-const TURNS = { left: -1, up: -1, right: 1, down: 1 };
-const NO_FRAMES = { px: 1, frames: {} };
+const TURNS = { left: [-1, 0], up: [0, -1], right: [1, 0], down: [0, 1] };
 
 const TRACKED = {
   'room-enter': ({ room }) => ['room_enter', { room }],
@@ -55,9 +53,10 @@ function pressKey(app, name) {
     KEYS[name](app);
     return true;
   }
-  if (app.locks.screen?.isOpen()) return false;
+  if (app.locks.screen?.isOpen() || app.game.state.ending) return false;
   app.pointer = null;
   app.game.turn(TURNS[name]);
+  app.page.canvas.focus();
   return true;
 }
 
@@ -70,6 +69,8 @@ function inputHandlers(app) {
     fire(pixel) {
       app.kit.sound.wake();
       app.game.press(app.scene.pointAt(pixel, app.game.state));
+      app.pointer = null;
+      app.game.aim(null);
     },
     key: (name) => pressKey(app, name),
   };
@@ -133,13 +134,15 @@ function hear(app, event) {
 
 function stepFrame(app, now) {
   const { game, scene, shell } = app;
-  const real = Math.min(LONGEST_STEP, (now - (app.last ?? now)) / MILLISECONDS);
+  const real = Math.max(0, Math.min(LONGEST_STEP, (now - (app.last ?? now)) / MILLISECONDS));
   app.last = now;
   if (app.pointer) game.aim(scene.pointAt(app.pointer, game.state));
-  game.update(scene.step(real, game.state));
+  const simulated = scene.step(real, game.state);
+  game.update(simulated);
   const events = game.takeEvents();
   if (events.some((event) => event.type === 'record')) saveRecord(app.storage, game.state.record);
   for (const event of events) hear(app, event);
+  scene.animate(simulated, game.state);
   shell.sync(game.state);
   scene.draw(game.state);
 }
@@ -163,26 +166,17 @@ function startAnalytics({ analytics, opened }) {
   });
 }
 
-async function castOf(app, loadSprites) {
-  try {
-    return await loadSprites();
-  } catch (error) {
-    console.error('The cast picture did not load.', error);
-    return createSprites(null, NO_FRAMES, app.page.doc);
-  }
-}
-
-function mount(app, sprites) {
+function mount(app) {
   const { win, canvas } = app.page;
-  app.scene = createScene({ ...app.kit, sprites });
+  const { fit } = app.kit.stage;
+  win.addEventListener('resize', fit);
+  app.removers.push(() => win.removeEventListener('resize', fit));
+  app.scene = createScene(app.kit);
   app.shell = createShell(app.page, shellCalls(app));
   app.removers.push(bindInput({ canvas, win }, inputHandlers(app)));
 }
 
-async function begin(app, loadSprites) {
-  const sprites = await castOf(app, loadSprites);
-  if (app.stopped) return;
-  mount(app, sprites);
+async function begin(app) {
   await runLoop(app);
   app.locks.load();
   startAnalytics(app);
@@ -236,20 +230,13 @@ function createApp(page, options) {
   return { page, kit, game, storage, analytics, opened, locks, ...loop };
 }
 
-function watchSize({ page, kit, removers }) {
-  const { fit } = kit.stage;
-  page.win.addEventListener('resize', fit);
-  removers.push(() => page.win.removeEventListener('resize', fit));
-}
-
 export function startApp(page, options = {}) {
   const app = createApp(page, options);
-  const { loadSprites = () => loadCast(page.doc) } = options;
-  watchSize(app);
+  mount(app);
   return {
     game: app.game,
     stop: () => stop(app),
-    ready: begin(app, loadSprites),
+    ready: begin(app),
     pixelOf: (point) => app.kit.stage.pixelOf(app.game.state.inputFrame, point),
   };
 }

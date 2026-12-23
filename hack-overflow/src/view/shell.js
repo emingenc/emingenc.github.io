@@ -1,17 +1,20 @@
-const PICTURE = new URL('../../assets/art/ui/ending-wide.webp', import.meta.url).href;
+import { wordsFor } from './device.js';
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 const liveLayer = (run) => run.layers.at(-1);
 
-function heartText({ event }, run) {
-  return event.type === 'hit' ? `Heart lost. ${liveLayer(run).room.hearts} left.` : null;
+function bannerText({ banner }) {
+  if (!banner) return null;
+  const words = `${banner.title}. ${banner.line}`.replace(/\.?$/, '.').toLowerCase();
+  return words.replace(/(^|\. )\w/g, (start) => start.toUpperCase());
 }
 
 const LIVE_TEXTS = {
-  'room-enter': (_, run) => `Room entered. ${plural(liveLayer(run).room.foes.length, 'foe', 'foes')}.`,
-  room: heartText,
-  'layer-clear': ({ layer }, run) => `Layer ${layer + 1} of ${run.depth} cleared.`,
+  'room-enter': (_, { run }) => `Room entered. ${plural(liveLayer(run).room.foes.length, 'ghost', 'ghosts')}.`,
+  arrive: (_, state) => bannerText(state),
+  room: ({ event }, state) => (event.type === 'hit' ? bannerText(state) : null),
+  'layer-clear': ({ layer }, { run }) => `Layer ${layer + 1} of ${run.depth} cleared.`,
   loss: () => 'Layer lost. It starts again.',
   'lock-open': () => 'Lock screen. Build the missing line.',
   'lock-failed': () => 'The lock did not load. Tap it again.',
@@ -31,7 +34,8 @@ function add(doc, parent, look) {
 }
 
 function addButton({ doc }, parent, { act, text, call }) {
-  const button = add(doc, parent, { tag: 'button', type: 'button', class: `shell-button shell-${act}`, 'data-act': act, text });
+  const button = add(doc, parent, { tag: 'button', type: 'button', class: `shell-button shell-${act}`, 'data-act': act });
+  add(doc, button, { tag: 'span', class: 'shell-face', text });
   button.addEventListener('click', () => call());
   return button;
 }
@@ -41,7 +45,7 @@ function addEndingCard(page, calls) {
   const card = add(doc, root, { tag: 'div', class: 'ending', 'data-role': 'ending', role: 'dialog', 'aria-label': 'Ending' });
   const panel = add(doc, card, { tag: 'div', class: 'ending-panel' });
   add(doc, panel, { tag: 'h2', text: 'KERNEL OVERFLOWED' });
-  add(doc, panel, { tag: 'p', text: 'All 24 locks are open. The board is yours.' });
+  add(doc, panel, { tag: 'p', text: 'All 24 locks are open. The map is yours.' });
   const keep = addButton(page, panel, { act: 'keep', text: 'KEEP PLAYING', call: calls.keep });
   card.hidden = true;
   return { card, keep };
@@ -50,9 +54,7 @@ function addEndingCard(page, calls) {
 function showCard({ card, keep }, shown) {
   if (card.hidden !== shown) return;
   card.hidden = !shown;
-  if (!shown) return;
-  card.style.backgroundImage ||= `url("${PICTURE}")`;
-  keep.focus();
+  if (shown) keep.focus();
 }
 
 function syncShell({ map, sound, ending }, state) {
@@ -63,10 +65,8 @@ function syncShell({ map, sound, ending }, state) {
   showCard(ending, Boolean(state.ending?.card));
 }
 
-function announce(live, event, state) {
-  if (!Object.hasOwn(LIVE_TEXTS, event.type)) return;
-  const text = LIVE_TEXTS[event.type](event, state.run);
-  if (text) live.textContent = text;
+function liveTextOf(event, state) {
+  return Object.hasOwn(LIVE_TEXTS, event.type) ? LIVE_TEXTS[event.type](event, state) : null;
 }
 
 export function createShell(page, calls) {
@@ -77,8 +77,12 @@ export function createShell(page, calls) {
   };
   nodes.map.hidden = true;
   nodes.sound.hidden = true;
+  const fit = wordsFor(page.win);
   return {
     sync: (state) => syncShell(nodes, state),
-    hear: (event, state) => announce(page.live, event, state),
+    hear: (event, state) => {
+      const text = liveTextOf(event, state);
+      if (text) page.live.textContent = fit(text);
+    },
   };
 }

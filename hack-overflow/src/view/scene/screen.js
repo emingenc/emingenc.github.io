@@ -1,5 +1,6 @@
 import { roomById } from '../../core/levels.js';
-import { boardCamera, flightCamera, inSafeArea, targetCamera, viewSize } from '../camera.js';
+import { LOCK_COAST, boardCamera, flightCamera, inSafeArea, targetCamera, viewSize } from '../camera.js';
+import { clamp } from './pen.js';
 
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
@@ -20,20 +21,24 @@ export function createSafeAreas(kit) {
 }
 
 function lockTarget(scene, state) {
-  if (scene.landing) return scene.landing;
+  if (scene.flight) return scene.flight.to;
   const room = roomById(state.board.here);
   return { view: 'spot', frame: { x: room.x, y: room.y, k: room.k }, at: [0, 0] };
 }
 
-function roomTarget({ run }) {
-  const { frame, room } = run.layers.at(-1);
-  return { view: 'layer', frame, shape: room.shape };
+function lockCamera(scene, state, size) {
+  const { flight, rest } = scene;
+  const coasts = !scene.kit.calm && flight?.kind === 'lock' && rest < LOCK_COAST;
+  if (coasts) return flightCamera({ ...flight, elapsed: flight.seconds + rest }, size);
+  return targetCamera(lockTarget(scene, state), size);
 }
 
+const viewOf = (layer) => (layer ? { view: 'layer', frame: layer.frame, shape: layer.room.shape } : { view: 'board' });
+
 const CAMERAS = {
-  room: (_, state, size) => targetCamera(roomTarget(state), size),
-  flight: (_, state, size) => flightCamera(state.flight, size),
-  lock: (scene, state, size) => targetCamera(lockTarget(scene, state), size),
+  room: (_, { run }, size) => targetCamera(viewOf(run.layers.at(-1)), size),
+  flight: (scene, { flight }, size) => (scene.kit.calm ? targetCamera(flight.to, size) : flightCamera(flight, size)),
+  lock: lockCamera,
 };
 
 export function cameraOf(scene, state) {
@@ -46,4 +51,11 @@ export function cameraOf(scene, state) {
 export function zoomOf(scene) {
   const { stage } = scene.kit;
   return stage.camera.s / boardCamera(viewSize(stage.size, scene.safe())).s;
+}
+
+export function passedOf(scene, outer, inner) {
+  const { stage } = scene.kit;
+  const size = viewSize(stage.size, scene.safe());
+  const [from, to] = [outer, inner].map((layer) => targetCamera(viewOf(layer), size).s);
+  return clamp(Math.log(stage.camera.s / from) / Math.log(to / from));
 }

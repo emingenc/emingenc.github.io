@@ -1,36 +1,55 @@
 import { pressureOf } from '../../core/room.js';
 import { COLOURS } from '../palette.js';
-import { fill, stroke, traceShape } from './trace.js';
+import { FRESH_SECONDS, paintFreshPart } from './part.js';
+import { fill, stroke, traceLine, traceShape } from './trace.js';
 
 const TONES = { base: '#04070d', pocket: '#05080f', veil: '#1b0410' };
-const SLIDE = { seconds: 0.34, reach: 0.9, flash: 0.85, flow: 1.4 };
-const HEAT = { from: 0.35, alpha: 0.42, swing: 0.1, rate: 6, rise: 10 };
+const HEAT = { from: 0.35, alpha: 0.42, swing: 0.1 };
+const BORDER = { seconds: 0.6, width: 0.2, near: 0.001 };
 const GAIN = { alpha: 0.24, swing: 0.05, rate: 8 };
 const LINES = { pocket: 0.08, wall: 0.17 };
 const BAND = { alpha: 0.16, edgeAlpha: 0.8, edge: 0.08, top: -9, height: 18 };
 const VEIL = { most: 0.72, rate: 1.4 };
 
 function paintPart(pen, scene, part) {
-  const age = scene.room.time - part.born;
-  const done = Math.min(1, age / SLIDE.seconds);
-  const away = pen.calm ? 0 : (1 - done) ** 2 * SLIDE.reach;
-  const offset = [part.slide[0] * away, part.slide[1] * away];
-  const look = { colour: pen.colour, wires: scene.wires, offset, flow: age < SLIDE.flow, time: pen.time };
-  pen.floors.paint(part.shape, look);
-  if (done >= 1 || pen.calm) return;
-  traceShape(pen.ctx, part.shape, offset);
-  fill(pen.ctx, COLOURS.ink, SLIDE.flash * (1 - done));
-  pen.ctx.globalAlpha = 1;
+  const age = pen.marks.timeOf(scene.room) - part.born;
+  const look = { colour: pen.colour, wires: scene.wires, time: pen.time };
+  if (pen.calm || age >= FRESH_SECONDS) pen.floors.paint(part.shape, look);
+  else paintFreshPart(pen, { part, age, look, hole: scene.layer.hole });
 }
 
 function paintPocket(pen, room, pocket) {
   const foe = room.foes.find((one) => one.pocket === pocket);
-  const pressure = foe ? pressureOf(room, foe) : 0;
   traceShape(pen.ctx, pocket.shape);
   fill(pen.ctx, TONES.pocket);
-  if (pressure <= HEAT.from) return;
-  const throb = HEAT.alpha + HEAT.swing * Math.sin(pen.time * (HEAT.rate + pressure * HEAT.rise));
-  fill(pen.ctx, COLOURS.red, (pressure - HEAT.from) * throb);
+  if (!foe) return;
+  const { shown, phase } = pen.marks.heatOf(foe) ?? { shown: pressureOf(room, foe), phase: 0 };
+  if (shown <= HEAT.from) return;
+  const throb = HEAT.alpha + HEAT.swing * Math.sin(pen.calm ? 0 : phase);
+  fill(pen.ctx, COLOURS.red, (shown - HEAT.from) * throb);
+  pen.ctx.globalAlpha = 1;
+}
+
+function bordersOf(room, { shape, slide }) {
+  const depthOf = ([left, top]) => left * slide[0] + top * slide[1];
+  const line = Math.min(...shape.map(depthOf));
+  const onLine = (corner) => Math.abs(depthOf(corner) - line) < BORDER.near;
+  return room.pockets
+    .flatMap((pocket) => pocket.shape.map((from, i) => [from, pocket.shape[(i + 1) % pocket.shape.length]]))
+    .filter(([from, to]) => onLine(from) && onLine(to));
+}
+
+function paintBorders(pen, room) {
+  if (pen.calm) return;
+  const fresh = room.claimed.filter((part) => !part.burst && room.time - part.born < BORDER.seconds);
+  for (const part of fresh) {
+    const left = 1 - (room.time - part.born) / BORDER.seconds;
+    for (const [from, to] of bordersOf(room, part)) {
+      traceLine(pen.ctx, from, to);
+      pen.ctx.globalAlpha = left * left;
+      stroke(pen.ctx, COLOURS.ink, BORDER.width * left);
+    }
+  }
   pen.ctx.globalAlpha = 1;
 }
 
@@ -64,6 +83,7 @@ function paintBand({ ctx }, room) {
 export function paintGround(pen, scene) {
   const { ctx } = pen;
   const { room } = scene;
+  pen.marks.setTint(room, pen.colour);
   traceShape(ctx, room.shape);
   fill(ctx, TONES.base);
   for (const part of room.claimed) paintPart(pen, scene, part);
@@ -73,6 +93,7 @@ export function paintGround(pen, scene) {
     traceShape(ctx, pocket.shape);
     stroke(ctx, pen.colour, LINES.pocket);
   }
+  paintBorders(pen, room);
   paintBand(pen, room);
   traceShape(ctx, room.shape);
   stroke(ctx, room.over === 'lost' ? COLOURS.red : pen.colour, LINES.wall);

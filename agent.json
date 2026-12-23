@@ -1,7 +1,7 @@
 {
   "name": "Emin Gench — Portfolio Agent",
   "version": "2.0.0",
-  "description": "Browser-based AI agent representing Emin Gench, Forward Deployed AI Engineer at Cresta AI. ReAct agent loop, multi-tool chains, an mdbr-leaf-mt question matcher and an optional Bonsai 1.7B chat model. 100% client-side. The question matcher is about 26MB over the wire; the optional chat model is 305MB and needs WebGPU.",
+  "description": "Browser-based AI agent representing Emin Gench, Forward Deployed AI Engineer at Cresta AI. ReAct agent loop, multi-tool chains, an mdbr-leaf-mt question matcher and an optional Bonsai 1.7B chat model. 100% client-side. The question matcher is about 27MB over the wire; the optional chat model is 307MB and needs WebGPU.",
   "base_url": "https://emingenc.com",
 
   "endpoints": {
@@ -65,18 +65,18 @@
   ],
 
   "routing": {
-    "engine": "mdbr-leaf-mt sentence-embedding model (23M parameters, 26MB over the wire, WASM)",
+    "engine": "mdbr-leaf-mt sentence-embedding model (23M parameters, 27MB over the wire, WASM)",
     "method": "compares the question with example phrases and picks a tool, a written answer, or chat",
     "fallback": "keyword rules and the FAQ when the matcher is unavailable or the question is Turkish",
     "multi_tool": "Compound queries chain up to 5 tools (ReAct execute plan)"
   },
 
   "llm": {
-    "model": "Bonsai 1.7B (ONNX, 1-bit weights, 305MB over the wire)",
+    "model": "Bonsai 1.7B (ONNX, 1-bit weights, 307MB over the wire)",
     "runtime": "Transformers.js v4 (WebGPU only)",
     "architecture": "1.7B-param language model with 1-bit weights; code, not a second model, checks what it says about Emin",
-    "load": "Optional. Automatic on a desktop-class browser (fine pointer, unmetered connection, 8GB or more of reported memory) with a WebGPU adapter. Other browsers with WebGPU ask first with a button: 305MB (browser-cached). Without WebGPU there is no chat",
-    "total_models": "~331MB on a fast desktop (26MB question matcher + 305MB Bonsai); a phone loads the matcher at the first tap in the prompt and asks before the 305MB chat model"
+    "load": "Optional. Automatic on a desktop-class browser (fine pointer, unmetered connection, 8GB or more of reported memory) with a WebGPU adapter. Other browsers with WebGPU ask first with a button: 307MB (browser-cached). Without WebGPU there is no chat",
+    "total_models": "~334MB on a fast desktop (27MB question matcher + 307MB Bonsai); a phone loads the matcher at the first tap in the prompt and asks before the 307MB chat model"
   },
 
   "architecture": {

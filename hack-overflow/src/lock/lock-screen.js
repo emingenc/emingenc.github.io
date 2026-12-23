@@ -1,8 +1,10 @@
 import { lockHistory, newLockRun } from './lock-run.js';
 import { testCounts } from '../judge/counts.js';
 import { act, VERDICT_WORDS, view } from '../logic/index.js';
+import { wordsFor } from '../view/device.js';
 import { cue } from './screen/cues.js';
 import { buildFrame } from './screen/frame.js';
+import { enterScreen, leaveScreen, watchLine } from './screen/motion.js';
 import { movePin, openPadlock, paintLock, paintSound, resetPins } from './screen/paint.js';
 import { resultCard } from './screen/result.js';
 import { breachSweep, probeSweep } from './screen/sweep.js';
@@ -19,12 +21,12 @@ function backgroundOf(win) {
 }
 
 const isSolved = (run) => run.lock.stars !== null;
-const canLeave = (session) => !session.lock.first && !isSolved(session.run);
+const canLeave = (session) => !isSolved(session.run);
 
 function messageOf(session, lock) {
   if (session.message) return session.message;
   if (!session.lock.first) return '';
-  return lock.line.length === 0 ? HELP_WORDS : BUTTON_WORDS;
+  return lock.line.length === 0 ? wordsFor(session.host.win)(HELP_WORDS) : BUTTON_WORDS;
 }
 
 function paint(session) {
@@ -33,8 +35,6 @@ function paint(session) {
     lock: shown.lock,
     options: new Set(shown.options.map((option) => option.id)),
     busy: session.busy,
-    added: session.added,
-    first: session.lock.first,
     canLeave: canLeave(session),
     message: messageOf(session, shown.lock),
   });
@@ -105,7 +105,7 @@ const VERDICT_SHOWS = { run: showProbe, submit: showBreach };
 
 function judgeLine(session, id) {
   if (session.busy) return;
-  Object.assign(session, { busy: true, judged: id, added: false, message: BUSY_WORDS[id] });
+  Object.assign(session, { busy: true, judged: id, message: BUSY_WORDS[id] });
   resetPins(session.parts);
   paint(session);
   session.host.judge(session.run, id).then(
@@ -118,14 +118,16 @@ function judgeLine(session, id) {
 
 function editLine(session, id) {
   if (session.busy) return;
+  const { parts, host } = session;
   const before = session.run.lock.line.length;
-  session.run = act(session.host.catalog, session.run, id);
+  const moveChips = host.calm ? null : watchLine(parts, id, host.win);
+  session.run = act(host.catalog, session.run, id);
   const now = session.run.lock.line.length;
-  session.added = now > before;
   if (now === 0) session.message = '';
-  cue(session.host.sound, session.added ? 'chip' : 'remove');
-  resetPins(session.parts);
+  cue(host.sound, now > before ? 'chip' : 'remove');
+  resetPins(parts);
   paint(session);
+  moveChips?.();
 }
 
 function leaveLock(session) {
@@ -171,7 +173,7 @@ function newSession(host, lock, calls) {
     pinCount: testCounts(problem.cases).total + 1,
   });
   const attempts = run.lock.submitted?.length ?? 0;
-  const state = { busy: false, over: false, added: false, judged: null, message: '', timers: [], muted: lock.muted };
+  const state = { busy: false, over: false, judged: null, message: '', timers: [], muted: lock.muted };
   return { host, lock, calls, problem, run, parts, attempts, ...state };
 }
 
@@ -180,6 +182,7 @@ function showSession(session) {
   parts.root.style.backgroundImage = backgroundOf(host.win);
   if (host.calm) parts.root.dataset.calm = 'true';
   parts.root.addEventListener('click', (event) => hearClick(session, event));
+  enterScreen(parts.root, host);
   host.root.append(parts.root);
   paint(session);
   paintSound(parts, session.muted);
@@ -190,14 +193,16 @@ function endSession(session) {
   const { host, parts } = session;
   session.over = true;
   for (const timer of session.timers) host.win.clearTimeout(timer);
-  parts.root.remove();
+  const drop = leaveScreen(parts.root, host);
   host.root.querySelector('canvas')?.focus();
+  return drop;
 }
 
 export function createLockScreen(host) {
   let session = null;
+  let dropLast = () => {};
   const close = () => {
-    if (session) endSession(session);
+    if (session) dropLast = endSession(session);
     session = null;
   };
   const withSession = (run) => (value) => {
@@ -206,11 +211,11 @@ export function createLockScreen(host) {
   return {
     open(lock, calls) {
       close();
+      dropLast(); 
       session = newSession(host, lock, calls);
       showSession(session);
     },
-    close,
-    isOpen: () => session !== null,
+    close, isOpen: () => session !== null,
     leave: withSession(leaveLock),
     setMuted: withSession(showMuted),
   };

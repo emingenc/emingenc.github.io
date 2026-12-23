@@ -1,3 +1,6 @@
+import { blowWay } from '../cast/actors.js';
+import { hold } from '../cast/springs.js';
+import { WORD_CLIMB } from '../effects.js';
 import { COLOURS, foeColour, sectorColour } from '../palette.js';
 
 const BUZZ = { burst: 14, hit: 45 };
@@ -10,7 +13,7 @@ const BOUNCE = { from: 1500, to: 900, seconds: 0.03, type: 'sine', volume: 0.02 
 const CUT = {
   beam: 0.32,
   sparks: { count: 10, spread: 2.4, speed: 8 },
-  shake: { least: 0.14, gain: 0.8 },
+  kick: { least: 2, gain: 14, most: 6 },
   real: 0.01,
   big: 0.3,
   freeze: 0.07,
@@ -23,13 +26,13 @@ const CUT = {
   dud: { from: 260, to: 150, seconds: 0.1, type: 'triangle', volume: 0.2 },
 };
 const NEAR_MISS = {
-  slow: { factor: 0.3, seconds: 0.15 },
+  slow: { factor: 0.3, seconds: 0.2 },
   ring: { radius: 1.5, seconds: 0.35, colour: COLOURS.ink, width: 0.1 },
   chirp: { from: 1200, to: 2100, seconds: 0.16, type: 'sine', volume: 0.12 },
 };
 const BURST = {
   freeze: 0.08,
-  shake: { least: 0.4, gain: 0.08 },
+  kick: { least: 5, gain: 1, most: 9 },
   sparks: { count: 34, speed: 13 },
   glints: { count: 14, speed: 7, colour: COLOURS.ink },
   ring: { radius: 3.2, seconds: 0.45, colour: COLOURS.ink, width: 0.22 },
@@ -38,22 +41,27 @@ const BURST = {
   volume: { least: 0.5, gain: 0.05, most: 0.7 },
   climb: { from: 2, to: 4, step: 2, base: 392, top: 784 },
   note: { seconds: 0.24, type: 'square', volume: 0.13 },
-  word: { lift: 0.8, size: 1.3, grow: 0.35 },
+  word: { lift: 0.9, size: 0.9, grow: 0.15, letter: 0.2 },
 };
+const LOCK = { above: 1.85, below: 1, gap: 0.15 };
 const SQUASH = {
-  shake: 0.35,
+  kick: 6,
   sparks: { count: 26, speed: 10, colour: COLOURS.red },
   ring: { radius: 2, seconds: 0.35, colour: COLOURS.red, width: 0.16 },
   crunch: { seconds: 0.24, volume: 0.45, highpass: 200, lowpass: 3000, to: 200 },
   fall: { from: 520, to: 120, seconds: 0.2, type: 'square', volume: 0.12 },
 };
+const RETURN = {
+  scratch: { seconds: 0.3, volume: 0.12, highpass: 2200, to: 5200 },
+  growl: { from: 90, to: 160, seconds: 0.3, type: 'sawtooth', volume: 0.06 },
+};
 const HIT = {
-  mark: 0.9,
   beam: 0.6,
   freeze: 0.24,
-  shake: 0.85,
+  kick: 10,
   flash: 0.26,
   sparks: { count: 30, speed: 12, colour: COLOURS.red },
+  ring: { inner: 1, radius: 2.3, seconds: 0.4, colour: COLOURS.red, width: 0.2 },
   crash: { seconds: 0.35, volume: 0.42, highpass: 80, to: 240 },
   fall: { from: 300, to: 50, seconds: 0.4, type: 'sawtooth', volume: 0.2 },
 };
@@ -72,6 +80,8 @@ const glide = (sound, { from, ...look }) => sound.tone(from, look);
 const spray = (effects, at, { count, ...look }) => effects.burst(at, count, look);
 const grow = ({ least, gain, most = 1 }, amount) => Math.min(most, least + gain * amount);
 const backOf = (path) => Math.atan2(-path.dir[1], -path.dir[0]);
+const wayTo = (from, to) => [to[0] - from[0], to[1] - from[1]];
+const heroOf = ({ room }) => [room.hero.x, room.hero.y];
 
 function hearDash({ effects, sound, colour }, { paths }) {
   sound.noise(DASH.whoosh);
@@ -101,15 +111,20 @@ function hearNearMiss({ effects, sound }, near) {
   glide(sound, NEAR_MISS.chirp);
 }
 
-function hearCut(scene, { paths, gain, near }) {
-  const { effects, marks, layer, colour } = scene;
+const burstsNow = (room) => room.over === 'won' || room.fuse > 0;
+
+function hearCut(scene, cut) {
+  const { effects, marks, squeeze, layer, colour } = scene;
+  const { paths, gain, near } = cut;
+  const ink = cut.parts.length || burstsNow(layer.room) ? COLOURS.ink : COLOURS.pale;
   for (const path of paths) {
-    marks.addBeam(layer.room, { from: path.from, to: path.to, left: CUT.beam, colour: COLOURS.ink });
+    marks.addBeam(layer.room, { from: path.from, to: path.to, left: CUT.beam, colour: ink });
     spray(effects, path.to, { ...CUT.sparks, colour, dir: backOf(path) });
   }
-  effects.shake(CUT.shake.least + gain * CUT.shake.gain);
+  squeeze.hear(layer.room, cut);
+  effects.kick(paths[0].dir, grow(CUT.kick, gain));
   if (gain > CUT.real) playGain(scene, gain);
-  else glide(scene.sound, CUT.dud);
+  else if (!layer.room.over) glide(scene.sound, CUT.dud);
   if (near.length) hearNearMiss(scene, near);
 }
 
@@ -121,41 +136,67 @@ function playBurst(sound, chain) {
   sound.tone(sound.note(from + chain * step, base), { ...BURST.note, to: sound.note(to + chain * step, top) });
 }
 
-function hearBurst({ effects, sound }, event) {
+function insideWalls({ shape }, across, { text, size }) {
+  const corners = shape.map(([corner]) => corner);
+  const half = size * BURST.word.letter * text.length;
+  return hold(across, Math.min(...corners) + half, Math.max(...corners) - half);
+}
+
+function clearOfLock({ shape }, top, size) {
+  const roof = Math.min(...shape.map(([, corner]) => corner));
+  const above = top - LOCK.above - LOCK.gap - size / 2;
+  if (above - WORD_CLIMB - size / 2 >= roof) return { down: above };
+  return { down: top + LOCK.below + LOCK.gap + size / 2, rise: 0 };
+}
+
+function sayChain({ effects, layer }, { x, y, chain }) {
+  const { room, last } = layer;
+  const { lift, size: base, grow: growth } = BURST.word;
+  const words = { text: `${chain} AT ONCE`, size: base + (chain - 1) * growth };
+  const isLocked = last && room.over === 'won';
+  const { down, ...more } = isLocked ? clearOfLock(room, y, words.size) : { down: y - lift };
+  effects.word([insideWalls(room, x, words), down], words.text, { colour: COLOURS.ink, size: words.size, ...more });
+}
+
+function hearBurst(scene, event) {
+  const { effects, sound, layer } = scene;
   const at = [event.x, event.y];
   const { chain } = event;
-  const { word } = BURST;
   effects.freeze(BURST.freeze);
-  effects.shake(BURST.shake.least + chain * BURST.shake.gain);
+  effects.kick(wayTo(heroOf(layer), at), grow(BURST.kick, chain - 1));
   spray(effects, at, { ...BURST.sparks, colour: foeColour(event.key) });
   spray(effects, at, BURST.glints);
   effects.ring(at, BURST.ring);
   playBurst(sound, chain);
-  if (chain > 1) {
-    effects.word([event.x, event.y - word.lift], `x${chain}`, { colour: COLOURS.ink, size: word.size + chain * word.grow });
-  }
+  if (chain > 1) sayChain(scene, event);
   sound.buzz(BUZZ.burst);
 }
 
-function hearSquash({ effects, sound }, event) {
+function hearSquash({ effects, sound, layer }, event) {
   const at = [event.x, event.y];
-  effects.shake(SQUASH.shake);
+  effects.kick(wayTo(heroOf(layer), at), SQUASH.kick);
   spray(effects, at, SQUASH.sparks);
   effects.ring(at, SQUASH.ring);
   sound.noise(SQUASH.crunch);
   glide(sound, SQUASH.fall);
 }
 
+function hearReturn({ sound }) {
+  sound.noise(RETURN.scratch);
+  glide(sound, RETURN.growl);
+}
+
 function hearHit({ effects, sound, marks, layer }, event) {
   const at = [event.x, event.y];
-  marks.setHurt(layer.room, { at, by: event.by, left: HIT.mark });
   for (const path of event.paths ?? []) {
     if (path.head) marks.addBeam(layer.room, { from: path.from, to: path.head, left: HIT.beam, colour: COLOURS.red });
   }
   effects.freeze(HIT.freeze);
-  effects.shake(HIT.shake);
+  effects.quake();
+  effects.kick(blowWay(layer.room, event), HIT.kick);
   effects.flash(COLOURS.red, HIT.flash);
   spray(effects, at, HIT.sparks);
+  effects.ring(at, HIT.ring);
   sound.noise(HIT.crash);
   glide(sound, HIT.fall);
   sound.buzz(BUZZ.hit);
@@ -165,25 +206,28 @@ function hearLost({ sound }) {
   glide(sound, LOST);
 }
 
-function hearWon({ effects, sound, layer, colour }) {
+function hearWon({ effects, sound, layer, colour, calm }) {
   effects.flash(COLOURS.green, WON.flash);
   WON.steps.forEach((step, i) => {
     sound.tone(sound.note(step, WON.base), { ...WON.note, delay: WON.delay + i * WON.gap });
   });
-  if (layer.hole) effects.ring(layer.hole, { ...WON.ring, colour });
+  if (layer.hole && !calm) effects.ring(layer.hole, { ...WON.ring, colour });
 }
 
 const HANDLERS = {
   dash: hearDash, bounce: hearBounce, cut: hearCut, burst: hearBurst,
-  squash: hearSquash, hit: hearHit, lost: hearLost, won: hearWon,
+  squash: hearSquash, spider: hearReturn, hit: hearHit, lost: hearLost, won: hearWon,
 };
 
-export function hearRoomEvent({ kit, marks }, gameEvent, state) {
+export function hearRoomEvent({ kit, marks, squeeze, actors }, gameEvent, state) {
   if (gameEvent.type !== 'room' || !state.run) return;
   const { layers, sector } = state.run;
   const layer = layers.find((one) => one.index === gameEvent.layer) ?? layers.at(-1);
   const { event } = gameEvent;
-  if (!layer || !Object.hasOwn(HANDLERS, event.type)) return;
-  const scene = { effects: kit.effects, sound: kit.sound, marks, layer, colour: sectorColour(sector) };
+  if (!layer) return;
+  actors.hear(layer.room, event);
+  if (!Object.hasOwn(HANDLERS, event.type)) return;
+  const { effects, sound, calm } = kit;
+  const scene = { effects, sound, calm, marks, squeeze, layer, colour: sectorColour(sector) };
   HANDLERS[event.type](scene, event);
 }

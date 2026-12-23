@@ -1,9 +1,10 @@
-import { segmentDistance } from '../geometry.js';
+import { distance, segmentDistance } from '../geometry.js';
 import { RULES } from './rules.js';
 import { SHORT_DASH, aimPaths, closestPass, drifted } from './way.js';
 
 const HIT_SLACK = 0.06;
 const SEEN_ENOUGH = 0.15;
+const AT_FOE = 0.74;
 const LOOK = { late: 0.3, steps: 2, pause: 0.4, clear: 0.3 };
 const ASIDE = { step: 2, most: 4 };
 const HALF_TURN = 180;
@@ -28,6 +29,8 @@ function turned({ x: heroX, y: heroY }, target, angle) {
   return [heroX + dx * cos - dy * sin, heroY + dx * sin + dy * cos];
 }
 
+const pointsAtFoe = (room, target) => seenFoes(room).some((foe) => distance([foe.x, foe.y], target) < AT_FOE);
+
 function wasClear(room, paths) {
   const passes = (ago) => (foe) => {
     const { x: footX, y: footY } = drifted(room, foe, -ago);
@@ -38,7 +41,7 @@ function wasClear(room, paths) {
 
 export function dashPaths(room, target) {
   const straight = longPaths(room, target);
-  if (!straight || !foesTouched(room, straight).length) return straight;
+  if (!straight || !foesTouched(room, straight).length || pointsAtFoe(room, target)) return straight;
   if (room.time - room.landed < LOOK.pause || !wasClear(room, straight)) return straight;
   const tries = SIDESTEPS.map((angle) => longPaths(room, turned(room.hero, target, angle)));
   return tries.find((paths) => paths && !foesTouched(room, paths).length) ?? straight;

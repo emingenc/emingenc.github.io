@@ -1,13 +1,16 @@
+import { createSpring, follow } from './cast/springs.js';
 import { COLOURS, FONT } from './palette.js';
 
-const SHAKE_DECAY = 2.6;
-const SHAKE_PIXELS = 15;
+const KICK_SPRING = { rate: 22, damping: 0.5 };
+const KICK_REACH = 12;
 const FLASH_DECAY = 2.2;
 const FLASH_GAP = 0.34;
 const FLASH_ALPHA = 0.35;
 
 const START_FRAME = { x: 0, y: 0, k: 1 };
 const TURN = Math.PI * 2;
+const TREMBLE_RATE = 29;
+const SLOW_END = 0.1;
 const CALM_SHARE = 3;
 const SPARK = { colour: COLOURS.teal, speed: 7, life: 0.45, size: 0.13, dir: null, spread: TURN, drag: 4 };
 const SPEED = { least: 0.35, range: 0.9 };
@@ -16,10 +19,11 @@ const SIZE = { least: 0.5, range: 1 };
 const SPARK_FADE = 1.6;
 const SPARK_SHRUNK = 0.3;
 const RING = { radius: 1.2, seconds: 0.35, colour: COLOURS.teal, width: 0.12 };
-const RING_GROWTH = { start: 0.25, range: 0.75, ease: 3, thinnest: 0.02 };
+const RING_GROWTH = { start: 0.25, ease: 3, thinnest: 0.02 };
 const WORD = { colour: COLOURS.ink, size: 0.7 };
 const WORD_LIFE = 0.8;
 const WORD_RISE = 1.4;
+export const WORD_CLIMB = WORD_LIFE * WORD_RISE;
 const WORD_FADE = 2.5;
 
 const vary = ({ least, range }) => least + Math.random() * range;
@@ -52,14 +56,14 @@ function drawSpark(ctx, spark) {
 }
 
 function drawRing(ctx, ring) {
-  const { radius, width, colour, left, life } = ring;
+  const { inner, radius, width, colour, left, life } = ring;
   const done = 1 - left / life;
   const grown = 1 - (1 - done) ** RING_GROWTH.ease;
   ctx.globalAlpha = 1 - done;
   ctx.strokeStyle = colour;
   ctx.lineWidth = width * (1 - done) + RING_GROWTH.thinnest;
   ctx.beginPath();
-  ctx.arc(ring.x, ring.y, radius * (RING_GROWTH.start + RING_GROWTH.range * grown), 0, TURN);
+  ctx.arc(ring.x, ring.y, inner + (radius - inner) * grown, 0, TURN);
   ctx.stroke();
 }
 
@@ -90,8 +94,8 @@ function moveInto(item, from, to) {
 }
 
 function makeRing(at, look) {
-  const { radius, seconds, colour, width } = { ...RING, ...look };
-  return { x: at[0], y: at[1], radius, colour, width, left: seconds, life: seconds };
+  const { radius, seconds, colour, width, inner = radius * RING_GROWTH.start } = { ...RING, ...look };
+  return { x: at[0], y: at[1], inner, radius, colour, width, left: seconds, life: seconds };
 }
 
 function stepLive(live, seconds) {
@@ -99,7 +103,7 @@ function stepLive(live, seconds) {
   for (const ring of live.rings) ring.left -= seconds;
   for (const word of live.words) {
     word.left -= seconds;
-    word.y -= seconds * WORD_RISE;
+    word.y -= seconds * word.rise;
   }
   for (const kind of Object.keys(live)) live[kind] = live[kind].filter((item) => item.left > 0);
 }
@@ -113,6 +117,7 @@ function rebaseLive(live, from, to) {
     spark.size *= ratio;
   }
   for (const ring of live.rings) {
+    ring.inner *= ratio;
     ring.radius *= ratio;
     ring.width *= ratio;
   }
@@ -129,7 +134,7 @@ function createLive(calm) {
     },
     ring: (at, look) => live.rings.push(makeRing(at, look)),
     word(at, text, look) {
-      live.words.push({ x: at[0], y: at[1], text, ...WORD, ...look, left: WORD_LIFE });
+      live.words.push({ x: at[0], y: at[1], text, rise: WORD_RISE, ...WORD, ...look, left: WORD_LIFE });
     },
     step: (seconds) => stepLive(live, seconds),
     rebase: (from, to) => rebaseLive(live, from, to),
@@ -137,12 +142,21 @@ function createLive(calm) {
   };
 }
 
+function trembleOf({ hold, quaking }) {
+  if (!quaking || hold <= 0) return 0;
+  return Math.cos(TURN * TREMBLE_RATE * (quaking - hold)) * Math.min(1, hold / quaking);
+}
+
 function createClock(calm) {
-  const time = { hold: 0, slowLeft: 0, slowFactor: 1 };
+  const time = { hold: 0, slowLeft: 0, slowFactor: 1, quaking: 0 };
   return {
     freeze(seconds) {
       time.hold = Math.max(time.hold, seconds);
     },
+    quake() {
+      if (!calm) time.quaking = time.hold;
+    },
+    tremble: () => trembleOf(time),
     slow(factor, seconds) {
       if (!calm) Object.assign(time, { slowFactor: factor, slowLeft: seconds });
     },
@@ -150,22 +164,37 @@ function createClock(calm) {
   };
 }
 
+function paceOf({ slowLeft, slowFactor }) {
+  return 1 - (1 - slowFactor) * Math.min(1, slowLeft / SLOW_END);
+}
+
 function stepClock(time, seconds) {
   time.slowLeft = Math.max(0, time.slowLeft - seconds);
   if (time.hold > 0) {
     time.hold -= seconds;
+    if (time.hold <= 0) time.quaking = 0;
     return 0;
   }
-  return time.slowLeft > 0 ? seconds * time.slowFactor : seconds;
+  return seconds * paceOf(time);
+}
+
+function push({ x, y }, [wayX, wayY], pixels) {
+  const length = Math.hypot(wayX, wayY);
+  if (!length) return;
+  const left = x.value + (wayX / length) * pixels;
+  const top = y.value + (wayY / length) * pixels;
+  const share = Math.min(1, KICK_REACH / Math.hypot(left, top));
+  Object.assign(x, { value: left * share, speed: 0 });
+  Object.assign(y, { value: top * share, speed: 0 });
 }
 
 function createScreen(calm) {
-  const view = { trauma: 0, offset: { x: 0, y: 0 }, now: 0, flashedAt: -Infinity, colour: '', alpha: 0 };
+  const view = { x: createSpring(), y: createSpring(), now: 0, flashedAt: -Infinity, colour: '', alpha: 0 };
   return {
     light: view,
-    shift: () => view.offset,
-    shake(amount) {
-      if (!calm) view.trauma = Math.min(1, view.trauma + amount);
+    shift: () => ({ x: view.x.value, y: view.y.value }),
+    kick(direction, pixels) {
+      if (!calm) push(view, direction, pixels);
     },
     flash(colour, alpha = FLASH_ALPHA) {
       if (calm || view.now - view.flashedAt < FLASH_GAP) return;
@@ -177,16 +206,15 @@ function createScreen(calm) {
 
 function stepScreen(view, seconds) {
   view.now += seconds;
-  view.trauma = Math.max(0, view.trauma - seconds * SHAKE_DECAY);
   view.alpha = Math.max(0, view.alpha - seconds * FLASH_DECAY);
-  const reach = view.trauma * view.trauma * SHAKE_PIXELS;
-  const jitter = () => Math.random() * reach - reach / 2;
-  view.offset = { x: jitter(), y: jitter() };
+  follow(view.x, 0, { ...KICK_SPRING, seconds });
+  follow(view.y, 0, { ...KICK_SPRING, seconds });
 }
 
 function drawFlash(stage, light) {
   if (light.alpha <= 0) return;
   const { ctx, size } = stage;
+  stage.usePixels();
   ctx.save();
   ctx.globalAlpha = light.alpha;
   ctx.fillStyle = light.colour;
@@ -201,11 +229,10 @@ function stepAll({ clock, screen, live }, seconds) {
   return simulated;
 }
 
-function drawAll(stage, { screen, live }, frame) {
+function drawThings(stage, live, frame) {
   stage.useFrame(frame);
   live.draw(stage.ctx);
   stage.usePixels();
-  drawFlash(stage, screen.light);
 }
 
 export function createEffects(calm) {
@@ -216,17 +243,16 @@ export function createEffects(calm) {
     burst: live.burst,
     ring: live.ring,
     word: live.word,
-    freeze: clock.freeze,
+    freeze: clock.freeze, quake: clock.quake, tremble: clock.tremble,
     slow: clock.slow,
-    shake: screen.shake,
-    flash: screen.flash,
-    shift: screen.shift,
+    kick: screen.kick, flash: screen.flash, shift: screen.shift,
     step: (seconds) => stepAll(parts, seconds),
     rebase(to) {
       live.rebase(effects.frame, to);
       effects.frame = to;
     },
-    draw: (stage) => drawAll(stage, parts, effects.frame),
+    draw: (stage) => drawThings(stage, live, effects.frame),
+    drawLight: (stage) => drawFlash(stage, screen.light),
   };
   return effects;
 }

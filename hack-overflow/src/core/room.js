@@ -51,9 +51,7 @@ function burnFuse(room, seconds) {
   }
 }
 
-function advance(room, seconds) {
-  room.time += seconds;
-  if (room.over) return;
+function movePlay(room, seconds) {
   room.heat = Math.min(RULES.heatMax, 1 + RULES.heat * room.time);
   if (room.grace > 0) room.grace -= seconds;
   burnFuse(room, seconds);
@@ -61,7 +59,12 @@ function advance(room, seconds) {
   if (room.band) room.band.x = Math.sin(room.time * room.band.rate) * room.band.reach;
   moveFoes(room, seconds);
   moveSpiders(room, seconds);
-  if (!room.over) advanceDash(room, seconds);
+}
+
+function advance(room, seconds) {
+  room.time += seconds;
+  if (!room.over) movePlay(room, seconds);
+  if (room.over !== 'lost') advanceDash(room, seconds);
 }
 
 export function stepRoom(room, seconds) {

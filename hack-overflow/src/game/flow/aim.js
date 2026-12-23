@@ -20,7 +20,7 @@ export function refreshAim(state) {
   if (state.aim) aimAt(state, state.aim.target);
 }
 
-export function turnAim({ state }, step) {
+export function turnAim({ state }, [wayX, wayY]) {
   const { room } = liveLayer(state.run);
   if (!state.aim) {
     aimAt(state, centerOf(room.shape));
@@ -28,6 +28,6 @@ export function turnAim({ state }, step) {
   }
   const { x: heroX, y: heroY } = room.hero;
   const [targetX, targetY] = state.aim.target;
-  const angle = Math.atan2(targetY - heroY, targetX - heroX) + step * KEY_AIM.turn;
+  const angle = Math.atan2(targetY - heroY, targetX - heroX) + (wayX + wayY) * KEY_AIM.turn;
   aimAt(state, [heroX + Math.cos(angle) * KEY_AIM.reach, heroY + Math.sin(angle) * KEY_AIM.reach]);
 }

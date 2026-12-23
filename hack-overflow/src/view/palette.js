@@ -12,6 +12,7 @@ export const COLOURS = {
   edge: '#1d3350',
   floor: '#0a1120',
   dim: '#4a6485',
+  pale: '#8ea3bf',
 };
 
 export const KEY_COLOURS = [COLOURS.amber, COLOURS.blue, COLOURS.pink, COLOURS.green];

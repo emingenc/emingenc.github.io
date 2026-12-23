@@ -4,31 +4,44 @@ import { isSolved } from '../record.js';
 import { isCancel } from './aim.js';
 import { frameOfRoom, recordChanged } from './board-state.js';
 import { boardTarget, layerTarget, spotTarget, startFlight } from './flights.js';
-import { showBanner, stepHelp } from './hints.js';
+import { isNew, stepHelp } from './hints.js';
 import { flyHome } from './home.js';
-import { deeperFrame, liveLayer, newLayer, restartLayer } from './layers.js';
+import { deeperFrame, liveLayer, newLayer, restartLayer, resumeRun } from './layers.js';
+import { lessonsOf } from './lessons.js';
 import { flyToLock } from './lock.js';
+import { dropCutNote, noteCut, noteHit } from './notes.js';
 import { PADLOCK_RISE, PAUSE, RESTART_PRESS } from './numbers.js';
 
-function arriveInRoom(flow) {
-  flow.state.mode = 'room';
-  showBanner(flow);
+function arriveInRoom({ state }) {
+  const layer = liveLayer(state.run);
+  state.mode = 'room';
+  layer.lessons = lessonsOf(state.run, layer.spec, state.record.told);
 }
 
-function runOf(record, { id, sector, depth, kernel = false }) {
-  return { id, sector, kernel, replay: isSolved(record, id), losses: 0, cuts: 0, depth, layers: [] };
+function newRun(record, room) {
+  const { id, sector, depth, kernel = false } = room;
+  const run = { id, sector, kernel, replay: isSolved(record, id), losses: 0, cuts: 0, depth, layers: [] };
+  run.layers.push(newLayer(run, 0, frameOfRoom(room)));
+  return run;
+}
+
+function takeRun({ left, state }, room) {
+  const run = left.get(room.id);
+  if (!run) return newRun(state.record, room);
+  left.delete(room.id);
+  resumeRun(run);
+  return run;
 }
 
 export function enterRoom(flow, room, cold) {
   const { state } = flow;
-  const run = runOf(state.record, room);
-  const layer = newLayer(run, 0, frameOfRoom(room));
-  run.layers.push(layer);
+  const run = takeRun(flow, room);
+  const layer = liveLayer(run);
   state.run = run;
   state.board.here = room.id;
   flow.send('room-enter', { room: room.id, sector: room.sector, cold });
   if (cold) arriveInRoom(flow);
-  else startFlight(flow, { kind: 'dive', from: boardTarget(), to: layerTarget(layer) }, arriveInRoom);
+  else startFlight(flow, { kind: 'dive', from: boardTarget(), to: layerTarget(layer), passed: layer.index }, arriveInRoom);
 }
 
 export function pressRoom(flow, point) {
@@ -48,17 +61,27 @@ export function confirmRoom(flow) {
   pressRoom(flow, aim?.target ?? centerOf(liveLayer(run).room.shape));
 }
 
+const isWon = ({ last, room }) => last && room.over === 'won';
+
 function leaveRun(flow) {
   const { run } = flow.state;
   const layer = liveLayer(run);
-  const beaten = run.kernel && layer.last && layer.room.over === 'won';
+  const beaten = run.kernel && isWon(layer);
   flyHome(flow, layerTarget(layer), beaten ? { losses: run.losses } : {});
 }
 
 export function leaveByMap(flow) {
-  if (flow.state.newcomer) return;
+  const { newcomer, run } = flow.state;
+  if (newcomer) return;
+  if (!isWon(liveLayer(run))) flow.left.set(run.id, run);
   flow.send('map-open');
   leaveRun(flow);
+}
+
+function learn(flow, { lessons }) {
+  if (!lessons.length) return;
+  flow.state.record.told.push(...lessons.map(({ key }) => key));
+  recordChanged(flow);
 }
 
 function clearRoom(flow) {
@@ -72,6 +95,7 @@ function clearRoom(flow) {
 function onWon(flow, layer) {
   layer.wait = PAUSE.won;
   flow.send('layer-clear', { room: flow.state.run.id, layer: layer.index, last: layer.last });
+  learn(flow, layer);
   if (layer.last) clearRoom(flow);
 }
 
@@ -83,9 +107,24 @@ function onLost(flow, layer) {
   flow.send('loss', { room: run.id, layer: layer.index, losses: run.losses });
 }
 
+function onCut(flow, layer, cut) {
+  flow.state.run.cuts += 1;
+  if (isNew(flow.state.board) && !layer.room.over) noteCut(layer, cut);
+}
+
+function onHit(_, layer, blow) {
+  noteHit(layer, blow);
+}
+
+function onBurst(_, layer, { x, y }) {
+  layer.hole = [x, y];
+  dropCutNote(layer);
+}
+
 const REACTIONS = {
-  burst: (_, layer, { x, y }) => { layer.hole = [x, y]; },
-  cut: (flow) => { flow.state.run.cuts += 1; },
+  burst: onBurst,
+  cut: onCut,
+  hit: onHit,
   won: onWon,
   lost: onLost,
 };
@@ -116,7 +155,7 @@ export function stepRun(flow, seconds) {
   const layer = liveLayer(flow.state.run);
   layer.idle += seconds;
   for (const event of stepRoom(layer.room, seconds)) hear(flow, layer, event);
-  stepHelp(flow.state.run);
+  stepHelp(flow.state.run, seconds);
   if (!layer.room.over) return;
   layer.since += seconds;
   layer.wait = Math.max(0, layer.wait - seconds);
