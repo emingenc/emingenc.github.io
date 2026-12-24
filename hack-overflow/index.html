@@ -4,162 +4,442 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="HACK://OVERFLOW: dash from wall to wall, cut dark rooms down to size and burst the ghosts inside. Each LeetCode problem you solve opens more of the board.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O7mvzFMZ8McwhD24ZKSSW5lwQBc0fKrRT1mXRrbJcfw=' https://www.googletagmanager.com; style-src 'self' 'sha256-nS4GWuCnP7cga26S6uhE7Hf/ncy2P4Qbttlgid5RgzQ='; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="data:,">
 <title>HACK://OVERFLOW</title>
+<script>'use strict';
+{
+const WORDS = {
+loading: 'LOADING',
+lost: 'THE GAME DID NOT LOAD. CHECK YOUR CONNECTION.',
+slow: 'THE GAME STILL LOADS. YOUR CONNECTION IS SLOW.',
+broken: 'THE GAME DID NOT START.',
+};
+const QUIET = 600;
+const PATIENCE = 20000;
+const FIRST_WAIT = 1000;
+const SECOND_WAIT = 3000;
+const waits = [FIRST_WAIT, SECOND_WAIT];
+const noteOf = () => document.getElementById('start');
+const isOver = () => document.readyState !== 'loading' && !noteOf();
+let timer = null;
+const say = (text) => {
+const note = noteOf();
+if (!note) return null;
+note.hidden = false;
+note.querySelector('p').textContent = text;
+const button = note.querySelector('button');
+button.hidden = true;
+return button;
+};
+const offer = (text) => {
+window.clearTimeout(timer);
+const button = say(text);
+if (!button) return;
+button.hidden = false;
+button.addEventListener('click', reload);
+};
+const showWork = (giveUp) => {
+say(WORDS.loading);
+timer = window.setTimeout(giveUp, PATIENCE);
+};
+const offerSlow = () => offer(WORDS.slow);
+const unlessThere = (act) => () => {
+if (!window.HO_GAME) act();
+};
+const reload = async () => {
+showWork(offerSlow);
+const answer = await window.fetch(window.location.href, { cache: 'no-store' }).catch(() => null);
+if (answer && answer.ok) window.location.reload();
+else offer(WORDS.lost);
+};
+const askAgain = (lost) => {
+const address = new URL(lost.src);
+address.searchParams.set('again', Date.now());
+lost.remove();
+document.body.append(Object.assign(document.createElement('script'), { type: 'module', src: address.href }));
+};
+const loseStart = (lost) => {
+if (waits.length) window.setTimeout(askAgain, waits.shift(), lost);
+else offer(WORDS.lost);
+};
+const hear = ({ target }) => {
+if (isOver()) return;
+if (target === window) offer(WORDS.broken);
+else if (target.src) loseStart(target);
+};
+timer = window.setTimeout(unlessThere(() => showWork(unlessThere(offerSlow))), QUIET);
+window.addEventListener('error', hear, true);
+window.addEventListener('unhandledrejection', hear);
+}
+</script>
 <link rel="preload" href="assets/fonts/VT323-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles/cut/shell.css">
-<link rel="modulepreload" href="src/main.js">
-<link rel="modulepreload" href="src/app.js">
-<link rel="modulepreload" href="src/view/stage.js">
-<link rel="modulepreload" href="src/view/sound.js">
-<link rel="modulepreload" href="src/view/shell.js">
-<link rel="modulepreload" href="src/view/map-words.js">
-<link rel="modulepreload" href="src/view/device.js">
-<link rel="modulepreload" href="src/core/levels.js">
-<link rel="modulepreload" href="src/core/walls.js">
-<link rel="modulepreload" href="src/core/geometry.js">
-<link rel="modulepreload" href="src/core/room/twists.js">
-<link rel="modulepreload" href="src/core/room/rules.js">
-<link rel="modulepreload" href="src/core/room/foes.js">
-<link rel="modulepreload" href="src/core/room/burst.js">
-<link rel="modulepreload" href="src/core/room/powers.js">
-<link rel="modulepreload" href="src/core/room/cut.js">
-<link rel="modulepreload" href="src/core/room/spiders.js">
-<link rel="modulepreload" href="src/core/room/hurt.js">
-<link rel="modulepreload" href="src/core/random.js">
-<link rel="modulepreload" href="src/core/levels/tables.js">
-<link rel="modulepreload" href="src/core/levels/tables/kernel.js">
-<link rel="modulepreload" href="src/core/levels/tables/flags.js">
-<link rel="modulepreload" href="src/core/levels/tables/stepwell.js">
-<link rel="modulepreload" href="src/core/levels/tables/night-line.js">
-<link rel="modulepreload" href="src/core/levels/tables/narrows.js">
-<link rel="modulepreload" href="src/core/levels/tables/harbour.js">
-<link rel="modulepreload" href="src/core/levels/tables/archive.js">
-<link rel="modulepreload" href="src/core/levels/shapes.js">
-<link rel="modulepreload" href="src/core/board.js">
-<link rel="modulepreload" href="src/view/scene.js">
-<link rel="modulepreload" href="src/view/scene/words.js">
-<link rel="modulepreload" href="src/view/scene/rows.js">
-<link rel="modulepreload" href="src/view/palette.js">
-<link rel="modulepreload" href="src/view/scene/pen.js">
-<link rel="modulepreload" href="src/view/room/trace.js">
-<link rel="modulepreload" href="src/view/layout.js">
-<link rel="modulepreload" href="src/view/scene/hint.js">
-<link rel="modulepreload" href="src/view/room/aim.js">
-<link rel="modulepreload" href="src/view/cast/springs.js">
-<link rel="modulepreload" href="src/view/scene/screen.js">
-<link rel="modulepreload" href="src/view/camera.js">
-<link rel="modulepreload" href="src/view/scene/legend.js">
-<link rel="modulepreload" href="src/view/cast/foe/index.js">
-<link rel="modulepreload" href="src/view/cast/foe/states.js">
-<link rel="modulepreload" href="src/core/room.js">
-<link rel="modulepreload" href="src/core/room/way.js">
-<link rel="modulepreload" href="src/core/room/dash.js">
-<link rel="modulepreload" href="src/core/room/aside.js">
-<link rel="modulepreload" href="src/core/room/aim.js">
-<link rel="modulepreload" href="src/view/cast/foe/rig.js">
-<link rel="modulepreload" href="src/view/cast/foe/robe.js">
-<link rel="modulepreload" href="src/view/cast/foe/press.js">
-<link rel="modulepreload" href="src/view/cast/foe/kinds.js">
-<link rel="modulepreload" href="src/view/cast/foe/draw.js">
-<link rel="modulepreload" href="src/view/cast/foe/worn.js">
-<link rel="modulepreload" href="src/view/cast/ink.js">
-<link rel="modulepreload" href="src/view/cast/ways.js">
-<link rel="modulepreload" href="src/view/cast/foe/burst.js">
-<link rel="modulepreload" href="src/view/scene/layers.js">
-<link rel="modulepreload" href="src/view/scene/board-blend.js">
-<link rel="modulepreload" href="src/view/scene/hud.js">
-<link rel="modulepreload" href="src/view/scene/hud-motion.js">
-<link rel="modulepreload" href="src/view/scene/board-open.js">
-<link rel="modulepreload" href="src/view/scene/icons.js">
-<link rel="modulepreload" href="src/view/scene/hud-hearts.js">
-<link rel="modulepreload" href="src/view/scene/hud-foes.js">
-<link rel="modulepreload" href="src/view/scene/hud-count.js">
-<link rel="modulepreload" href="src/view/scene/hear.js">
-<link rel="modulepreload" href="src/view/scene/board-hero.js">
-<link rel="modulepreload" href="src/view/cast/wall.js">
-<link rel="modulepreload" href="src/view/cast/hero/map.js">
-<link rel="modulepreload" href="src/view/cast/hero/index.js">
-<link rel="modulepreload" href="src/view/cast/hero/wishes.js">
-<link rel="modulepreload" href="src/view/cast/hero/skeleton.js">
-<link rel="modulepreload" href="src/view/cast/hero/poses.js">
-<link rel="modulepreload" href="src/view/cast/bones.js">
-<link rel="modulepreload" href="src/view/cast/hero/modes.js">
-<link rel="modulepreload" href="src/view/cast/hero/idle.js">
-<link rel="modulepreload" href="src/view/cast/hero/draw.js">
-<link rel="modulepreload" href="src/view/cast/hero/pixels.js">
-<link rel="modulepreload" href="src/view/cast/hero/figure.js">
-<link rel="modulepreload" href="src/view/cast/hero/cloth.js">
-<link rel="modulepreload" href="src/view/cast/cloth.js">
-<link rel="modulepreload" href="src/view/scene/board.js">
-<link rel="modulepreload" href="src/view/scene/waves.js">
-<link rel="modulepreload" href="src/view/scene/map-ending.js">
-<link rel="modulepreload" href="src/view/scene/board-stars.js">
-<link rel="modulepreload" href="src/view/scene/board-ring.js">
-<link rel="modulepreload" href="src/view/scene/board-pieces.js">
-<link rel="modulepreload" href="src/view/circuits.js">
-<link rel="modulepreload" href="src/view/scene/board-kernel.js">
-<link rel="modulepreload" href="src/view/cast/chip.js">
-<link rel="modulepreload" href="src/view/room/power-views.js">
-<link rel="modulepreload" href="src/view/room/views.js">
-<link rel="modulepreload" href="src/view/room-view.js">
-<link rel="modulepreload" href="src/view/room/twist-views.js">
-<link rel="modulepreload" href="src/view/room/squeeze.js">
-<link rel="modulepreload" href="src/view/room/gauge.js">
-<link rel="modulepreload" href="src/view/room/bubble.js">
-<link rel="modulepreload" href="src/view/room/pulse.js">
-<link rel="modulepreload" href="src/view/room/padlock.js">
-<link rel="modulepreload" href="src/view/room/marks.js">
-<link rel="modulepreload" href="src/view/room/slim.js">
-<link rel="modulepreload" href="src/view/room/blade.js">
-<link rel="modulepreload" href="src/view/room/layer.js">
-<link rel="modulepreload" href="src/view/room/ground.js">
-<link rel="modulepreload" href="src/view/room/part.js">
-<link rel="modulepreload" href="src/view/room/foes.js">
-<link rel="modulepreload" href="src/view/room/rays.js">
-<link rel="modulepreload" href="src/view/room/cast.js">
-<link rel="modulepreload" href="src/view/room/hear.js">
-<link rel="modulepreload" href="src/view/room/say.js">
-<link rel="modulepreload" href="src/view/effects.js">
-<link rel="modulepreload" href="src/view/cast/actors.js">
-<link rel="modulepreload" href="src/view/room/floor.js">
-<link rel="modulepreload" href="src/view/input.js">
-<link rel="modulepreload" href="src/game/record.js">
-<link rel="modulepreload" href="src/game/record/repair.js">
-<link rel="modulepreload" href="src/game/record/values.js">
-<link rel="modulepreload" href="src/core/skill.js">
-<link rel="modulepreload" href="src/core/growth.js">
-<link rel="modulepreload" href="src/core/families.js">
-<link rel="modulepreload" href="src/game/record/old-saves.js">
-<link rel="modulepreload" href="src/game/record/merge.js">
-<link rel="modulepreload" href="src/game/game.js">
-<link rel="modulepreload" href="src/game/flow/tips.js">
-<link rel="modulepreload" href="src/game/flow/hints.js">
-<link rel="modulepreload" href="src/game/flow/numbers.js">
-<link rel="modulepreload" href="src/game/flow/notes.js">
-<link rel="modulepreload" href="src/game/flow/lessons.js">
-<link rel="modulepreload" href="src/game/flow/layers.js">
-<link rel="modulepreload" href="src/game/flow/powers.js">
-<link rel="modulepreload" href="src/game/flow/board-state.js">
-<link rel="modulepreload" href="src/game/flow/ghost.js">
-<link rel="modulepreload" href="src/game/flow/call.js">
-<link rel="modulepreload" href="src/game/flow/room-run.js">
-<link rel="modulepreload" href="src/game/flow/lock.js">
-<link rel="modulepreload" href="src/game/flow/flights.js">
-<link rel="modulepreload" href="src/core/echo.js">
-<link rel="modulepreload" href="src/game/flow/home.js">
-<link rel="modulepreload" href="src/game/flow/ending.js">
-<link rel="modulepreload" href="src/game/flow/aim.js">
-<link rel="modulepreload" href="src/game/flow/leave.js">
-<link rel="modulepreload" href="src/game/flow/goals.js">
-<link rel="modulepreload" href="src/game/flow/board-input.js">
-<link rel="modulepreload" href="src/analytics.js">
+<style>@font-face {
+font-family:'VT323';
+src:url('assets/fonts/VT323-Regular.woff2') format('woff2');
+font-display:swap;
+}
+html,body {
+margin:0;
+height:100%;
+overflow:hidden;
+background:#070b14;
+color:#e8fff8;
+font-family:'VT323',ui-monospace,monospace;
+}
+#app {
+--safe-top:env(safe-area-inset-top,0px);
+--safe-right:env(safe-area-inset-right,0px);
+--safe-bottom:env(safe-area-inset-bottom,0px);
+--safe-left:env(safe-area-inset-left,0px);
+}
+#stage {
+position:fixed;
+inset:0;
+display:block;
+width:100%;
+height:100%;
+touch-action:none;
+user-select:none;
+-webkit-user-select:none;
+-webkit-touch-callout:none;
+outline:none;
+}
+.shell-button {
+margin:0;
+padding:0;
+border:0;
+background:transparent;
+color:#e8fff8;
+font:22px 'VT323',ui-monospace,monospace;
+cursor:pointer;
+touch-action:manipulation;
+-webkit-tap-highlight-color:transparent;
+}
+.shell-face {
+display:flex;
+align-items:center;
+justify-content:center;
+box-sizing:border-box;
+min-width:48px;
+min-height:48px;
+padding:0 14px;
+border:2px solid #1d3350;
+border-radius:4px;
+background:#0c1526;
+}
+.shell-button:focus-visible {
+outline:none;
+}
+.shell-button:focus-visible .shell-face {
+outline:3px solid #4cc2ff;
+outline-offset:2px;
+}
+.shell-button:active .shell-face {
+transform:translateY(2px);
+border-color:#2f5a86;
+background:#1d3350;
+}
+@media (hover: hover) {
+.shell-button:hover .shell-face {
+border-color:#2f5a86;
+background:#12203a;
+}
+.shell-keep:hover .shell-face {
+background:#5ff7d6;
+}
+}
+.shell-map,.shell-sound,.shell-corner {
+position:fixed;
+bottom:0;
+}
+.shell-map,.shell-corner {
+left:0;
+}
+.shell-map,.shell-skill {
+padding:12px 12px calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+}
+.shell-corner {
+display:flex;
+}
+.shell-echo {
+padding:12px 12px calc(16px + var(--safe-bottom)) 0;
+}
+.shell-skill[hidden]+.shell-echo {
+padding-left:calc(16px + var(--safe-left));
+}
+.shell-echo[data-pulse] .shell-face {
+border-color:#19f0c4;
+}
+.shell-sound {
+right:0;
+padding:12px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) 12px;
+}
+.shell-sound[aria-pressed='false'] {
+color:#4a6485;
+text-decoration:line-through;
+}
+.shell-sound[data-new] {
+color:#19f0c4;
+text-decoration-color:#ff5a6c;
+}
+.shell-sound[data-new] .shell-face {
+border-color:#19f0c4;
+}
+.shell-keep {
+color:#070b14;
+}
+.shell-power {
+position:fixed;
+bottom:0;
+left:50%;
+transform:translateX(-50%);
+padding:12px 6px calc(16px + var(--safe-bottom));
+color:var(--power);
+white-space:nowrap;
+}
+@media (min-width:600px),(min-aspect-ratio:1/1) {
+.shell-power {
+left:auto;
+right:calc(120px + var(--safe-right));
+transform:none;
+}
+}
+@media (max-width:479px) {
+.shell-power-aside {
+left:auto;
+right:calc(98px + var(--safe-right));
+transform:none;
+}
+#app:has(.shell-power-aside:not([hidden])) .shell-face {
+padding:0 8px;
+}
+}
+@media (max-width:359px) {
+.shell-power-aside {
+right:calc(84px + var(--safe-right));
+padding-inline:4px;
+}
+#app:has(.shell-power-aside:not([hidden])) .shell-face {
+padding:0 4px;
+}
+}
+.shell-power-pair {
+--power:#19f0c4;
+}
+.shell-power-twin {
+--power:#4cc2ff;
+}
+.shell-power-undo {
+--power:#ff4f9b;
+}
+.shell-power-halve {
+--power:#ffc14d;
+}
+.shell-power-express {
+--power:#9dff8a;
+}
+.shell-power .shell-face {
+border-color:var(--power);
+box-shadow:0 0 10px 0 var(--power);
+}
+.shell-power[data-state='used'] .shell-face {
+box-shadow:none;
+opacity:0.45;
+}
+.shell-note {
+position:fixed;
+top:calc(72px + var(--safe-top));
+left:calc(16px + var(--safe-left));
+box-sizing:border-box;
+display:flex;
+flex-wrap:wrap;
+gap:8px 12px;
+align-items:center;
+max-width:min(312px,calc(100vw - 32px));
+padding:10px 12px;
+border:2px solid #1d3350;
+border-radius:4px;
+background:#070b14;
+font-size:22px;
+line-height:1.1;
+}
+.shell-note p {
+flex:1 1 100px;
+margin:0;
+text-wrap:balance;
+}
+@media (max-height:720px) and (orientation:portrait) {
+.shell-note[data-part='rule'] {
+top:auto;
+bottom:calc(76px + var(--safe-bottom));
+}
+}
+.shell-again .shell-face {
+border-color:#19f0c4;
+}
+.shell-keep .shell-face {
+border-color:#19f0c4;
+background:#19f0c4;
+}
+.shell-keep:active .shell-face {
+background:#9dff8a;
+}
+#live {
+position:absolute;
+width:1px;
+height:1px;
+overflow:hidden;
+clip-path:inset(50%);
+white-space:nowrap;
+}
+#start {
+position:fixed;
+inset:0;
+display:flex;
+flex-direction:column;
+gap:12px;
+align-items:center;
+justify-content:center;
+padding:24px;
+font-size:26px;
+line-height:1.1;
+text-align:center;
+}
+#start p {
+max-width:22em;
+margin:0;
+text-wrap:balance;
+}
+#start[hidden],#start [hidden] {
+display:none;
+}
+.ending {
+position:fixed;
+inset:0;
+z-index:2;
+display:flex;
+align-items:flex-end;
+justify-content:center;
+padding:calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+box-sizing:border-box;
+overflow:auto;
+background:rgba(4,7,14,0.5);
+}
+.ending-panel {
+box-sizing:border-box;
+width:100%;
+max-width:420px;
+padding:6px 12px 10px;
+border:2px solid #19f0c4;
+border-radius:8px;
+background:rgba(7,11,20,0.92);
+text-align:center;
+}
+.ending h2 {
+margin:0;
+color:#19f0c4;
+font-size:min(46px,12vw);
+font-weight:normal;
+line-height:1;
+}
+.ending-row {
+display:flex;
+flex-wrap:wrap;
+justify-content:center;
+gap:10px;
+}
+.ending p {
+margin:0 0 8px;
+font-size:20px;
+line-height:1.1;
+text-wrap:balance;
+}
+@media (min-aspect-ratio:6/5) {
+.ending {
+align-items:center;
+justify-content:flex-end;
+}
+.ending-panel {
+max-width:clamp(216px,calc(50vw - 36.9vh + 23px),560px);
+padding:clamp(6px,3vh,30px) 14px clamp(10px,3.4vh,34px);
+}
+.ending h2 {
+font-size:clamp(34px,min(5vw,9vh),76px);
+}
+.ending p {
+margin:clamp(2px,1.4vh,14px) 0 clamp(8px,2.6vh,26px);
+font-size:clamp(18px,min(2.4vw,4.4vh),34px);
+}
+}
+#app [hidden] {
+display:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+.shell-face {
+transition:transform 120ms ease-out;
+}
+.shell-button:active .shell-face {
+transition-duration:0ms;
+}
+.ending {
+animation:line-in 160ms ease-out both;
+}
+.ending-panel {
+animation:panel-rise 180ms 120ms ease-out both;
+}
+.ending h2,.ending p,.ending-row {
+animation:line-in 140ms ease-out both;
+}
+.ending h2 {
+animation-delay:230ms;
+}
+.ending p {
+animation-delay:330ms;
+}
+.ending-row {
+animation-delay:430ms;
+}
+.shell-echo[data-pulse] .shell-face {
+animation:echo-beat 1.6s ease-in-out infinite;
+}
+.shell-power[data-pulse] .shell-face {
+animation:power-beat 1.2s ease-in-out infinite;
+}
+}
+@keyframes echo-beat {
+0%,100% {
+border-color:#1d3350;
+box-shadow:0 0 0 0 transparent;
+}
+50% {
+border-color:#19f0c4;
+box-shadow:0 0 10px 0 rgba(25,240,196,0.55);
+}
+}
+@keyframes power-beat {
+50% {
+box-shadow:0 0 22px 4px var(--power);
+}
+}
+@keyframes panel-rise {
+from {
+opacity:0;
+transform:translateY(14px);
+}
+}
+@keyframes line-in {
+from {
+opacity:0;
+}
+}
+</style>
 </head>
 <body>
 <main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Press a place to go there. Arrow keys aim, Space dashes."></canvas></main>
 <div id="live" aria-live="polite" role="status"></div>
-<script type="module" src="src/main.js"></script>
+<div id="start" role="status" hidden><p></p><button type="button" class="shell-button" hidden><span class="shell-face">TRY AGAIN</span></button></div>
+<script type="module" src="src/main.js?v=ac5d2856"></script>
 </body>
 </html>
