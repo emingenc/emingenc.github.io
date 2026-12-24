@@ -1,9 +1,9 @@
 # About Emin Gench
 
-I am Emin Gench. I'm based in Vancouver, BC, and work as a Forward Deployed AI Engineer at Cresta AI.
+I am Emin Gench. I'm based in Vancouver, BC, and work as a Forward Deployed AI Engineer at Cresta.
 
 ## Quick Facts
-- **Role:** Forward Deployed AI Engineer @ Cresta AI (2026–present)
+- **Role:** Forward Deployed AI Engineer @ Cresta (2026–present)
 - **Previous:** Goodfintech (2023–2026), Vivoo (2022–2023), Novit AI (2020–2022)
 - **Education:** BSc Aerospace Engineering, Turkish Air Force Academy
 - **Location:** Vancouver, BC, Canada 🇨🇦
