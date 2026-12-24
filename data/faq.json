@@ -347,10 +347,244 @@
         "customer support",
         "support bot",
         "support agent",
-        "customer service"
+        "customer service",
+        "help desk",
+        "support tickets"
       ],
+      "cites": "work:1,2,6",
       "proof": "support:cresta",
       "a": "Yes. At <b>Cresta</b> he builds production AI agents for Fortune 500 companies, on a customer experience platform with AI voice and chat agents. At <b>Goodfintech</b> he developed a \"Plug-and-Play\" customer support AI, with a script that lets clients deploy their own trained agent."
+    },
+    {
+      "q": "Has he built AI agents?",
+      "keywords": [
+        "ai agent for",
+        "agentic workflow",
+        "automate our",
+        "llm agents in production"
+      ],
+      "cites": "work:1,3,5,6 repos:3",
+      "proof": "support:cresta",
+      "a": "Yes. At <b>Cresta</b> he builds and deploys production AI agents for enterprise customers, with integrations made for each of them, guardrails and monitoring. At <b>Goodfintech</b> he designed an AI agent architecture for many clients. His open-source <b>G1 Voice AI</b> is an assistant built with LangGraph."
+    },
+    {
+      "q": "Has he built search over documents?",
+      "keywords": [
+        "our documents",
+        "document search",
+        "knowledge base",
+        "knowledge graph",
+        "search our files"
+      ],
+      "cites": "work:6",
+      "a": "Yes. At <b>Goodfintech</b> he built retrieval (RAG) with smart chunking and Neo4j knowledge graphs, and document analyzers that process financial data with LLMs."
+    },
+    {
+      "q": "Has he built camera and vision AI?",
+      "keywords": [
+        "computer vision",
+        "camera",
+        "object detection",
+        "image recognition"
+      ],
+      "cites": "work:7,8",
+      "a": "Yes. At <b>Novit AI</b> he trained YOLO models that detect people in restricted areas, and ran them on NVIDIA Jetson Nano devices. At <b>Vivoo</b>, a health-tech company, he worked on its computer vision pipelines and built a tool that tests and monitors the models."
+    },
+    {
+      "q": "Has he worked with satellite images?",
+      "keywords": [
+        "satellite",
+        "maritime",
+        "vessel",
+        "aerial photo"
+      ],
+      "cites": "work:8",
+      "a": "Yes. At <b>Novit AI</b> he developed a satellite imagery platform, with Django and Vue.js, that detects and tracks ships."
+    },
+    {
+      "q": "Has he made slow AI faster?",
+      "keywords": [
+        "too slow",
+        "latency",
+        "speed up",
+        "make it faster",
+        "throughput"
+      ],
+      "cites": "work:7",
+      "proof": "race:vivoo",
+      "a": "Yes. At <b>Vivoo</b> he cut computer vision inference from 28 s to under 7 s, with pipeline optimization and efficient model serving. He also raised the throughput of image processing by 300% with AWS Step Functions."
+    },
+    {
+      "q": "Has he built one system for many clients?",
+      "keywords": [
+        "multi-tenant",
+        "multi tenant",
+        "multitenant",
+        "tenant",
+        "data isolation"
+      ],
+      "cites": "work:6",
+      "a": "Yes. At <b>Goodfintech</b> he designed a multi-tenant AI agent architecture: many clients on one system, with strict isolation between users."
+    },
+    {
+      "q": "Has he built apps for smart glasses?",
+      "keywords": [
+        "app for smart glasses",
+        "glasses app",
+        "ar glasses"
+      ],
+      "cites": "repos:1,3,4 contact:4",
+      "proof": "lens:even_glasses",
+      "a": "Yes. <b>even_glasses</b> (78 stars) is his Python package that controls Even Realities G1 glasses over Bluetooth. <b>G1 Voice AI</b> is a voice assistant for them, and <b>g1_flutter</b> connects them to mobile apps. He is open to smart-glasses projects."
+    },
+    {
+      "q": "Has he made games?",
+      "keywords": [
+        "games",
+        "game",
+        "any games",
+        "make a game",
+        "made a game",
+        "build a game",
+        "need a game",
+        "want a game",
+        "mobile game",
+        "video game",
+        "unity",
+        "game developer"
+      ],
+      "cites": "work:10",
+      "proof": "game:",
+      "a": "Yes. He published 10+ hyper-casual games with Unity and C#, from design to store deployment. He also made HACK://OVERFLOW, a web game you can play here."
+    },
+    {
+      "q": "Has he built a Telegram bot?",
+      "keywords": [
+        "telegram bot",
+        "bot for telegram"
+      ],
+      "cites": "repos:2",
+      "proof": "router:telegramGPT",
+      "a": "Yes. <b>telegramGPT</b> (52 stars) is his guide and code for a Telegram bot in Python that runs on OpenAI's GPT models. A router sends each message to chat with memory, documents, web search or a research report."
+    },
+    {
+      "q": "Has he built a model router?",
+      "keywords": [
+        "llm router",
+        "model router",
+        "llm costs",
+        "cheapest model"
+      ],
+      "cites": "repos:7",
+      "proof": "router:llm_adaptive_router",
+      "a": "Yes. <b>llm_adaptive_router</b> is his Python package, on PyPI, that picks the language model for each question by task, cost and performance."
+    },
+    {
+      "q": "Has he collected and checked data?",
+      "keywords": [
+        "web scraping",
+        "scrape",
+        "data validation",
+        "sql audit",
+        "data quality"
+      ],
+      "cites": "work:9",
+      "a": "Yes. At <b>E-Kalite Software</b> he did web-scraping research and SQL audits for pharmaceutical companies, and automated data validation with Selenium, which raised QA efficiency by 70%."
+    },
+    {
+      "q": "Has he built web apps?",
+      "keywords": [
+        "web app",
+        "dashboard",
+        "full-stack",
+        "full stack",
+        "mvp",
+        "internal tool"
+      ],
+      "cites": "work:7,8 skills:3",
+      "a": "Yes. At <b>Novit AI</b> he built a full-stack platform for satellite images with Django and Vue.js, and at <b>Vivoo</b> a validation tool with React. <b>UltraFocus</b>, his own productivity platform, is built in Next.js, with payments and AI agents."
+    },
+    {
+      "q": "Has he built cloud backends?",
+      "keywords": [
+        "our backend",
+        "microservices for",
+        "serverless",
+        "data pipeline",
+        "cloud architecture"
+      ],
+      "cites": "work:6,7",
+      "a": "Yes. At <b>Goodfintech</b> he built the backend: 5+ microservices with FastAPI and Docker. At <b>Vivoo</b> he moved image processing into AWS Step Functions and connected Lambda functions with SQS and SNS."
+    },
+    {
+      "q": "Has he worked with edge devices?",
+      "keywords": [
+        "edge device",
+        "embedded",
+        "jetson",
+        "raspberry",
+        "iot"
+      ],
+      "cites": "work:8 repos:1",
+      "a": "Yes. At <b>Novit AI</b> he managed edge devices from end to end: SSH provisioning, hardware flashing and Docker Compose deployment, with YOLO models on NVIDIA Jetson Nano. <b>even_glasses</b> is his Bluetooth code for smart glasses."
+    },
+    {
+      "q": "Has he built an MCP server?",
+      "keywords": [
+        "mcp server",
+        "model context protocol"
+      ],
+      "cites": "repos:8",
+      "proof": "glasses:smart_glass_mcp",
+      "a": "Yes. <b>smart_glass_mcp</b> is his MCP server in TypeScript. It lets any AI agent work with smart glasses."
+    },
+    {
+      "q": "Has he worked in health, pharma or finance?",
+      "keywords": [
+        "health care",
+        "healthcare",
+        "health tech",
+        "pharma",
+        "medical",
+        "fintech",
+        "finance"
+      ],
+      "cites": "work:6,7,9",
+      "a": "Yes. <b>Vivoo</b> is a health-tech company, where he worked on computer vision pipelines. At <b>E-Kalite Software</b> he did SQL audits for pharmaceutical companies. <b>Goodfintech</b> makes AI systems for financial technology."
+    },
+    {
+      "q": "Has he built AI that runs on the device?",
+      "keywords": [
+        "runs offline",
+        "without the cloud",
+        "on-premise",
+        "on premise",
+        "local ai",
+        "private ai"
+      ],
+      "cites": "how:2,3,5 work:8",
+      "a": "Yes. This page is an example: the model that matches your question and the chat model run in your browser, with no server behind them, and after a first visit it opens with no connection. At <b>Novit AI</b> he ran YOLO models on NVIDIA Jetson Nano devices."
+    },
+    {
+      "q": "Has he built a voice assistant?",
+      "keywords": [
+        "voice assistant",
+        "speech interface"
+      ],
+      "cites": "repos:3 work:1,2,3",
+      "proof": "glasses:G1_voice_ai_assistant",
+      "a": "Yes. <b>G1 Voice AI</b> (25 stars) is his real-time voice assistant for smart glasses, and a hackathon winner. At <b>Cresta</b> he builds AI agents on a platform with autonomous AI voice agents."
+    },
+    {
+      "q": "Has he automated testing?",
+      "keywords": [
+        "qa automation",
+        "test automation",
+        "automate our tests",
+        "selenium"
+      ],
+      "cites": "work:9",
+      "a": "Yes. At <b>E-Kalite Software</b> he automated data validation with Selenium, which raised QA efficiency by 70%. His <b>harness-engineering</b> plugin puts quality checks on code that agents write."
     },
     {
       "q": "Fun fact?",
@@ -493,7 +727,7 @@
       ],
       "cites": "repos:1",
       "proof": "lens:even_glasses",
-      "a": "<b>even_glasses</b> (78 stars) — reverse-engineered BLE SDK for G1 smart glasses, the most-starred open-source project. See all: /repos."
+      "a": "<b>even_glasses</b>, with 78 stars: his Python package that controls Even Realities G1 smart glasses over Bluetooth. See all: /repos."
     },
     {
       "q": "GitHub link?",
@@ -699,9 +933,12 @@
         "app",
         "flutter",
         "react native",
-        "phone app"
+        "phone app",
+        "swift",
+        "kotlin"
       ],
-      "a": "Yes — <b>Flutter/Dart</b> for cross-platform (iOS + Android from one codebase)."
+      "cites": "repos:4",
+      "a": "He builds mobile apps with <b>Flutter</b> and Dart: one codebase for every phone. <b>g1_flutter</b> is an example. His files show no native app in Swift or Kotlin."
     },
     {
       "q": "Research or engineering?",
@@ -748,7 +985,7 @@
         "js",
         "typescript dev"
       ],
-      "a": "<b>TypeScript is his second main language:</b> full-stack web (Next.js), AI agent tooling, CLI tools and this website."
+      "a": "<b>TypeScript is his second main language:</b> full-stack web (Next.js), AI agent tooling, CLI tools and this website. His MCP server <b>smart_glass_mcp</b> is written in it."
     },
     {
       "q": "Rust?",
@@ -957,10 +1194,13 @@
         "mail",
         "email contact",
         "emin email",
-        "e-mail"
+        "e-mail",
+        "phone number",
+        "mobile number",
+        "phone him"
       ],
       "cites": "contact:2",
-      "a": "Emin does not publish an email address. Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
+      "a": "His files hold no email address and no phone number. Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
     },
     {
       "q": "Social media?",
@@ -974,7 +1214,7 @@
         "social channels"
       ],
       "cites": "contact:1,2,3",
-      "a": "He is on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>, <a href='https://x.com/emingench' target='_blank'>X</a> and <a href='https://github.com/emingenc' target='_blank'>GitHub</a>."
+      "a": "He is on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a> (emingench), <a href='https://x.com/emingench' target='_blank'>X</a> (@emingench) and <a href='https://github.com/emingenc' target='_blank'>GitHub</a> (emingenc)."
     },
     {
       "q": "Freelance?",
@@ -1084,7 +1324,7 @@
         "question matcher"
       ],
       "cites": "how",
-      "a": "<b>Two small models and a few tools, all in this tab.</b><ol><li><b>Plan.</b> A question matcher (mdbr-leaf-mt, 23M parameters, a 27 MB download) compares your question with example phrases and picks a tool or a written answer. Site questions like this one go straight to this FAQ.</li><li><b>Act.</b> The tool reads Emin's own files: career, repos, skills, posts and notes on this site. The lit squares above an answer are the lines it read.</li><li><b>Observe and evaluate.</b> Code checks each result. The chat model (Bonsai, 1.7B parameters, optional, a 307 MB download, WebGPU only) handles conversation, and a sentence it writes about Emin shows only when his files cover it.</li></ol><p>Both run in your browser: the matcher on WASM, Bonsai on WebGPU. <b>0 servers, 0 API calls, no analytics on the home page.</b> Reading a notes file takes about 1 ms (measured 2026-10-17). More than 1,500 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p>"
+      "a": "<b>Two small models and a few tools, all in this tab, and no ChatGPT.</b><ol><li><b>Plan.</b> A question matcher compares your question with example phrases and picks a tool or a written answer.</li><li><b>Act.</b> The tool reads Emin's own files. The lit squares above an answer are the lines it read.</li><li><b>Observe and evaluate.</b> Code checks each result. A sentence about Emin from the chat model shows only when his files cover it.</li></ol><p><b>0 servers, 0 API calls, no analytics on the home page.</b></p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p><details><summary>Models, speed and tests</summary><p>The question matcher is mdbr-leaf-mt: 23M parameters, a 27 MB download, on WASM. The chat model is Bonsai: 1.7B parameters, a 307 MB download, optional, on WebGPU. Both run in your browser.</p><p>Reading a notes file takes about 1 ms (measured 2026-10-17). More than 1,500 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p></details>"
     },
     {
       "q": "How built?",
@@ -1114,7 +1354,7 @@
         "llm model",
         "ai engine"
       ],
-      "a": "<b>Two local models.</b> A question matcher (mdbr-leaf-mt, 23M parameters, 27 MB, on WASM) and an optional chat model (Bonsai, 1.7B parameters with 1-bit weights, 307 MB, needs WebGPU). Both are cached after the first download."
+      "a": "<b>Two local models.</b> A question matcher (mdbr-leaf-mt, 23M parameters, 27 MB, on WASM) compares your question with example phrases and picks a tool or an answer. A chat model (Bonsai, 1.7B parameters with 1-bit weights, 307 MB, needs WebGPU) is optional and writes the free answers. Both are cached after the first download."
     },
     {
       "q": "Privacy?",
@@ -1168,7 +1408,7 @@
         "download progress",
         "why downloading"
       ],
-      "a": "The chat model downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection a <b>Start a chat</b> button (307 MB) asks first. Without WebGPU there is no chat. Once cached, <b>a later visit downloads nothing again.</b> If it does, your browser may be clearing its cache."
+      "a": "Two downloads, both kept in your browser. The question matcher is 27 MB. The chat model is 307 MB and optional: every tool and written answer works without it. It downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection a <b>Start a chat</b> button asks first. Without WebGPU there is no chat. <b>A later visit downloads nothing again.</b> If it does, your browser may be clearing its cache."
     },
     {
       "q": "Open source site?",
@@ -1226,7 +1466,7 @@
         "how fast is this",
         "how fast are you"
       ],
-      "a": "On an Apple M1 Pro in Chrome, the question matcher reads a question in about <b>20 ms</b>. The chat model writes about <b>22 tokens per second</b>, and its first word comes after about half a second. FAQ and tools: <b>instant</b>, they bypass the chat model. Reading a notes file takes about 1 ms (measured 2026-10-17 in Chromium on a laptop)."
+      "a": "On an Apple M1 Pro in Chrome, the question matcher reads a question in about <b>20 ms</b>. The chat model writes about <b>22 tokens per second</b>, and its first word comes after about half a second. FAQ and tools: <b>instant</b>, they bypass the chat model. Reading a notes file takes about 1 ms (measured 2026-10-17 in Chromium on a laptop, 6 questions)."
     },
     "------ CRESTA AI ------",
     {
@@ -1251,7 +1491,8 @@
         "cresta clients"
       ],
       "cites": "work:1,2,3",
-      "a": "At <b>Cresta</b> he builds AI agents for customers including Intuit, Hilton, Cox and Alaska Airlines."
+      "proof": "support:cresta",
+      "a": "At <b>Cresta</b> he builds AI agents for customers including Intuit, Hilton, Cox and Alaska Airlines. His files name no other customers. That work has no public numbers or pictures, so here is a drawing of how such an agent works."
     },
     {
       "q": "Join date?",
@@ -1444,7 +1685,8 @@
         "TDD",
         "test coverage"
       ],
-      "a": "<b>Tests what matters</b> — critical paths, data integrity, production-breaking edge cases. Not dogmatic about TDD but always tests production systems. AI projects get integration tests for model behavior."
+      "cites": "how:7",
+      "a": "<b>Tests what matters</b>: critical paths, data integrity and edge cases that break production. This site is an example: more than <b>1,500 automated tests</b> cover its router, loop, answers and pages."
     },
     {
       "q": "Code review?",
@@ -1725,9 +1967,10 @@
         "projeler",
         "github proje",
         "neler yaptı",
-        "calismalari"
+        "calismalari",
+        "gözlük"
       ],
-      "a": "46 GitHub deposu, 250+ yıldız. telegramGPT, llm_adaptive_router, harness-engineering. <a href='https://github.com/emingenc' target='_blank'>github.com/emingenc</a>"
+      "a": "46 GitHub deposu, 250+ yıldız. Akıllı gözlükler için <b>even_glasses</b> ve <b>G1 Voice AI</b>; ayrıca telegramGPT, llm_adaptive_router, harness-engineering. <a href='https://github.com/emingenc' target='_blank'>github.com/emingenc</a>"
     },
     {
       "q": "İletişim?",
@@ -1813,6 +2056,18 @@
         "write a function"
       ],
       "a": "I'm specialized in Emin's portfolio. For code: <a href='https://github.com/emingenc' target='_blank'>github.com/emingenc</a> has real Python, TypeScript, Dart and C examples."
+    },
+    {
+      "q": "Can it make things up?",
+      "keywords": [
+        "make things up",
+        "making things up",
+        "hallucinate",
+        "hallucination",
+        "invent facts"
+      ],
+      "cites": "how:4",
+      "a": "Code works against it. The tools quote his files, and the lit squares above an answer are the lines they read. A sentence about Emin from the chat model shows only when his files cover it. Small talk has no such check."
     },
     {
       "q": "Search web?",
@@ -1915,6 +2170,16 @@
       "a": "At <b>Novit AI</b> he led technical interviews for the ML team and mentored 5+ new hires. His files do not say that he managed a team."
     },
     {
+      "q": "Other numbers?",
+      "keywords": [
+        "p99",
+        "uptime",
+        "requests per second"
+      ],
+      "cites": "work:7,8,9",
+      "a": "His files hold no number for that. The ones they hold: at <b>Vivoo</b> 300% more throughput, and inference down from 28s to under 7s; at <b>Novit AI</b> 40% shorter development cycles; at <b>E-Kalite</b> 70% more QA efficiency."
+    },
+    {
       "q": "Salary?",
       "keywords": [
         "salary",
@@ -1924,7 +2189,8 @@
         "how much",
         "salary range"
       ],
-      "a": "Not public. Currently at Cresta AI, not negotiating. Professional inquiries: reach out via GitHub or LinkedIn."
+      "cites": "contact:2,4 work:1",
+      "a": "His pay is not in his files. He is at <b>Cresta</b> now and is not taking new roles. For a professional question, write to him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
     },
     {
       "q": "References?",
@@ -1947,7 +2213,8 @@
         "office",
         "hybrid"
       ],
-      "a": "Based in Vancouver, BC. Specific arrangement not detailed. Has built a remote-compatible career through open source."
+      "cites": "about:3 work:1",
+      "a": "He works remotely, from Vancouver, BC. That is also how his job at <b>Cresta</b> is set up."
     },
     "------ DESIGN ------",
     {
@@ -2164,7 +2431,7 @@
         "tools here",
         "available tools"
       ],
-      "a": "On this site you can:<br><br><b>Chat with me</b> — this agent runs 100% locally in your browser<br><b>Play HACK://OVERFLOW</b> — cut dark rooms with one tap, then open each lock with one line of Python (<b>/game</b>)<br><b>Read the blog</b> — AI engineering posts (<b>/blog</b>)<br><b>Device commands</b> — <b>/time</b>, <b>/device</b>, <b>/screen</b>, <b>/network</b>, <b>/status</b>, <b>/lucky</b><br><br>Ask me about Emin's career, projects, or skills anytime."
+      "a": "On this site you can:<br><br><b>Chat with me</b> — this agent runs 100% locally in your browser<br><b>Play HACK://OVERFLOW</b> — cut dark rooms with one tap, then open each lock with a short Python program (<b>/game</b>)<br><b>Read the blog</b> — AI engineering posts (<b>/blog</b>)<br><b>Device commands</b> — <b>/time</b>, <b>/device</b>, <b>/screen</b>, <b>/network</b>, <b>/status</b>, <b>/lucky</b><br><br>Ask me about Emin's career, projects, or skills anytime."
     },
     {
       "q": "What is the learning hub?",
