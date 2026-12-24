@@ -84,7 +84,7 @@ const { lacksTwist } = $need('src/core/levels.js');
 const { hasPower } = $need('src/core/room/powers.js');
 const { ringAtHome, useKeys } = $need('src/game/flow/board-state.js');
 const { createGame } = $need('src/game/game.js');
-const { openSave, solvedKeys } = $need('src/game/record.js');
+const { openSave, resetSave, solvedKeys } = $need('src/game/record.js');
 const { createEffects } = $need('src/view/effects.js');
 const { bindInput } = $need('src/view/input.js');
 const { createScene } = $need('src/view/scene.js');
@@ -139,9 +139,10 @@ else game.toBoard();
 function toggleSound({ game }) {
 game.setSound(!game.state.record.audible);
 }
-function startMusic({ game, music, bring }) {
+function startMusic(app) {
+const { game, music, bring } = app;
 const { state } = game;
-const isWanted = () => state.record.audible && state.mode !== 'lock';
+const isWanted = () => !app.stopped && state.record.audible && state.mode !== 'lock';
 if (state.record.audible) bring({ part: 'music', load: music.load, isWanted, use() {} });
 }
 function movesScene(app) {
@@ -194,12 +195,18 @@ map: onward(goBack), sound: thenCanvas(toggleSound), power: onward(KEYS.power), 
 skill: onward(({ game }) => game.openSkill()), echo: onward(({ game }) => game.openEcho()), note: thenCanvas(() => {}),
 };
 }
-function save({ game, write }) {
+function save(app) {
+const { game, write } = app;
+if (app.stopped) return;
 const { record } = game.state;
-const before = record.audible;
+const { audible, mix } = record;
 if (!write()) return;
+if (record.mix !== mix) {
+startAnew(app, openSave);
+return;
+}
 game.refresh();
-if (record.audible !== before) game.setSound(record.audible);
+if (record.audible !== audible) game.setSound(record.audible);
 }
 function lockCalls(app, screen) {
 const { game, analytics } = app;
@@ -216,6 +223,7 @@ screen.close();
 game.lockLeft(goal);
 },
 sound: game.setSound,
+reset: () => resetProgress(app),
 track: (name, fields) => analytics.track(name, fields),
 };
 }
@@ -305,6 +313,7 @@ const simulated = scene.step(seconds, game.state);
 game.update(simulated);
 const events = game.takeEvents();
 if (events.some((event) => event.type === 'record')) save(app);
+if (app.stopped) return;
 for (const event of events) hear(app, event);
 app.music.screen?.step(game.state);
 scene.animate(seconds ? simulated : real, game.state);
@@ -318,7 +327,7 @@ const { win } = app.page;
 return new Promise((resolve) => {
 const loop = (now) => {
 stepFrame(app, now);
-app.request = win.requestAnimationFrame(loop);
+if (!app.stopped) app.request = win.requestAnimationFrame(loop);
 resolve();
 };
 app.request = win.requestAnimationFrame(loop);
@@ -352,13 +361,14 @@ app.locks.load();
 startMusic(app);
 const { open, solved } = app.game.state.board;
 openZones(app, open.filter((id) => !solved.includes(id)));
-startAnalytics(app);
+if (!app.isRestart) startAnalytics(app);
 }
 function stop(app) {
 app.stopped = true;
 app.page.win.cancelAnimationFrame(app.request);
 for (const remove of app.removers.splice(0)) remove();
 app.locks.screen?.close();
+app.shell.stop();
 app.worlds.screen?.stop();
 app.music.screen?.stop();
 }
@@ -369,9 +379,9 @@ return win.localStorage;
 return null;
 }
 }
-function createKit({ canvas, win, root }, record) {
+function createKit({ canvas, win, root }, record, kept) {
 const calm = win.matchMedia(CALM_QUERY).matches;
-const sound = createSound(win);
+const sound = kept?.sound ?? createSound(win);
 sound.setMuted(!record.audible);
 return { stage: createStage(canvas, win), effects: createEffects(calm), sound, calm, win, root };
 }
@@ -381,32 +391,53 @@ const { loadTwists = () => $part('src/twists/index.js'), loadMusic = () => $part
 const { loadAnalytics = () => $part('src/analytics-client.js') } = options;
 return { loadLock, loadWorld, loadTwists, loadMusic, loadAnalytics };
 }
-function createApp(page, options) {
+function openingWait({ state }, { calm, win }) {
+const { newcomer, mode } = state;
+return newcomer && mode === 'room' && !calm && win.WebGL2RenderingContext ? OPENING_WAIT : 0;
+}
+function createApp(page, options, kept) {
 const { storage = storageOf(page.win), analytics = pageAnalytics } = options;
 const { loadLock, loadWorld, loadTwists, loadMusic, loadAnalytics } = loadersOf(options);
-const { record, isReturning, write } = openSave(storage, Math.ceil(Math.random() * MIXES));
+const mix = Math.ceil(Math.random() * MIXES);
+const { record, isReturning, write } = (kept?.open ?? openSave)(storage, mix);
 const opened = { returning: isReturning, locks_cleared: solvedKeys(record).length };
-const kit = createKit(page, record);
+const kit = createKit(page, record, kept);
 const { root, calm, sound, win } = kit;
-const locks = createKeeper(win, loadLock, (lazy) => lazy.bootLock({ root, calm, sound, win }));
+const locks = kept?.locks ?? createKeeper(win, loadLock, (lazy) => lazy.bootLock({ root, calm, sound, win }));
 const worlds = createKeeper(win, loadWorld, (lazy) => lazy.createWorld({ win, calm, canvas: page.canvas, lost: () => loseWorld(app) }));
 const twists = createKeeper(win, loadTwists, (lazy) => lazy.bootTwists({ win }));
 const music = createKeeper(win, loadMusic, (lazy) => lazy.bootMusic({ sound }));
 const game = createGame({ record, calm });
-const { newcomer, mode } = game.state;
-const wait = newcomer && mode === 'room' && !calm && win.WebGL2RenderingContext ? OPENING_WAIT : 0;
-const loop = { pointer: null, last: null, request: null, wait, removers: [], stopped: false, scene: null, shell: null };
+const wait = openingWait(game, kit);
+const loop = { pointer: null, last: null, request: null, wait, removers: [], stopped: false, scene: null, shell: null, isRestart: Boolean(kept) };
 const app = { page, kit, game, write, analytics, loadAnalytics, opened, locks, worlds, twists, music, ...loop };
 return app;
 }
+function startAnew(app, open) {
+if (app.stopped) return;
+stop(app);
+app.start({ sound: app.kit.sound, locks: app.locks, open });
+app.page.canvas.focus();
+}
+function resetProgress(app) {
+const { audible } = app.game.state.record;
+startAnew(app, (storage, mix) => resetSave(storage, { audible, mix }));
+}
 function startApp(page, options = {}) {
-const app = createApp(page, options);
+const live = { app: null };
+const start = (kept) => {
+const app = createApp(page, options, kept);
+Object.assign(app, { start, ready: null });
+live.app = app;
 mount(app);
+app.ready = begin(app);
+};
+start(null);
 return {
-game: app.game,
-stop: () => stop(app),
-ready: begin(app),
-pixelOf: (point) => app.kit.stage.pixelOf(app.game.state.inputFrame, point),
+get game() { return live.app.game; },
+get ready() { return live.app.ready; },
+stop: () => stop(live.app),
+pixelOf: (point) => live.app.kit.stage.pixelOf(live.app.game.state.inputFrame, point),
 };
 }
 },
@@ -780,11 +811,17 @@ nodes.map.hidden = true;
 nodes.sound.hidden = true;
 return nodes;
 }
-function createShell(page, calls) {
+function buildShell(page, calls) {
+const before = new Set(page.root.children);
 const nodes = addNodes(page, calls);
 const note = createNote(page, calls.note);
 const voice = createVoice(page);
+return { nodes, note, voice, added: [...page.root.children].filter((node) => !before.has(node)) };
+}
+function createShell(page, calls) {
+const { added, nodes, note, voice } = buildShell(page, calls);
 return {
+stop: () => added.forEach((node) => node.remove()),
 sync(state) {
 syncShell(nodes, state);
 note.sync(state);
@@ -9257,7 +9294,7 @@ event.preventDefault();
 }
 },
 'src/game/record.js': ($out, $need, $part, $here) => {
-Object.assign($out, { openSave, isSolved, solvedKeys });
+Object.assign($out, { openSave, resetSave, isSolved, solvedKeys });
 const { mergeRecords } = $need('src/game/record/merge.js');
 const { oldSave } = $need('src/game/record/old-saves.js');
 const { newRecord, repairRecord } = $need('src/game/record/repair.js');
@@ -9272,7 +9309,9 @@ return undefined;
 function writeText(storage, text) {
 try {
 storage.setItem(RECORD_KEY, text);
+return true;
 } catch {
+return false;
 }
 }
 function parsedJson(text) {
@@ -9283,13 +9322,17 @@ return null;
 }
 }
 const recordIn = (text) => repairRecord(parsedJson(text));
+function takenIn(record, stored, base) {
+const isNewSave = stored.mix > 0 && stored.mix !== base.mix;
+return isNewSave ? stored : mergeRecords(record, stored, base);
+}
 function createWriter(storage, record, last) {
 return () => {
 const text = readText(storage, RECORD_KEY);
 const isFromOtherTab = Boolean(text) && text !== last;
-if (isFromOtherTab) Object.assign(record, mergeRecords(record, recordIn(text), recordIn(last)));
-last = JSON.stringify(record);
-if (text !== undefined) writeText(storage, last);
+if (isFromOtherTab) Object.assign(record, takenIn(record, recordIn(text), recordIn(last)));
+const next = JSON.stringify(record);
+if (text !== undefined) last = writeText(storage, next) ? next : text;
 return isFromOtherTab;
 };
 }
@@ -9302,6 +9345,12 @@ record.mix ||= mix;
 const write = createWriter(storage, record, text);
 if (text === null || (!isMixed && parsedJson(text))) write();
 return { record, isReturning: Boolean(text || older), write };
+}
+function resetSave(storage, { audible, mix }) {
+const before = recordIn(readText(storage, RECORD_KEY)).mix;
+const record = { ...newRecord(), audible, mix: mix === before ? mix + 1 : mix };
+writeText(storage, JSON.stringify(record));
+return { record, write: createWriter(storage, record, readText(storage, RECORD_KEY)) };
 }
 function isSolved(record, key) {
 return Object.hasOwn(record.locks, key) && record.locks[key].clears > 0;
@@ -10061,7 +10110,7 @@ board.open = openRooms(board.solved);
 board.pending = ids.filter((id) => record.cleared[id] && !isSolved(record, id));
 board.stars = Object.fromEntries(board.solved.map((id) => [id, starsOf(record.locks[id].best)]));
 board.echo = echoState(record);
-board.hasSkill = Object.values(record.looks).some(({ n }) => n > 0);
+board.hasSkill = board.solved.length > 0 || Object.values(record.looks).some(({ n }) => n > 0);
 }
 function newBoard(record) {
 const board = {
@@ -10851,7 +10900,7 @@ const analytics = createAnalytics();
 Object.assign($out, { ANALYTICS_ID, analytics });
 },
 },
-parts: {"src/lock/boot.js":"src/lock/boot.662fb950.js","src/world/index.js":"src/world/index.34a50f70.js","src/twists/index.js":"src/twists/index.34d184ca.js","src/twists/zones/archive.js":"src/twists/zones/archive.4f972712.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.e6bc9b1a.js","src/music/index.js":"src/music/index.8ec027c3.js","src/analytics-client.js":"src/analytics-client.0115aa14.js"},
+parts: {"src/lock/boot.js":"src/lock/boot.1f5c8cb4.js","src/world/index.js":"src/world/index.34a50f70.js","src/twists/index.js":"src/twists/index.34d184ca.js","src/twists/zones/archive.js":"src/twists/zones/archive.4f972712.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.e6bc9b1a.js","src/music/index.js":"src/music/index.8ec027c3.js","src/analytics-client.js":"src/analytics-client.0115aa14.js"},
 root: new URL('../', import.meta.url).href,
 });
 need('src/main.js');

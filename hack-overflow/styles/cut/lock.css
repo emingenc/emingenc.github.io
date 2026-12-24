@@ -173,6 +173,11 @@ pointer-events:none;
 .skill-next { grid-column:1 / -1; color:var(--teal); font-size:22px; line-height:1.1; }
 .skill-next::before { content:'> '; }
 .skill-foot { display:grid; gap:4px; padding:12px 0 0; border-top:2px solid var(--edge); color:var(--soft); font-size:19px; line-height:1.1; }
+.skill-reset { padding:10px 0 4px; }
+.skill-reset-button { min-height:48px; padding:0 4px; border:0; background:none; color:var(--soft); font-size:20px; letter-spacing:0.06em; text-decoration:underline; text-underline-offset:4px; cursor:pointer; scroll-margin:12px; }
+.skill-reset-button:hover { color:var(--red); }
+.skill-ask { display:grid; gap:10px; padding:6px 0 14px; }
+.skill-ask-text { color:var(--ink); font-size:24px; line-height:1.15; }
 @media (max-width:899px) {
 .lock[data-step='build'] .lock-task,.lock[data-step='result'] .lock-task { padding:0; }
 .lock:is([data-step='build'],[data-step='result']) .lock-fold { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0; border:0; border-top:2px solid var(--edge); background:none; color:var(--soft); font-size:20px; }
