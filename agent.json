@@ -1,7 +1,7 @@
 {
   "name": "Emin Gench — Portfolio Agent",
   "version": "2.0.0",
-  "description": "Browser-based AI agent representing Emin Gench, Forward Deployed AI Engineer at Cresta AI. ReAct agent loop, multi-tool chains, an mdbr-leaf-mt question matcher and an optional Bonsai 1.7B chat model. 100% client-side. The question matcher is about 27MB over the wire; the optional chat model is 307MB and needs WebGPU.",
+  "description": "Browser-based AI agent representing Emin Gench, Forward Deployed AI Engineer at Cresta. ReAct agent loop, multi-tool chains, an mdbr-leaf-mt question matcher and an optional Bonsai 1.7B chat model. 100% client-side. The question matcher is about 27MB over the wire; the optional chat model is 307MB and needs WebGPU.",
   "base_url": "https://emingenc.com",
 
   "endpoints": {

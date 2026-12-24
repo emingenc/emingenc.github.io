@@ -1,1 +1,1 @@
-const o=(s="")=>s.split(/(?<=\.)\s+/);export const squeezed=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");export function recordOf({current:s,history:r,openSource:n}){const c=[s,...r].map(({company:e,description:t,highlights:l=[]})=>({file:"work",key:e.split(/[ (]/)[0],name:e.replace(/ \(.*/,""),sentences:[...l,...o(t)]})),p=Object.entries(n).filter(([e])=>e!=="Total").map(([e,t])=>({file:"repos",key:e,name:e,sentences:o(t)}));return[...c,...p]}
+export*from"../agent-ui.js";

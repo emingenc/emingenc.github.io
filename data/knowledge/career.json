@@ -41,7 +41,7 @@
   },
   "outcomes": {
     "lead": {
-      "text": "Emin's results come from his earlier jobs. The largest are from Vivoo: throughput rose 300%, and computer vision inference fell from 28s to under 7s.",
+      "text": "The largest results in his files are from Vivoo: throughput rose 300%, and computer vision inference fell from 28s to under 7s. For his current work at Cresta they give no figures yet.",
       "rows": [
         7
       ]
@@ -150,6 +150,7 @@
     "even_glasses": "Reverse-engineered BLE protocol for G1 Smart Glasses; open-source Python SDK on PyPI. 78 GitHub stars.",
     "G1 Voice AI": "Redis-based controller + Voice-AI assistant with LangGraph for real-time interaction. Hackathon winner. 25 stars.",
     "UltraFocus": "End-to-end Next.js productivity platform with canvas tools, Stripe payments, and LangGraph-powered AI agents.",
+    "telegramGPT": "Guide and code for a Telegram bot in Python that runs on OpenAI's GPT models. A router sends each message to one of four routes. The documents it answers from stand in a Chroma vector store. 52 stars.",
     "LLM Adaptive Router": "Python package for dynamic model selection based on query content, using vector search + LLM-based selection. On PyPI.",
     "Total": "46 repos, 250+ GitHub stars across Python, TypeScript, Dart, C, and more."
   }

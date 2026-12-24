@@ -2,11 +2,11 @@
 
 ## Identity
 
-Emin Gench is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at Cresta AI. He is a self-taught developer with a BSc in Aerospace Engineering from the Turkish Air Force Academy. He transitioned from aerospace to software through hands-on building and open source contributions.
+Emin Gench is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at Cresta. He is a self-taught developer with a BSc in Aerospace Engineering from the Turkish Air Force Academy. He transitioned from aerospace to software through hands-on building and open source contributions.
 
 ## Career Timeline
 
-- **2026–present:** Forward Deployed AI Engineer at Cresta AI. Building and deploying AI systems directly with customers.
+- **2026–present:** Forward Deployed AI Engineer at Cresta. Building and deploying AI systems directly with customers.
 - **2023–2026:** AI Engineer & Software Engineer at Goodfintech. Built ML systems and AI infrastructure.
 - **2022–2023:** ML Engineer & Software Engineer at Vivoo. Worked on machine learning pipelines.
 - **2020–2022:** ML Engineer & Software Engineer at Novit AI. Early career ML and software engineering.
@@ -22,7 +22,7 @@ Emin Gench is based in Vancouver, BC, and works as a Forward Deployed AI Enginee
 Python package for controlling Even Realities G1 smart glasses via Bluetooth Low Energy. The most starred project in the G1 ecosystem. Used by developers building applications for smart glasses hardware.
 
 ### telegramGPT (★52)
-Step-by-step guide and code for a Telegram bot in Python that runs on OpenAI's GPT models. A router sends each message to one of four routes: chat with memory, documents, web search or a research report.
+Step-by-step guide and code for a Telegram bot in Python that runs on OpenAI's GPT models. A router sends each message to one of four routes: chat with memory, documents from a Chroma vector store, web search or a research report.
 
 ### G1 Voice AI Assistant (★25)
 Real-time voice AI assistant running on Even Realities G1 smart glasses. Processes speech locally and provides AI-powered responses through the glasses interface.

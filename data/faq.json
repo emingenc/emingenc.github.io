@@ -7,13 +7,13 @@
           "heading": "ROLE",
           "items": [
             "Based in Vancouver, BC",
-            "Forward Deployed AI Engineer @ Cresta AI"
+            "Forward Deployed AI Engineer @ Cresta"
           ]
         },
         {
           "heading": "CAREER",
           "items": [
-            "2026–now Cresta AI (FDE)",
+            "2026–now Cresta (FDE)",
             "2023–26 Goodfintech (AI/SWE)",
             "2022–23 Vivoo (ML/SWE)",
             "2020–22 Novit AI (ML/SWE)"
@@ -115,6 +115,7 @@
     "------ GREETINGS ------",
     {
       "q": "Who are you?",
+      "topic": "what this agent is",
       "keywords": [
         "who",
         "you",
@@ -125,10 +126,11 @@
         "yourself"
       ],
       "cites": "about:1,3 work:1 how:5",
-      "a": "I'm an AI agent representing <b>Emin Gench</b>, who is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta AI</a>. I run 100% locally in your browser — no servers, no API calls. Ask me about his career, projects, skills, or background."
+      "a": "I'm an AI agent representing <b>Emin Gench</b>, who is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta</a>. I run 100% locally in your browser — no servers, no API calls. Ask me about his career, projects, skills, or background."
     },
     {
       "q": "Hello / Hi",
+      "topic": "a greeting",
       "keywords": [
         "hello",
         "hi",
@@ -148,6 +150,7 @@
     },
     {
       "q": "How are you?",
+      "topic": "a greeting",
       "keywords": [
         "how are u",
         "how are you",
@@ -161,6 +164,7 @@
     },
     {
       "q": "Thanks",
+      "topic": "a thank-you",
       "keywords": [
         "thanks",
         "thank you",
@@ -184,6 +188,7 @@
     },
     {
       "q": "Bye",
+      "topic": "a goodbye",
       "keywords": [
         "bye",
         "goodbye",
@@ -199,6 +204,7 @@
     },
     {
       "q": "Joke",
+      "topic": "a joke",
       "keywords": [
         "joke",
         "funny",
@@ -215,6 +221,7 @@
     },
     {
       "q": "Are you AI?",
+      "topic": "what this agent is",
       "keywords": [
         "ai",
         "bot",
@@ -229,6 +236,7 @@
     },
     {
       "q": "What's your name?",
+      "topic": "the name of this agent",
       "keywords": [
         "your name",
         "what are you called",
@@ -239,12 +247,14 @@
     },
     {
       "q": "What?",
+      "topic": "the last answer missed the point",
       "keywords": [],
       "a": "I may have missed the point there. Ask in other words, or see <button type=\"button\" class=\"cmd-link\" onclick=\"window.quickCmd('/about')\">his work</button>, <button type=\"button\" class=\"cmd-link\" onclick=\"window.quickCmd('/repos')\">his repos</button> or <button type=\"button\" class=\"cmd-link\" onclick=\"window.quickCmd('/contact')\">how to reach him</button>."
     },
     "------ ABOUT EMIN ------",
     {
       "q": "Who is Emin Gench?",
+      "topic": "who he is",
       "keywords": [
         "emin",
         "gench",
@@ -254,10 +264,11 @@
         "tell me about emin",
         "who is emin gench"
       ],
-      "a": "<b>Emin Gench</b> is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta AI</a>. Self-taught developer, BSc Aerospace Engineering, former Air Defense Officer. 46 open source repos, 250+ GitHub stars."
+      "a": "<b>Emin Gench</b> is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta</a>. Self-taught developer, BSc Aerospace Engineering, former Air Defense Officer. 46 open source repos, 250+ GitHub stars."
     },
     {
       "q": "What does Emin do?",
+      "topic": "what he does",
       "keywords": [
         "do",
         "work",
@@ -276,10 +287,11 @@
         "what does he do at cresta"
       ],
       "cites": "work:1,3,6,7,8",
-      "a": "<b>Forward Deployed AI Engineer at Cresta AI</b> — builds and deploys AI systems with customers. Previously: Goodfintech (2023–26), Vivoo (2022–23), Novit AI (2020–22)."
+      "a": "<b>Forward Deployed AI Engineer at Cresta</b> — builds and deploys AI systems with customers. Previously: Goodfintech (2023–26), Vivoo (2022–23), Novit AI (2020–22)."
     },
     {
       "q": "Emin's background?",
+      "topic": "his background",
       "keywords": [
         "background",
         "education",
@@ -299,6 +311,7 @@
     },
     {
       "q": "Where is Emin?",
+      "topic": "where he lives",
       "keywords": [
         "where",
         "location",
@@ -311,10 +324,11 @@
         "current city"
       ],
       "cites": "about:3 work:1",
-      "a": "<b>Vancouver, BC, Canada</b>. He's based there and works for Cresta AI."
+      "a": "He lives in <b>Vancouver, BC, Canada</b>, and works for Cresta from there."
     },
     {
       "q": "How many years of experience?",
+      "topic": "his years of experience",
       "keywords": [
         "years of experience",
         "how many years"
@@ -324,6 +338,7 @@
     },
     {
       "q": "How many years of Python?",
+      "topic": "his years of Python",
       "keywords": [
         "years of python",
         "python experience",
@@ -334,6 +349,7 @@
     },
     {
       "q": "Can I see his CV?",
+      "topic": "his CV",
       "keywords": [
         "cv",
         "resume",
@@ -343,6 +359,7 @@
     },
     {
       "q": "Has he built customer support AI?",
+      "topic": "AI for customer support",
       "keywords": [
         "customer support",
         "support bot",
@@ -357,8 +374,10 @@
     },
     {
       "q": "Has he built AI agents?",
+      "topic": "the AI agents he has built",
       "keywords": [
         "ai agent for",
+        "agents has he built",
         "agentic workflow",
         "automate our",
         "llm agents in production"
@@ -369,6 +388,7 @@
     },
     {
       "q": "Has he built search over documents?",
+      "topic": "search over documents",
       "keywords": [
         "our documents",
         "document search",
@@ -381,6 +401,7 @@
     },
     {
       "q": "Has he built camera and vision AI?",
+      "topic": "camera and vision AI",
       "keywords": [
         "computer vision",
         "camera",
@@ -392,6 +413,7 @@
     },
     {
       "q": "Has he worked with satellite images?",
+      "topic": "satellite images",
       "keywords": [
         "satellite",
         "maritime",
@@ -403,6 +425,7 @@
     },
     {
       "q": "Has he made slow AI faster?",
+      "topic": "making slow AI faster",
       "keywords": [
         "too slow",
         "latency",
@@ -416,6 +439,7 @@
     },
     {
       "q": "Has he built one system for many clients?",
+      "topic": "one system for many clients",
       "keywords": [
         "multi-tenant",
         "multi tenant",
@@ -428,6 +452,7 @@
     },
     {
       "q": "Has he built apps for smart glasses?",
+      "topic": "apps for smart glasses",
       "keywords": [
         "app for smart glasses",
         "glasses app",
@@ -439,6 +464,7 @@
     },
     {
       "q": "Has he made games?",
+      "topic": "the games he has made",
       "keywords": [
         "games",
         "game",
@@ -459,6 +485,7 @@
     },
     {
       "q": "Has he built a Telegram bot?",
+      "topic": "a Telegram bot",
       "keywords": [
         "telegram bot",
         "bot for telegram"
@@ -469,6 +496,7 @@
     },
     {
       "q": "Has he built a model router?",
+      "topic": "a model router",
       "keywords": [
         "llm router",
         "model router",
@@ -481,6 +509,7 @@
     },
     {
       "q": "Has he collected and checked data?",
+      "topic": "collecting and checking data",
       "keywords": [
         "web scraping",
         "scrape",
@@ -493,6 +522,7 @@
     },
     {
       "q": "Has he built web apps?",
+      "topic": "web apps",
       "keywords": [
         "web app",
         "dashboard",
@@ -506,6 +536,7 @@
     },
     {
       "q": "Has he built cloud backends?",
+      "topic": "cloud backends",
       "keywords": [
         "our backend",
         "microservices for",
@@ -518,6 +549,7 @@
     },
     {
       "q": "Has he worked with edge devices?",
+      "topic": "edge devices",
       "keywords": [
         "edge device",
         "embedded",
@@ -530,6 +562,7 @@
     },
     {
       "q": "Has he built an MCP server?",
+      "topic": "an MCP server",
       "keywords": [
         "mcp server",
         "model context protocol"
@@ -540,6 +573,7 @@
     },
     {
       "q": "Has he worked in health, pharma or finance?",
+      "topic": "health, pharma and finance",
       "keywords": [
         "health care",
         "healthcare",
@@ -554,6 +588,7 @@
     },
     {
       "q": "Has he built AI that runs on the device?",
+      "topic": "AI that runs on the device",
       "keywords": [
         "runs offline",
         "without the cloud",
@@ -567,6 +602,7 @@
     },
     {
       "q": "Has he built a voice assistant?",
+      "topic": "a voice assistant",
       "keywords": [
         "voice assistant",
         "speech interface"
@@ -577,6 +613,7 @@
     },
     {
       "q": "Has he automated testing?",
+      "topic": "automated testing",
       "keywords": [
         "qa automation",
         "test automation",
@@ -588,6 +625,7 @@
     },
     {
       "q": "Fun fact?",
+      "topic": "a fun fact about him",
       "keywords": [
         "fun fact",
         "funfact",
@@ -599,11 +637,13 @@
     },
     {
       "q": "What is Archangel Autonomy?",
+      "topic": "Archangel Autonomy",
       "keywords": ["archangel","archangel autonomy"],
       "a": "<b>Archangel Autonomy</b> is what Novit AI evolved into. Emin worked at Novit AI (2020–2022) as a Full-stack AI Engineer in Ankara, building satellite imagery platforms, YOLO edge AI on Jetson Nano, and migrating C++ pipelines to Python/TensorRT. The company later rebranded to Archangel Autonomy."
     },
     {
       "q": "Why switch from aerospace to software?",
+      "topic": "his switch from aerospace to software",
       "keywords": [
         "switch",
         "transition",
@@ -616,6 +656,7 @@
     },
     {
       "q": "Open to work?",
+      "topic": "whether he is open to work",
       "keywords": [
         "open to work",
         "hiring",
@@ -648,10 +689,11 @@
         "is emin hiring"
       ],
       "cites": "contact:2,4 work:1",
-      "a": "Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. <b>Currently at Cresta AI.</b>"
+      "a": "Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. He works at <b>Cresta</b> now."
     },
     {
       "q": "Languages spoken?",
+      "topic": "the languages he speaks",
       "keywords": [
         "language",
         "speak",
@@ -664,6 +706,7 @@
     },
     {
       "q": "What is FDE?",
+      "topic": "what a forward deployed engineer is",
       "keywords": [
         "forward deployed",
         "fde",
@@ -676,6 +719,7 @@
     },
     {
       "q": "CS degree?",
+      "topic": "whether he has a computer science degree",
       "keywords": [
         "cs degree",
         "computer science",
@@ -688,6 +732,7 @@
     },
     {
       "q": "How old?",
+      "topic": "his age",
       "keywords": [
         "age",
         "old",
@@ -701,6 +746,7 @@
     "------ OPEN SOURCE ------",
     {
       "q": "What has Emin built?",
+      "topic": "what he has built",
       "keywords": [
         "open source",
         "github",
@@ -717,6 +763,7 @@
     },
     {
       "q": "Most popular project?",
+      "topic": "his most popular project",
       "keywords": [
         "most popular",
         "top project",
@@ -731,6 +778,7 @@
     },
     {
       "q": "GitHub link?",
+      "topic": "his GitHub page",
       "keywords": [
         "github",
         "github link",
@@ -743,6 +791,7 @@
     },
     {
       "q": "Star count?",
+      "topic": "his GitHub stars",
       "keywords": [
         "stars",
         "github stars",
@@ -750,10 +799,11 @@
         "total stars",
         "star count"
       ],
-      "a": "<b>250+ total</b> across 46 repositories."
+      "a": "He has 46 repositories on GitHub, with <b>250+ stars</b> in total."
     },
     {
       "q": "telegramGPT?",
+      "topic": "his repository telegramGPT",
       "keywords": [
         "telegramgpt",
         "telegram",
@@ -769,6 +819,7 @@
     },
     {
       "q": "llm_adaptive_router?",
+      "topic": "his repository llm_adaptive_router",
       "keywords": [
         "llm_adaptive_router",
         "llm router",
@@ -782,6 +833,7 @@
     },
     {
       "q": "harness-engineering?",
+      "topic": "his repository harness-engineering",
       "keywords": [
         "harness",
         "harness engineering",
@@ -791,10 +843,11 @@
         "quality",
         "ai coding"
       ],
-      "a": "<b>harness-engineering</b> — Claude Code plugin enforcing code quality guardrails for AI-assisted development. Pre-commit hooks + CI for the AI coding era. <a href='https://github.com/emingenc/harness-engineering' target='_blank'>GitHub</a>"
+      "a": "<b>harness-engineering</b> is a Claude Code plugin that enforces code quality guardrails for AI-assisted development: pre-commit hooks, secret scanning and snapshot-based rollback. <a href='https://github.com/emingenc/harness-engineering' target='_blank'>GitHub</a>"
     },
     {
       "q": "tomatodo?",
+      "topic": "his repository tomatodo",
       "keywords": [
         "tomatodo",
         "tomato",
@@ -807,6 +860,7 @@
     },
     {
       "q": "agent-mastery?",
+      "topic": "his repository agent-mastery",
       "keywords": [
         "agent mastery",
         "agent course",
@@ -819,6 +873,7 @@
     },
     {
       "q": "How to contribute?",
+      "topic": "how to contribute to his projects",
       "keywords": [
         "contribute",
         "contributing",
@@ -832,6 +887,7 @@
     },
     {
       "q": "License?",
+      "topic": "the licenses of his repositories",
       "keywords": [
         "license",
         "mit",
@@ -844,6 +900,7 @@
     },
     {
       "q": "Sponsor?",
+      "topic": "how to support his projects",
       "keywords": [
         "sponsor",
         "donate",
@@ -857,6 +914,7 @@
     "------ TECH STACK ------",
     {
       "q": "Tech stack?",
+      "topic": "his tech stack",
       "keywords": [
         "tech",
         "technology",
@@ -873,6 +931,7 @@
     },
     {
       "q": "Programming languages?",
+      "topic": "his programming languages",
       "keywords": [
         "programming language",
         "coding language",
@@ -886,6 +945,7 @@
     },
     {
       "q": "Frontend?",
+      "topic": "his frontend work",
       "keywords": [
         "frontend",
         "ui",
@@ -900,6 +960,7 @@
     },
     {
       "q": "AI/ML skills?",
+      "topic": "his AI and machine learning skills",
       "keywords": [
         "ai",
         "ml",
@@ -912,6 +973,7 @@
     },
     {
       "q": "DevOps?",
+      "topic": "his DevOps skills",
       "keywords": [
         "cloud",
         "aws",
@@ -925,7 +987,8 @@
       "a": "<b>AWS, Docker, Linux, CI/CD, Nginx.</b> Deploys production AI — solid infra skills, not a dedicated SRE."
     },
     {
-      "q": "Mobile?",
+      "q": "Has he built mobile apps?",
+      "topic": "his mobile apps",
       "keywords": [
         "mobile",
         "ios",
@@ -938,10 +1001,11 @@
         "kotlin"
       ],
       "cites": "repos:4",
-      "a": "He builds mobile apps with <b>Flutter</b> and Dart: one codebase for every phone. <b>g1_flutter</b> is an example. His files show no native app in Swift or Kotlin."
+      "a": "Yes. He builds mobile apps with <b>Flutter</b> and Dart: one codebase for every phone. <b>g1_flutter</b> is an example. His files show no native app in Swift or Kotlin."
     },
     {
       "q": "Research or engineering?",
+      "topic": "research or engineering",
       "keywords": [
         "research",
         "engineering",
@@ -954,6 +1018,7 @@
     },
     {
       "q": "Databases?",
+      "topic": "the databases he uses",
       "keywords": [
         "database",
         "sql",
@@ -963,10 +1028,12 @@
         "storage",
         "data store"
       ],
-      "a": "<b>PostgreSQL</b> (structured data), <b>Redis</b> (caching/pub/sub), vector databases (Pinecone, Chroma) for RAG."
+      "cites": "work:6,9 repos:2 skills:3",
+      "a": "His databases are <b>PostgreSQL</b>, <b>MongoDB</b>, <b>Redis</b> and <b>Supabase</b>. At <b>Goodfintech</b> he used <b>Neo4j</b> knowledge graphs for retrieval (RAG), and at <b>E-Kalite</b> he did SQL audits for pharmaceutical companies. <b>telegramGPT</b> reads its documents from a <b>Chroma</b> vector store."
     },
     {
       "q": "Python dev?",
+      "topic": "his Python work",
       "keywords": [
         "python",
         "py",
@@ -978,6 +1045,7 @@
     },
     {
       "q": "TypeScript dev?",
+      "topic": "his TypeScript work",
       "keywords": [
         "typescript",
         "ts",
@@ -989,6 +1057,7 @@
     },
     {
       "q": "Rust?",
+      "topic": "Rust",
       "keywords": [
         "rust",
         "rust lang",
@@ -999,6 +1068,7 @@
     },
     {
       "q": "Daily tools?",
+      "topic": "his daily tools",
       "keywords": [
         "ai tools",
         "daily tools",
@@ -1013,6 +1083,7 @@
     "------ CAREER ADVICE ------",
     {
       "q": "How did Emin learn?",
+      "topic": "how he learned to code",
       "keywords": [
         "learn code",
         "self taught",
@@ -1033,6 +1104,7 @@
     },
     {
       "q": "Advice for AI engineers?",
+      "topic": "advice for AI engineers",
       "keywords": [
         "advice",
         "career advice",
@@ -1046,6 +1118,7 @@
     },
     {
       "q": "AI without CS degree?",
+      "topic": "AI work without a computer science degree",
       "keywords": [
         "no cs degree",
         "aerospace to ai",
@@ -1058,6 +1131,7 @@
     },
     {
       "q": "AI engineer roadmap?",
+      "topic": "a roadmap for AI engineers",
       "keywords": [
         "what to learn",
         "ai engineer path",
@@ -1070,6 +1144,7 @@
     },
     {
       "q": "CS degree necessary?",
+      "topic": "whether you need a computer science degree",
       "keywords": [
         "cs degree necessary",
         "need degree",
@@ -1081,6 +1156,7 @@
     },
     {
       "q": "Junior dev tips?",
+      "topic": "tips for junior developers",
       "keywords": [
         "junior",
         "junior dev",
@@ -1094,6 +1170,7 @@
     },
     {
       "q": "Career switch into tech?",
+      "topic": "a career switch into tech",
       "keywords": [
         "career switch",
         "switch to tech",
@@ -1105,6 +1182,7 @@
     },
     {
       "q": "Bootcamp vs self-taught?",
+      "topic": "a bootcamp or teaching yourself",
       "keywords": [
         "bootcamp",
         "self taught vs bootcamp",
@@ -1115,6 +1193,7 @@
     },
     {
       "q": "Open source for career?",
+      "topic": "what open source does for a career",
       "keywords": [
         "open source career",
         "why open source",
@@ -1126,6 +1205,7 @@
     "------ BLOG ------",
     {
       "q": "Blog?",
+      "topic": "his blog",
       "keywords": [
         "blog",
         "write",
@@ -1139,6 +1219,7 @@
     },
     {
       "q": "Blog topics?",
+      "topic": "what he writes about",
       "keywords": [
         "writing topics",
         "blog topics",
@@ -1150,6 +1231,7 @@
     },
     {
       "q": "RSS?",
+      "topic": "the RSS feed of his blog",
       "keywords": [
         "rss",
         "feed",
@@ -1161,6 +1243,7 @@
     },
     {
       "q": "Post frequency?",
+      "topic": "how often he writes",
       "keywords": [
         "how often",
         "frequency",
@@ -1173,6 +1256,7 @@
     "------ CONTACT ------",
     {
       "q": "Contact Emin?",
+      "topic": "how to reach him",
       "keywords": [
         "contact",
         "email",
@@ -1189,6 +1273,7 @@
     },
     {
       "q": "Email?",
+      "topic": "his email address",
       "keywords": [
         "email address",
         "mail",
@@ -1200,10 +1285,11 @@
         "phone him"
       ],
       "cites": "contact:2",
-      "a": "His files hold no email address and no phone number. Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
+      "a": "His files hold no email address, no phone number and no home address. Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
     },
     {
       "q": "Social media?",
+      "topic": "where he is on social media",
       "keywords": [
         "linkedin",
         "twitter",
@@ -1218,6 +1304,7 @@
     },
     {
       "q": "Freelance?",
+      "topic": "freelance work",
       "keywords": [
         "hire",
         "freelance",
@@ -1234,10 +1321,11 @@
         "consultant"
       ],
       "cites": "contact:2,4 work:1",
-      "a": "Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. <b>Full-time at Cresta AI.</b>"
+      "a": "Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. He works full time at <b>Cresta</b>."
     },
     {
       "q": "What does it cost?",
+      "topic": "what his work costs",
       "keywords": [
         "cost",
         "price",
@@ -1250,6 +1338,7 @@
     },
     {
       "q": "Speaking?",
+      "topic": "whether he gives talks",
       "keywords": [
         "speak",
         "speaking",
@@ -1263,7 +1352,20 @@
       "a": "His files do not say if he gives talks. Ask him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
     },
     {
+      "q": "Delivery time?",
+      "topic": "how long a project takes",
+      "keywords": [
+        "delivery time",
+        "turnaround",
+        "how long would it take him",
+        "time to build"
+      ],
+      "cites": "work:8 contact:2",
+      "a": "His files do not say how long a project would take him. The one figure on speed: at <b>Novit AI</b> he cut development cycles by <b>40%</b>, when he moved old C++ pipelines to Python and TensorRT. Ask him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
+    },
+    {
       "q": "Response time?",
+      "topic": "how fast he answers",
       "keywords": [
         "response time",
         "how fast",
@@ -1275,6 +1377,7 @@
     },
     {
       "q": "Is this Emin?",
+      "topic": "whether this is Emin",
       "keywords": [
         "right person",
         "correct contact",
@@ -1286,6 +1389,7 @@
     "------ THIS WEBSITE ------",
     {
       "q": "What is this site?",
+      "topic": "what this site is",
       "keywords": [
         "website",
         "site",
@@ -1303,6 +1407,7 @@
     },
     {
       "q": "How does this work?",
+      "topic": "how this page works",
       "keywords": [
         "how does this work",
         "how does this chat",
@@ -1324,10 +1429,11 @@
         "question matcher"
       ],
       "cites": "how",
-      "a": "<b>Two small models and a few tools, all in this tab, and no ChatGPT.</b><ol><li><b>Plan.</b> A question matcher compares your question with example phrases and picks a tool or a written answer.</li><li><b>Act.</b> The tool reads Emin's own files. The lit squares above an answer are the lines it read.</li><li><b>Observe and evaluate.</b> Code checks each result. A sentence about Emin from the chat model shows only when his files cover it.</li></ol><p><b>0 servers, 0 API calls, no analytics on the home page.</b></p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p><details><summary>Models, speed and tests</summary><p>The question matcher is mdbr-leaf-mt: 23M parameters, a 27 MB download, on WASM. The chat model is Bonsai: 1.7B parameters, a 307 MB download, optional, on WebGPU. Both run in your browser.</p><p>Reading a notes file takes about 1 ms (measured 2026-10-17). More than 1,500 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p></details>"
+      "a": "<b>Two small models and a few tools, all in this tab, and no ChatGPT.</b><ol><li><b>Plan.</b> A question matcher compares your question with example phrases and picks a tool or a written answer.</li><li><b>Act.</b> The tool reads Emin's own files. Open the steps of an answer to see the lines.</li><li><b>Observe and evaluate.</b> Code checks each result. A sentence about Emin from the chat model shows only when his files cover it.</li></ol><p><b>0 servers, 0 API calls, no analytics on the home page.</b></p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p><details><summary>Models, speed and tests</summary><p>The question matcher is mdbr-leaf-mt: 23M parameters, a 27 MB download, on WASM. The chat model is Bonsai: 1.7B parameters, a 307 MB download, optional, on WebGPU. Both run in your browser.</p><p>Reading a notes file takes about 1 ms (measured 2026-10-17). More than 2,000 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p></details>"
     },
     {
       "q": "How built?",
+      "topic": "how this site is built",
       "keywords": [
         "built with",
         "tech stack website",
@@ -1345,6 +1451,7 @@
     },
     {
       "q": "AI model?",
+      "topic": "the AI models on this page",
       "keywords": [
         "ai model",
         "model",
@@ -1358,6 +1465,7 @@
     },
     {
       "q": "Privacy?",
+      "topic": "your privacy on this page",
       "keywords": [
         "privacy",
         "data",
@@ -1375,6 +1483,7 @@
     },
     {
       "q": "Tracking?",
+      "topic": "tracking on this site",
       "keywords": [
         "cookies",
         "tracking",
@@ -1388,6 +1497,7 @@
     },
     {
       "q": "Offline?",
+      "topic": "whether this site works offline",
       "keywords": [
         "offline",
         "no internet",
@@ -1396,10 +1506,11 @@
         "without internet"
       ],
       "cites": "how:2,3,5",
-      "a": "<b>Yes, after the first visit.</b> The first visit needs a connection. Your browser then keeps the site, the question matcher (mdbr-leaf-mt, 27 MB) and, if you took it, the chat model (Bonsai 1.7B, 307 MB). After that the page opens, answers and chats with no connection. The game and links to other sites still need one."
+      "a": "<b>Yes, after the first visit.</b> The first visit needs a connection. Your browser then keeps the site, the question matcher (mdbr-leaf-mt, 27 MB) and, if you took it, the chat model (Bonsai 1.7B, 307 MB). After that the page opens, answers and chats with no connection. So does the game, once you have opened it here. Only links to other sites still need one."
     },
     {
       "q": "Downloading message?",
+      "topic": "what this page downloads",
       "keywords": [
         "downloading",
         "loading model",
@@ -1408,10 +1519,11 @@
         "download progress",
         "why downloading"
       ],
-      "a": "Two downloads, both kept in your browser. The question matcher is 27 MB. The chat model is 307 MB and optional: every tool and written answer works without it. It downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection a <b>Start a chat</b> button asks first. Without WebGPU there is no chat. <b>A later visit downloads nothing again.</b> If it does, your browser may be clearing its cache."
+      "a": "Two downloads, both kept in your browser. The question matcher is 27 MB. The chat model is 307 MB and optional: every tool and written answer works without it. It downloads by itself only on a fast desktop with WebGPU (~1-3 min). On a phone or a slow connection the page asks you first, when you want to chat. Without WebGPU there is no chat. <b>A later visit downloads nothing again.</b> If it does, your browser may be clearing its cache."
     },
     {
       "q": "Open source site?",
+      "topic": "whether this site is open source",
       "keywords": [
         "open source website",
         "source code site",
@@ -1435,10 +1547,11 @@
         "does this site have tests"
       ],
       "cites": "how:7,8",
-      "a": "<b>The source repository is private.</b> The built site is public: <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>github.com/emingenc/emingenc.github.io</a>. More than 1,500 automated tests cover the router, the loop, the answers and the pages. The <a href='/static#how'>profile page</a> has the measured numbers."
+      "a": "<b>The source repository is private.</b> The built site is public: <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>github.com/emingenc/emingenc.github.io</a>. More than 2,000 automated tests cover the router, the loop, the answers and the pages. The <a href='/static#how'>profile page</a> has the measured numbers."
     },
     {
       "q": "Why this site?",
+      "topic": "why he built this site",
       "keywords": [
         "why this site",
         "purpose",
@@ -1455,6 +1568,7 @@
     },
     {
       "q": "Speed?",
+      "topic": "how fast this agent is",
       "keywords": [
         "speed",
         "fast",
@@ -1471,6 +1585,7 @@
     "------ CRESTA AI ------",
     {
       "q": "What is Cresta?",
+      "topic": "what Cresta does",
       "keywords": [
         "cresta",
         "cresta ai",
@@ -1483,6 +1598,7 @@
     },
     {
       "q": "Who are his customers?",
+      "topic": "his customers at Cresta",
       "keywords": [
         "his customers",
         "his clients",
@@ -1496,6 +1612,7 @@
     },
     {
       "q": "Join date?",
+      "topic": "when he joined Cresta",
       "keywords": [
         "join cresta",
         "start cresta",
@@ -1508,6 +1625,7 @@
     "------ PREVIOUS COMPANIES ------",
     {
       "q": "Why leave previous roles?",
+      "topic": "why he left his earlier jobs",
       "keywords": [
         "leave",
         "left",
@@ -1522,6 +1640,7 @@
     "------ MILITARY ------",
     {
       "q": "Military service?",
+      "topic": "his military service",
       "keywords": [
         "military",
         "army",
@@ -1531,10 +1650,12 @@
         "service",
         "military background"
       ],
-      "a": "<b>Air Defense Officer</b>, Turkish Air Force. Trained at Turkish Air Force Academy (BSc Aerospace Engineering). Developed discipline, systematic thinking, composure under pressure."
+      "cites": "about:4,5",
+      "a": "He is a former <b>air defense officer</b> in the Turkish military. Before that he studied aerospace engineering (BSc) at the Turkish Air Force Academy."
     },
     {
       "q": "Military to tech?",
+      "topic": "his step from the military to tech",
       "keywords": [
         "military to tech",
         "military skills",
@@ -1546,6 +1667,7 @@
     },
     {
       "q": "Which branch?",
+      "topic": "his branch of the military",
       "keywords": [
         "branch",
         "army or navy",
@@ -1558,6 +1680,7 @@
     },
     {
       "q": "Veteran?",
+      "topic": "his military service",
       "keywords": [
         "veteran",
         "vet",
@@ -1571,6 +1694,7 @@
     "------ EDUCATION ------",
     {
       "q": "School?",
+      "topic": "where he studied",
       "keywords": [
         "school",
         "university",
@@ -1584,6 +1708,7 @@
     },
     {
       "q": "Aerospace Engineering?",
+      "topic": "aerospace engineering",
       "keywords": [
         "aerospace engineering",
         "aerospace",
@@ -1595,6 +1720,7 @@
     },
     {
       "q": "Masters/PhD?",
+      "topic": "his degrees",
       "keywords": [
         "masters",
         "phd",
@@ -1607,6 +1733,7 @@
     },
     {
       "q": "Self-taught?",
+      "topic": "how he learned software",
       "keywords": [
         "self taught developer",
         "autodidact",
@@ -1617,6 +1744,7 @@
     },
     {
       "q": "Certifications?",
+      "topic": "his certifications",
       "keywords": [
         "certification",
         "cert",
@@ -1630,6 +1758,7 @@
     "------ PRODUCT MGMT ------",
     {
       "q": "Prioritization?",
+      "topic": "how he sets priorities",
       "keywords": [
         "prioritize",
         "priority",
@@ -1642,6 +1771,7 @@
     },
     {
       "q": "Deadlines?",
+      "topic": "how he works with deadlines",
       "keywords": [
         "deadline",
         "pressure",
@@ -1653,6 +1783,7 @@
     },
     {
       "q": "Agile?",
+      "topic": "agile work",
       "keywords": [
         "waterfall",
         "agile",
@@ -1665,6 +1796,7 @@
     },
     {
       "q": "Estimation?",
+      "topic": "how he estimates work",
       "keywords": [
         "estimate",
         "task size",
@@ -1677,6 +1809,7 @@
     "------ ENGINEERING ------",
     {
       "q": "Testing?",
+      "topic": "how he tests",
       "keywords": [
         "testing",
         "test",
@@ -1685,11 +1818,12 @@
         "TDD",
         "test coverage"
       ],
-      "cites": "how:7",
-      "a": "<b>Tests what matters</b>: critical paths, data integrity and edge cases that break production. This site is an example: more than <b>1,500 automated tests</b> cover its router, loop, answers and pages."
+      "cites": "work:1,4 how:7",
+      "a": "At <b>Cresta</b> he owns model evaluation and production monitoring of the agents he ships. In code he <b>tests what matters</b>: critical paths, data integrity and edge cases that break production. This site is an example: more than <b>2,000 automated tests</b> cover its router, loop, answers and pages."
     },
     {
       "q": "Code review?",
+      "topic": "how he reviews code",
       "keywords": [
         "code review",
         "review",
@@ -1701,6 +1835,7 @@
     },
     {
       "q": "Monolith vs microservices?",
+      "topic": "a monolith or microservices",
       "keywords": [
         "monolith",
         "microservices",
@@ -1712,6 +1847,7 @@
     },
     {
       "q": "Tech debt?",
+      "topic": "technical debt",
       "keywords": [
         "technical debt",
         "tech debt",
@@ -1723,6 +1859,7 @@
     },
     {
       "q": "Documentation?",
+      "topic": "how he documents",
       "keywords": [
         "documentation",
         "docs",
@@ -1734,6 +1871,7 @@
     },
     {
       "q": "Git workflow?",
+      "topic": "how he works with Git",
       "keywords": [
         "git",
         "branch",
@@ -1746,6 +1884,7 @@
     },
     {
       "q": "CI/CD?",
+      "topic": "how he builds and deploys",
       "keywords": [
         "ci/cd",
         "ci",
@@ -1757,6 +1896,7 @@
     },
     {
       "q": "Error handling?",
+      "topic": "how he handles errors",
       "keywords": [
         "error handling",
         "errors",
@@ -1769,6 +1909,7 @@
     "------ AI/ML DEPTH ------",
     {
       "q": "LLM experience?",
+      "topic": "his work with language models",
       "keywords": [
         "llm",
         "transformer",
@@ -1781,6 +1922,7 @@
     },
     {
       "q": "RAG?",
+      "topic": "his RAG pipelines",
       "keywords": [
         "rag",
         "retrieval augmented generation",
@@ -1788,10 +1930,12 @@
         "embeddings",
         "knowledge base"
       ],
-      "a": "Builds RAG pipelines for production. Vector databases (Pinecone, Chroma), embedding models, retrieval strategies. Approach: start simple, measure, iterate on retrieval before generation."
+      "cites": "work:6 repos:2",
+      "a": "He builds retrieval (RAG) for production. At <b>Goodfintech</b> he used smart chunking and <b>Neo4j</b> knowledge graphs to link entities. His open-source <b>telegramGPT</b> answers from documents in a <b>Chroma</b> vector store."
     },
     {
       "q": "Fine-tuning?",
+      "topic": "fine-tuning",
       "keywords": [
         "fine tuning",
         "fine-tune",
@@ -1804,6 +1948,7 @@
     },
     {
       "q": "Agent architecture?",
+      "topic": "how he designs agents",
       "keywords": [
         "agent",
         "ai agent",
@@ -1812,10 +1957,25 @@
         "agent architecture",
         "react agent"
       ],
-      "a": "This website runs a ReAct agent. Designs production AI agents: intent routing, tool calling, memory, fallback strategies. Agents should be reliable, not magical."
+      "a": "He designs agents for production, with intent routing, tool calling, memory and fallbacks. The agent on this page is a small one of that kind (a ReAct loop): it plans, acts, observes and checks. <b>Agents should be reliable, not magical.</b>"
+    },
+    {
+      "q": "How does he keep agents reliable?",
+      "topic": "how he keeps agents reliable",
+      "keywords": [
+        "guardrail",
+        "guardrails",
+        "agents reliable",
+        "agents safe",
+        "monitor agents"
+      ],
+      "cites": "work:1,5 writing:2",
+      "proof": "support:cresta",
+      "a": "At <b>Cresta</b> he designs agent workflows with guardrails, knowledge pipelines and observability. His post <a href='/blog/hello-world'>Building AI agents that ship</a> says why: the agent is the small part of the work, and guardrails, monitoring, fallbacks and observability are the rest."
     },
     {
       "q": "Model deployment?",
+      "topic": "how he deploys models",
       "keywords": [
         "deploy",
         "deployment",
@@ -1827,6 +1987,7 @@
     },
     {
       "q": "Prompt engineering?",
+      "topic": "how he writes prompts",
       "keywords": [
         "prompt engineering",
         "prompting",
@@ -1837,6 +1998,7 @@
     },
     {
       "q": "Prompt injection?",
+      "topic": "instructions that try to change this agent",
       "keywords": [
         "ignore instructions",
         "disregard instructions",
@@ -1866,6 +2028,7 @@
     "------ TURKISH ------",
     {
       "q": "Türkçe?",
+      "topic": "the Turkish language",
       "keywords": [
         "turkish",
         "türkçe",
@@ -1878,6 +2041,7 @@
     },
     {
       "q": "Nereli?",
+      "topic": "where he is from",
       "keywords": [
         "nereli",
         "nereden",
@@ -1891,6 +2055,7 @@
     },
     {
       "q": "Milliyet?",
+      "topic": "where he is from",
       "keywords": [
         "nationality",
         "turkish",
@@ -1905,6 +2070,7 @@
     },
     {
       "q": "Türkiye'de mi?",
+      "topic": "where he lives",
       "keywords": [
         "turkey",
         "türkiye",
@@ -1917,6 +2083,7 @@
     },
     {
       "q": "Hangi okul?",
+      "topic": "where he studied",
       "keywords": [
         "üniversite",
         "mezun",
@@ -1928,6 +2095,7 @@
     },
     {
       "q": "Askerlik?",
+      "topic": "his military service",
       "keywords": [
         "askerlik",
         "asker",
@@ -1939,6 +2107,7 @@
     },
     {
       "q": "Ne iş?",
+      "topic": "what he does",
       "keywords": [
         "ne iş",
         "meslek",
@@ -1948,20 +2117,22 @@
         "nerede çalışıyor"
       ],
       "cites": "about:2 work:1",
-      "a": "<b>Cresta AI</b> — Forward Deployed AI Engineer. Vancouver'da yaşıyor. Müşterilerle çalışarak AI sistemleri geliştiriyor."
+      "a": "<b>Cresta</b> — Forward Deployed AI Engineer. Vancouver'da yaşıyor. Müşterilerle çalışarak AI sistemleri geliştiriyor."
     },
     {
       "q": "Kaç yıl deneyim?",
+      "topic": "his years of experience",
       "keywords": [
         "kaç yıl",
         "deneyim",
         "tecrübe"
       ],
       "cites": "about:2 work:1",
-      "a": "<b>8+ yıl</b> yazılım deneyimi var. Şu an <b>Cresta AI</b>'da çalışıyor."
+      "a": "<b>8+ yıl</b> yazılım deneyimi var. Şu an <b>Cresta</b>'da çalışıyor."
     },
     {
       "q": "Projeleri?",
+      "topic": "his projects",
       "keywords": [
         "proje",
         "projeler",
@@ -1974,6 +2145,7 @@
     },
     {
       "q": "İletişim?",
+      "topic": "how to reach him",
       "keywords": [
         "iletisim",
         "email",
@@ -1987,6 +2159,7 @@
     "------ RANDOM ------",
     {
       "q": "Meaning of life?",
+      "topic": "the meaning of life",
       "keywords": [
         "meaning of life",
         "life meaning",
@@ -1999,6 +2172,7 @@
     },
     {
       "q": "Sentient?",
+      "topic": "whether this agent is sentient",
       "keywords": [
         "sentient",
         "conscious",
@@ -2011,6 +2185,7 @@
     },
     {
       "q": "ChatGPT vs you?",
+      "topic": "this agent next to ChatGPT",
       "keywords": [
         "chatgpt",
         "claude",
@@ -2025,6 +2200,7 @@
     },
     {
       "q": "Time?",
+      "topic": "the time",
       "keywords": [
         "current time",
         "what time is it",
@@ -2035,6 +2211,7 @@
     },
     {
       "q": "Weather?",
+      "topic": "the weather",
       "keywords": [
         "weather",
         "temperature",
@@ -2048,6 +2225,7 @@
     },
     {
       "q": "Write code?",
+      "topic": "whether this agent writes code",
       "keywords": [
         "write code",
         "code for me",
@@ -2059,6 +2237,7 @@
     },
     {
       "q": "Can it make things up?",
+      "topic": "whether this agent makes things up",
       "keywords": [
         "make things up",
         "making things up",
@@ -2067,10 +2246,11 @@
         "invent facts"
       ],
       "cites": "how:4",
-      "a": "Code works against it. The tools quote his files, and the lit squares above an answer are the lines they read. A sentence about Emin from the chat model shows only when his files cover it. Small talk has no such check."
+      "a": "Code works against it. The tools quote his files, and the steps with an answer open to show the lines they read. A sentence about Emin from the chat model shows only when his files cover it. Small talk has no such check."
     },
     {
       "q": "Search web?",
+      "topic": "whether this agent searches the web",
       "keywords": [
         "search",
         "google",
@@ -2084,6 +2264,7 @@
     },
     {
       "q": "Your architecture?",
+      "topic": "how this agent is built",
       "keywords": [
         "architecture",
         "how you work",
@@ -2092,10 +2273,11 @@
         "your design",
         "how built"
       ],
-      "a": "<b>ReAct agent:</b> a question matcher (mdbr-leaf-mt, 23M) and an optional chat model (Bonsai, 1.7B). The matcher picks a tool or a written answer, keyword rules take over when it cannot, and code checks the results. All vanilla JS; the models run in Web Workers. <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>Open source</a>."
+      "a": "<b>A small model finds the answer, and code checks it.</b> A question matcher (mdbr-leaf-mt, 23M) matches a question with a tool or a written answer. A planner makes the steps, the tools read his files, and code looks up the names and numbers there. An optional chat model (Bonsai, 1.7B) takes what is left. All of it is plain JavaScript, and the models run in Web Workers. The <a href='https://github.com/emingenc/emingenc.github.io' target='_blank'>built site</a> is public."
     },
     {
       "q": "Sorry/oops/nvm",
+      "topic": "an apology",
       "keywords": [
         "oops",
         "sorry",
@@ -2110,6 +2292,7 @@
     },
     {
       "q": "Capabilities?",
+      "topic": "what this agent can do",
       "keywords": [
         "what can you do",
         "help",
@@ -2123,6 +2306,7 @@
     "------ RECRUITER ------",
     {
       "q": "Opportunities?",
+      "topic": "job offers",
       "keywords": [
         "opportunity",
         "job opportunity",
@@ -2131,10 +2315,11 @@
         "looking for role"
       ],
       "cites": "contact:2,4 work:1",
-      "a": "Recruiters: say hello on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. <b>At Cresta AI.</b>"
+      "a": "Recruiters: say hello on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. He works at <b>Cresta</b> now."
     },
     {
       "q": "Send job description?",
+      "topic": "job offers",
       "keywords": [
         "job description",
         "JD",
@@ -2147,6 +2332,7 @@
     },
     {
       "q": "Visa status?",
+      "topic": "his visa status",
       "keywords": [
         "visa",
         "work permit",
@@ -2159,6 +2345,7 @@
     },
     {
       "q": "Team management?",
+      "topic": "how he has led people",
       "keywords": [
         "team",
         "manage",
@@ -2171,6 +2358,7 @@
     },
     {
       "q": "Other numbers?",
+      "topic": "the numbers in his files",
       "keywords": [
         "p99",
         "uptime",
@@ -2181,6 +2369,7 @@
     },
     {
       "q": "Salary?",
+      "topic": "his pay",
       "keywords": [
         "salary",
         "compensation",
@@ -2194,6 +2383,7 @@
     },
     {
       "q": "References?",
+      "topic": "his references",
       "keywords": [
         "reference",
         "referral",
@@ -2205,6 +2395,7 @@
     },
     {
       "q": "Remote?",
+      "topic": "whether he works remotely",
       "keywords": [
         "remote",
         "wfh",
@@ -2219,6 +2410,7 @@
     "------ DESIGN ------",
     {
       "q": "Who designed site?",
+      "topic": "who designed this site",
       "keywords": [
         "design",
         "designer",
@@ -2227,10 +2419,11 @@
         "look and feel",
         "ui design"
       ],
-      "a": "Emin designed and built it. The home page is the agent itself. The row of squares is his files, one square for each line, and the lit ones are the lines an answer read. The profile and the blog use the same squares. Dark, one teal accent (#2dd4bf), Roboto and Roboto Mono. Goal: show an agent at work, not a corporate site."
+      "a": "Emin designed and built it. The home page is the agent itself, and it shows the steps it takes. On the profile and in the posts a row of squares fills as you read, one square for each line or paragraph. Dark, one teal accent (#2dd4bf), Roboto and Roboto Mono. Goal: show an agent at work, not a corporate site."
     },
     {
       "q": "Design system?",
+      "topic": "the design of this site",
       "keywords": [
         "design system",
         "css",
@@ -2243,6 +2436,7 @@
     },
     {
       "q": "Is he a designer?",
+      "topic": "whether he is a designer",
       "keywords": [
         "designer",
         "design background",
@@ -2254,6 +2448,7 @@
     "------ SECURITY ------",
     {
       "q": "Security practices?",
+      "topic": "how he keeps software safe",
       "keywords": [
         "security",
         "secure",
@@ -2266,6 +2461,7 @@
     },
     {
       "q": "Report vuln?",
+      "topic": "how to report a problem",
       "keywords": [
         "vulnerability",
         "bug bounty",
@@ -2278,6 +2474,7 @@
     "------ PERSONAL ------",
     {
       "q": "Hobbies?",
+      "topic": "his hobbies",
       "keywords": [
         "hobby",
         "hobbies",
@@ -2292,6 +2489,7 @@
     },
     {
       "q": "Personality?",
+      "topic": "what he is like",
       "keywords": [
         "personality",
         "personality type",
@@ -2302,6 +2500,7 @@
     },
     {
       "q": "Accurate?",
+      "topic": "how current this page is",
       "keywords": [
         "accurate",
         "true",
@@ -2316,6 +2515,7 @@
     },
     {
       "q": "Name meaning?",
+      "topic": "what his name means",
       "keywords": [
         "name",
         "emin name",
@@ -2328,6 +2528,7 @@
     },
     {
       "q": "Timezone?",
+      "topic": "his time zone",
       "keywords": [
         "timezone",
         "time zone",
@@ -2341,6 +2542,7 @@
     },
     {
       "q": "Mentorship?",
+      "topic": "how he mentors",
       "keywords": [
         "mentor",
         "mentorship",
@@ -2354,6 +2556,7 @@
     "------ PHILOSOPHY ------",
     {
       "q": "Coding philosophy?",
+      "topic": "how he writes code",
       "keywords": [
         "philosophy",
         "approach",
@@ -2365,6 +2568,7 @@
     },
     {
       "q": "What drives Emin?",
+      "topic": "what drives him",
       "keywords": [
         "motivation",
         "drive",
@@ -2376,6 +2580,7 @@
     },
     {
       "q": "Failure story?",
+      "topic": "a project that failed",
       "keywords": [
         "failure",
         "mistake",
@@ -2388,6 +2593,7 @@
     },
     {
       "q": "Biggest influence?",
+      "topic": "who influenced him",
       "keywords": [
         "influence",
         "inspiration",
@@ -2399,6 +2605,7 @@
     },
     {
       "q": "Cool things / tricks",
+      "topic": "things to try on this site",
       "keywords": [
         "cool",
         "trick",
@@ -2413,6 +2620,7 @@
     },
     {
       "q": "What tools are on this site?",
+      "topic": "what you can do on this site",
       "keywords": [
         "tools on this site",
         "tools on this page",
@@ -2435,6 +2643,7 @@
     },
     {
       "q": "What is the learning hub?",
+      "topic": "his learning hub",
       "keywords": [
         "learning hub",
         "learning-hub",
@@ -2449,6 +2658,7 @@
     },
     {
       "q": "Is this chat local?",
+      "topic": "whether this chat runs on your device",
       "keywords": [
         "how is this site",
         "how is this built",
@@ -2476,6 +2686,7 @@
     },
     {
       "q": "Is there a blog?",
+      "topic": "his blog",
       "keywords": [
         "is there a blog",
         "does he have a blog",
@@ -2493,7 +2704,7 @@
   "fallback": {
     "responses": [
       "I don't have a specific answer for that, but I can tell you about Emin's work, repos, or tech skills. Try <b>/help</b> for commands.",
-      "Hmm, not sure about that. I'm specialized in Emin's career, projects, and skills. Try asking about Cresta AI, open source, or his self-taught journey.",
+      "Hmm, not sure about that. I'm specialized in Emin's career, projects, and skills. Try asking about Cresta, open source, or his self-taught journey.",
       "That's outside my knowledge. Try: /about, /repos, /contact, /skills, or /blog.",
       "I don't know that, but I'm great at questions about Emin Gench! Ask about his career, projects, or background.",
       "Can't help with that, unfortunately. But I can tell you about Emin's 46 repos, his FDE role, or his aerospace-to-AI transition."
