@@ -242,6 +242,7 @@ page.work = settle(page.work, verdict);
 page.tracker.judged(page.work.look, verdict);
 if (verdict.failure) keep(page);
 else page.work = { ...page.work, look: page.calls.solved({ look: page.work.look }) ?? page.work.look };
+if (page.isOver) return;
 if (page.wantsOut) goOut(page);
 else sweep(page, verdict);
 }
@@ -282,6 +283,7 @@ const work = act(before, id);
 if (page.wait || work === before) return;
 Object.assign(page, { work, isTaskOpen: false, hasNoAnswer: false });
 keep(page);
+if (page.isOver) return;
 page.tracker.acted(before.look, work.look);
 cue(page.host.sound, cueOf(id, work.look));
 if (id.startsWith('card-') && viewOf(work).step === 'build') showPick(page, id);
@@ -1649,7 +1651,7 @@ return [
 Object.assign($out, { createSkillPage });
 const { skillRows } = $need('src/logic/skill-rows.js');
 const { make, makeButton, mark } = $need('src/lock/screen/dom.js');
-const { buildFrame, setActions } = $need('src/lock/screen/frame.js');
+const { buildFrame, setActions, tell } = $need('src/lock/screen/frame.js');
 const { familyColour } = $need('src/lock/screen/result.js');
 const NOTES = [
 'One column is one problem. Each bar in it is a star. A diamond is an echo.',
@@ -1657,6 +1659,9 @@ const NOTES = [
 'ALONE = 3 of your last 4 with all 3 stars, one of them an echo: right plan, every line yours, right at the first BREACH.',
 'Not tested here: code from an empty page, your own tests, your explanation. This is not an interview rating.',
 ];
+const QUESTION = 'RESET ALL PROGRESS?';
+const LOSSES = 'This erases your solved locks, your stars, your powers and your skill record. It cannot come back. Your sound choice stays.';
+const ASK_ID = 'skill-ask-text';
 const problemUrl = (slug) => `https://leetcode.com/problems/${slug}/`;
 function buildPin(doc, { stars, isEcho }) {
 const pin = make(doc, 'span', { className: 'skill-pin', attrs: { 'data-stars': stars } });
@@ -1679,34 +1684,82 @@ if (row.next.goal) return makeButton(doc, `goal-${index}`, look);
 if (!row.next.slug) return make(doc, 'div', look);
 return make(doc, 'a', { ...look, attrs: { href: problemUrl(row.next.slug), target: '_blank', rel: 'noopener' } });
 }
-function paint({ doc, body }, rows) {
+function paint({ doc, body }, { rows }) {
 const nodes = rows.map((row, index) => {
 const node = buildRow(doc, row, index);
 node.style.setProperty('--tint', familyColour(row.id));
 return node;
 });
 const foot = make(doc, 'div', { className: 'skill-foot', children: NOTES.map((text) => make(doc, 'p', { text })) });
-body.replaceChildren(make(doc, 'div', { className: 'skill-rows', children: nodes }), foot);
+const button = makeButton(doc, 'reset-ask', { className: 'skill-reset-button', text: 'RESET PROGRESS' });
+const reset = make(doc, 'div', { className: 'skill-reset', children: [button] });
+body.replaceChildren(make(doc, 'div', { className: 'skill-rows', children: nodes }), foot, reset);
+}
+const buttonOf = ({ body, actions }, act) => (body.querySelector(`[data-act="${act}"]`) ?? actions.querySelector(`[data-act="${act}"]`));
+function ask(parts) {
+const { doc, body } = parts;
+body.replaceChildren(make(doc, 'div', { className: 'skill-ask', children: [make(doc, 'p', { className: 'skill-ask-text', text: LOSSES, attrs: { id: ASK_ID } })] }));
+setActions(parts, [{ act: 'reset-keep', text: 'KEEP', isMain: true }, { act: 'reset-go', text: 'RESET' }]);
+tell(parts, { text: QUESTION, mood: 'bad' });
+const keep = buttonOf(parts, 'reset-keep');
+keep.setAttribute('aria-describedby', ASK_ID);
+keep.focus({ preventScroll: true });
+}
+function showRows(parts, view) {
+paint(parts, view);
+setActions(parts, []);
+tell(parts, { text: '' });
+}
+function returnToButton(parts) {
+const button = buttonOf(parts, 'reset-ask');
+button.focus({ preventScroll: true });
+button.scrollIntoView({ block: 'nearest' });
+}
+function createReset(parts, view, calls) {
+const state = { isAsking: false, isReset: false };
+function keep() {
+state.isAsking = false;
+showRows(parts, view);
+returnToButton(parts);
+}
+const acts = {
+'reset-ask'() {
+state.isAsking = true;
+ask(parts);
+},
+'reset-keep': keep,
+'reset-go'() {
+if (state.isReset) return;
+state.isReset = true;
+calls.reset();
+},
+};
+return { state, keep, acts };
+}
+function press({ view, reset, calls }, act) {
+if (Object.hasOwn(reset.acts, act)) {
+reset.acts[act]();
+return;
+}
+const goal = view.rows[Number(act.split('-')[1])]?.next.goal;
+if (goal && !reset.state.isAsking) calls.left(goal);
 }
 function createSkillPage({ host, visit, calls }) {
 const title = make(host.win.document, 'h2', { className: 'lock-name', text: 'SKILL' });
 const parts = buildFrame(host, { name: 'Skill', middle: title });
 const { problems, families } = host.content;
-const rows = skillRows({ record: visit.record, problems, families });
+const view = { rows: skillRows({ record: visit.record, problems, families }) };
+const reset = createReset(parts, view, calls);
 parts.root.dataset.step = 'skill';
 return {
 root: parts.root,
 enter() {
-paint(parts, rows);
-setActions(parts, []);
+showRows(parts, view);
 parts.tray.focus({ preventScroll: true });
 calls.track('skill_open', {});
 },
-press(act) {
-const goal = rows[Number(act.split('-')[1])]?.next.goal;
-if (goal) calls.left(goal);
-},
-leave: () => calls.left(null),
+press: (act) => press({ view, reset, calls }, act),
+leave: () => (reset.state.isAsking ? reset.keep() : calls.left(null)),
 stop() {},
 };
 }
