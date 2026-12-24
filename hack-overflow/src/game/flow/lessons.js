@@ -45,7 +45,7 @@ const lineOf = (layer, { rule, words }) => adviceOf(layer, { rule }) ?? LINES[ru
 function shownLesson(layer) {
 if (layer.room.over) return null;
 const lesson = lessonAt(layer, rulesNow(layer));
-return lesson && lesson.rule !== layer.read ? lesson : null;
+return lesson && (lesson.rule !== layer.read || adviceOf(layer, lesson)) ? lesson : null;
 }
 export function lessonNow(layer) {
 const lesson = shownLesson(layer);
@@ -54,7 +54,5 @@ return lesson && { ...lesson.words, line: lineOf(layer, lesson) };
 export const teachesTwist = (layer) => Boolean(layer.spec.twist) && shownLesson(layer)?.rule === layer.spec.twist;
 export function retireRule(layer) {
 const here = rulesNow(layer);
-if (!here.length || layer.taught < here.length * LESSON_SECONDS) return;
-const stays = lessonAt(layer, here);
-if (!adviceOf(layer, stays)) layer.read = stays.rule;
+if (here.length && layer.taught >= here.length * LESSON_SECONDS) layer.read = lessonAt(layer, here).rule;
 }

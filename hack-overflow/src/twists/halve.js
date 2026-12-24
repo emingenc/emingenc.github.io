@@ -1,5 +1,5 @@
 import { areaOf, edgesOf, halfOf } from '../core/geometry.js';
-import { SLIVER, cutPockets } from '../core/room/cut.js';
+import { SLIVER, cutAll } from '../core/room/cut.js';
 import { SEEN_FADE } from '../core/room/foes.js';
 import { livePockets, pressureIn } from '../core/room/rules.js';
 import { PLAIN } from '../core/room/twists.js';
@@ -23,8 +23,7 @@ const tinyPart = (foes) => (foes.some((foe) => foe.boss) ? TINY.boss : TINY.ghos
 const isTiny = (room, { shape, foes }) => pressureIn({ ...room, need: room.need * tinyPart(foes) }, shape, foes.length) >= 1;
 function leavesTiny(room, paths) {
 const before = livePockets(room);
-const after = paths.reduce((pockets, path) => cutPockets(pockets, path).kept, before);
-return after.some((pocket) => !before.includes(pocket) && isTiny(room, pocket));
+return cutAll(before, paths).kept.some((pocket) => !before.includes(pocket) && isTiny(room, pocket));
 }
 function lightOfCut(room, paths) {
 const found = evenOf(room, paths[0]);

@@ -43,7 +43,8 @@ function animate({ kit, actors }, seconds, state) {
 for (const layer of castLayers(state)) {
 const aim = aimOf(layer.room, { live: layer === liveLayerOf(state), aim: state.aim });
 const hole = layer.last ? null : layer.hole;
-actors.step(layer.room, seconds, { calm: kit.calm, waits: isFarOff(state, layer), aim, hole });
+const scarf = { won: state.run.won, worn: layer.room.spec.power, ready: layer.room.charge > 0 };
+actors.step(layer.room, seconds, { calm: kit.calm, waits: isFarOff(state, layer), aim, hole, scarf });
 }
 }
 export function createRoomView(kit) {

@@ -17,7 +17,7 @@ const RISE = { steps: 4, from: 180, to: 520, volume: 0.05, louder: 0.35, type: '
 const CRASH = { seconds: 0.22, volume: 0.42, highpass: 60, lowpass: 3200, to: 200 };
 const THUMP = { from: 120, to: 40, seconds: 0.32, type: 'square', volume: 0.16 };
 const KICK = 5;
-const LEAVE = { text: 'LEAVE THE RED', reach: { up: 1.6, down: 1.6, side: 1 } };
+const LEAVE = { text: 'LEAVE THE RED', reach: { up: 1.6, down: 1.6, side: 1 }, rank: Infinity };
 const dot = ([left, top], [dx, dy]) => left * dx + top * dy;
 const asideOf = ([dx, dy]) => [-dy, dx];
 const at = (way, along, across = 0) => [way[0] * along - way[1] * across, way[1] * along + way[0] * across];

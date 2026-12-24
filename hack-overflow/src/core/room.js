@@ -2,6 +2,7 @@ import { areaOf, farPoint, rimOf, rimPosition } from './geometry.js';
 import { settle } from './room/burst.js';
 import { advanceDash } from './room/dash.js';
 import { moveFoes } from './room/foes.js';
+import { powerOf } from './room/powers.js';
 import { RULES, UNMEASURED } from './room/rules.js';
 import { moveSpiders } from './room/spiders.js';
 import { PLAIN, twistOf } from './room/twists.js';
@@ -10,10 +11,11 @@ export { startDash } from './room/dash.js';
 export { RULES, foeIsOpen, isShielded, pressureOf, radiusOf, sizeOf, speedFactor } from './room/rules.js';
 export { canCutAway } from './room/spiders.js';
 export { aimPaths, closestPass } from './room/way.js';
-function foeOf({ x: px, y: py, vx, vy, ...marks }, { id, pocket, ease }) {
+const FIRST_LOOK = { lit: 1, dark: 2.5 };
+function foeOf({ x: px, y: py, vx, vy, ...marks }, { id, pocket, ease, seen }) {
 const length = Math.hypot(vx, vy) || 1;
 const way = { dx: vx / length, dy: vy / length, speed: length * ease };
-return { id, x: px, y: py, ...way, ...marks, seen: 1, pocket, near: UNMEASURED };
+return { id, x: px, y: py, ...way, ...marks, seen, pocket, near: UNMEASURED };
 }
 function twinOf({ shape, start, twin }) {
 if (!twin) return null;
@@ -21,7 +23,8 @@ const [px, py] = farPoint(shape, start);
 return { x: px, y: py };
 }
 function castOf(spec, pocket) {
-const all = spec.foes.map((foe, id) => foeOf(foe, { id, pocket, ease: spec.ease ?? 1 }));
+const seen = spec.dark ? FIRST_LOOK.dark : FIRST_LOOK.lit;
+const all = spec.foes.map((foe, id) => foeOf(foe, { id, pocket, ease: spec.ease ?? 1, seen }));
 return { foes: all.filter((foe) => !foe.late), stock: all.filter((foe) => foe.late) };
 }
 function plainRoom(spec) {
@@ -37,6 +40,7 @@ hero: { x: start[0], y: start[1] },
 twin: twinOf(spec),
 band: band ? { ...band, x: 0 } : null,
 ...castOf(spec, pocket), twist: twistOf(spec.twist), own: null, lit: 0,
+power: powerOf(spec.power), charge: 0, taken: [],
 spiders: spiders.map(({ at, speed }) => ({ at: rimPosition(rim, at), speed, away: 0, fleeing: 0, squashed: false })),
 events: [],
 };
@@ -44,6 +48,7 @@ events: [],
 export function createRoom(spec) {
 const room = plainRoom(spec);
 room.own = room.twist.create(room);
+room.charge = room.power.sleeps(room) ? 0 : 1;
 return room;
 }
 function burnFuse(room, seconds) {

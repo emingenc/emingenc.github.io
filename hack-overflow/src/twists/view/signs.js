@@ -24,11 +24,16 @@ line(ctx, look);
 ctx.setLineDash([]);
 ctx.lineDashOffset = 0;
 }
+function drawShaft(ctx, { from, to }, look) {
+if (look.flow !== undefined) return drawDashes(ctx, { from, to }, look);
+traceLine(ctx, from, to);
+line(ctx, look);
+}
 export function drawArrow(ctx, { from, to }, { size = 1, ...look }) {
 const { far, way } = wayOf(from, to);
 if (!far) return;
 const back = HEAD.back * size;
-if (far > back) drawDashes(ctx, { from, to: beside(to, way, { along: -back }) }, look);
+if (far > back) drawShaft(ctx, { from, to: beside(to, way, { along: -back }) }, look);
 const wings = [1, -1].map((side) => beside(to, way, { along: -back, aside: side * HEAD.half * size }));
 traceShape(ctx, [wings[0], to, wings[1]]);
 paint(ctx, look.colour, look.alpha);

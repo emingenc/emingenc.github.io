@@ -8,6 +8,8 @@ Enter: 'confirm',
 Escape: 'map',
 m: 'sound',
 M: 'sound',
+p: 'power',
+P: 'power',
 };
 const REPEATABLE = new Set(['left', 'right', 'up', 'down']);
 const CONTROLS = new Set(['BUTTON', 'INPUT', 'A']);

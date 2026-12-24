@@ -12,14 +12,14 @@ id: 'lc167', sector: 1, from: ['lc125'],
 layers: [
 { shape: '*', foes: '....', speed: 2.8, seed: 2, ...TWIN },
 { shape: 'box', foes: '.....', speed: 2.8, seed: 0, ...TWIN },
-{ shape: 'gem', foes: 'aaabbb', speed: 2.7, seed: 3, ...TWIN },
+{ shape: 'gem', foes: 'aabb..', speed: 2.7, seed: 9, ...TWIN },
 ],
 },
 {
 id: 'lc680', sector: 1, from: ['lc125'],
 layers: [
-{ shape: '*', foes: '...', speed: 2.9, seed: 3, ...TWIN, ...SPIDER },
-{ shape: 'flat', foes: '.....', speed: 2.23, seed: 4, ...TWIN },
+{ shape: '*', foes: '...', speed: 2.9, seed: 9, ...TWIN, ...SPIDER },
+{ shape: 'flat', foes: '.....', speed: 2.23, seed: 2, ...TWIN },
 { shape: 'oct', foes: 'aabbcc', speed: 2.7, seed: 2, ...TWIN },
 ],
 },

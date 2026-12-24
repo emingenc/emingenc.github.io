@@ -21,6 +21,16 @@ freed.push(...halves.filter((half) => !half.foes.length).map((half) => half.shap
 }
 return { kept, freed };
 }
+export function cutAll(pockets, lines) {
+const freed = [];
+let kept = pockets;
+for (const line of lines) {
+const cut = cutPockets(kept, line);
+kept = cut.kept;
+freed.push(...cut.freed);
+}
+return { kept, freed };
+}
 export function claim(room, { shape, slide, burst }) {
 const part = { shape, slide, born: room.time, share: areaOf(shape) / room.total, burst };
 room.claimed.push(part);

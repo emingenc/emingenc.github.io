@@ -1,3 +1,4 @@
+import { POWER_NAMES } from '../core/room/powers.js';
 export const COLOURS = {
 bg: '#070b14',
 ink: '#e8fff8',
@@ -23,4 +24,5 @@ const SECTOR_COLOURS = [COLOURS.teal, COLOURS.blue, COLOURS.pink, COLOURS.amber,
 export function sectorColour(sector) {
 return SECTOR_COLOURS[sector];
 }
+export const powerColour = (name) => sectorColour(POWER_NAMES.indexOf(name));
 export const FONT = 'VT323, ui-monospace, monospace';

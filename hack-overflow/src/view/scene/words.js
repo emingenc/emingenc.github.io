@@ -1,5 +1,5 @@
 import { hold, smooth } from '../cast/springs.js';
-import { BUTTON_ROW, isWide } from '../layout.js';
+import { BUTTON_ROW, isWide, wordScale } from '../layout.js';
 import { COLOURS } from '../palette.js';
 import { offBody } from '../room/aim.js';
 import { hintOf } from './hint.js';
@@ -9,7 +9,7 @@ const SOFT = { comes: 0.1, goes: 0.05 };
 const BANNER = { gap: 10, near: 4, pad: 12, rim: 8, edge: 10 };
 const TITLE = { size: 30, high: 30 };
 const LINE = { size: 24, high: 28 };
-const GHOST = { rate: 0.55, run: 1.6, alpha: 0.6, fade: 0.6, width: 3, dash: 9, space: 8 };
+const GHOST = { rate: 0.55, run: 1.6, alpha: 0.85, fade: 0.6, width: 3, dash: 9, space: 8 };
 const RING = { radius: 8, from: 0.55, grow: 70, alpha: 0.9, fade: 2 };
 function placeBeside(pen) {
 const { edges, roomBox } = pen;
@@ -127,12 +127,13 @@ const { frame, room } = state.run.layers.at(-1);
 const from = stage.pixelOf(frame, offBody([room.hero.x, room.hero.y], state.ghost));
 const target = stage.pixelOf(frame, state.ghost);
 const { reach, alpha, late } = ghostPhase(pen);
-const look = { colour: COLOURS.ink, width: GHOST.width };
-ctx.setLineDash([GHOST.dash, GHOST.space]);
+const scale = wordScale(stage.size);
+const look = { colour: COLOURS.ink, width: GHOST.width * scale };
+ctx.setLineDash([GHOST.dash * scale, GHOST.space * scale]);
 segment(ctx, from, [from[0] + (target[0] - from[0]) * reach, from[1] + (target[1] - from[1]) * reach]);
 line(ctx, { ...look, alpha });
 ctx.setLineDash([]);
 ctx.beginPath();
-ctx.arc(target[0], target[1], RING.radius + late * RING.grow, 0, TURN);
+ctx.arc(target[0], target[1], (RING.radius + late * RING.grow) * scale, 0, TURN);
 line(ctx, { ...look, alpha: Math.max(0, RING.alpha - late * RING.fade) });
 }

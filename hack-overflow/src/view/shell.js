@@ -1,4 +1,5 @@
 import { KERNEL } from '../core/levels.js';
+import { hasPower, powerOf } from '../core/room/powers.js';
 import { wordsFor } from './device.js';
 import { createMapWords } from './map-words.js';
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -6,8 +7,19 @@ const liveLayer = (run) => run.layers.at(-1);
 const ghostsIn = ({ room }) => room.foes.length + room.stock.length;
 function bannerText({ banner }) {
 if (!banner) return null;
-const words = `${banner.title}. ${banner.line}`.replace(/\.?$/, '.').toLowerCase();
-return words.replace(/(^|\. )\w/g, (start) => start.toUpperCase());
+return sentenceCase(`${banner.title}. ${banner.line}`.replace(/\.?$/, '.'));
+}
+const sentenceCase = (words) => words.toLowerCase().replace(/(^|\. )\w/g, (start) => start.toUpperCase());
+function powerText(name) {
+if (!hasPower(name)) return null;
+const { title, line } = powerOf(name).words;
+return `Power: ${title}. ${sentenceCase(line)}.`;
+}
+const usedText = (name) => (hasPower(name) ? `${powerOf(name).words.title} used.` : null);
+const wonText = (name) => (hasPower(name) ? `You won a power. ${powerText(name)}` : null);
+function roomEventText({ event }, state) {
+if (event.type === 'power') return usedText(event.name);
+return event.type === 'hit' ? bannerText(state) : null;
 }
 const SCREEN_TEXTS = {
 lock: 'Lock screen. Tap the plan that is right and fast.',
@@ -18,7 +30,10 @@ skill: 'Skill.',
 const LIVE_TEXTS = {
 'room-enter': (_, { run }) => `Room entered. ${plural(ghostsIn(liveLayer(run)), 'ghost', 'ghosts')}.`,
 arrive: (_, state) => bannerText(state),
-room: ({ event }, state) => (event.type === 'hit' ? bannerText(state) : null),
+room: roomEventText,
+'power-won': ({ name }) => wonText(name),
+worn: ({ name }) => powerText(name),
+'power-told': ({ name }) => powerText(name),
 'layer-clear': ({ layer }, { run }) => `Layer ${layer + 1} of ${run.depth} cleared.`,
 loss: () => 'Layer lost. It starts again.',
 'lock-open': ({ kind }) => SCREEN_TEXTS[kind],
@@ -66,20 +81,51 @@ function syncCorner({ skill, echo }, { mode, board }) {
 const onBoard = mode === 'board';
 skill.hidden = !(onBoard && board.hasSkill);
 echo.hidden = !(onBoard && board.echo);
-if (board.echo === 'new') echo.setAttribute('data-pulse', '');
-else echo.removeAttribute('data-pulse');
+setPulse(echo, board.echo === 'new');
+}
+function createPowerButton(page, calls) {
+const button = addButton(page, page.root, { act: 'power', text: '', call: calls.power });
+button.hidden = true;
+let shown = '';
+return (state) => {
+const look = powerLook(state);
+button.hidden = !look;
+if (!look || look.key === shown) return;
+shown = look.key;
+paintPowerButton(button, look);
+};
+}
+function powerLook({ power, mode, board }) {
+if (!power || !hasPower(power.name)) return null;
+const isAside = mode === 'board' && board.hasSkill && Boolean(board.echo);
+const isShown = mode === 'board' && Boolean(board.card);
+const state = power.ready ? 'ready' : 'used';
+return { name: power.name, state, isAside, isShown, key: `${power.name} ${state} ${isAside} ${isShown}` };
+}
+function setPulse(button, on) {
+if (on) button.setAttribute('data-pulse', '');
+else button.removeAttribute('data-pulse');
+}
+function paintPowerButton(button, { name, state, isAside, isShown }) {
+const names = ['shell-button', 'shell-power', `shell-power-${name}`, ...(isAside ? ['shell-power-aside'] : [])];
+button.setAttribute('class', names.join(' '));
+button.setAttribute('data-state', state);
+setPulse(button, isShown);
+button.setAttribute('aria-label', powerText(name));
+button.querySelector('.shell-face').textContent = powerOf(name).words.title;
 }
 function showCard({ card, keep }, shown) {
 if (card.hidden !== shown) return;
 card.hidden = !shown;
 if (shown) keep.focus();
 }
-function syncShell({ map, sound, corner, ending }, state) {
+function syncShell({ map, sound, corner, ending, power }, state) {
 const inRoom = state.mode === 'room' || state.flight?.kind === 'deeper';
 map.hidden = !inRoom || state.newcomer;
 sound.hidden = state.mode === 'lock' || state.mode === 'ending';
 sound.setAttribute('aria-pressed', String(state.record.sound));
 syncCorner(corner, state);
+power(state);
 showCard(ending, state.mode === 'ending' && Boolean(state.ending?.card));
 }
 function liveTextOf(event, state) {
@@ -94,10 +140,21 @@ last = text;
 return isNew ? [text] : [];
 };
 }
+function createPowerWords() {
+const told = new WeakMap();
+return ({ mode, run, power }) => {
+if (mode !== 'room' || !power || told.get(run) === power.name) return [];
+const text = powerText(power.name);
+if (!text) return [];
+told.set(run, power.name);
+return [text];
+};
+}
 function createVoice({ live, win }) {
 const fit = wordsFor(win);
 const mapWords = createMapWords(win);
 const bannerWords = createBannerWords();
+const powerWords = createPowerWords();
 let heard = [];
 return {
 hear(text) {
@@ -105,7 +162,7 @@ heard.push(text);
 live.textContent = fit(heard.join(' '));
 },
 sync(state) {
-const news = [...bannerWords(state, heard), ...mapWords(state)];
+const news = [...bannerWords(state, heard), ...powerWords(state), ...mapWords(state)];
 if (news.length) live.textContent = fit([...heard, ...news].join(' '));
 heard = [];
 },
@@ -116,6 +173,7 @@ const nodes = {
 map: addButton(page, page.root, { act: 'map', text: 'MAP', call: calls.map }),
 sound: addButton(page, page.root, { act: 'sound', text: 'SOUND', call: calls.sound }),
 corner: addCorner(page, calls),
+power: createPowerButton(page, calls),
 ending: addEndingCard(page, calls),
 };
 nodes.map.hidden = true;

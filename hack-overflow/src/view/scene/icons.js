@@ -12,7 +12,7 @@ const PHASE = 1.73;
 const LOCK = { size: 12, lift: 1, hang: 0.94, swing: 0.17, rate: 2.6 };
 const HELD = { units: 1, up: 0.4 };
 const DOT = { radius: 4, alpha: 0.5 };
-const CROWN = { half: 8.5, low: 5, alpha: 0.9 };
+const CROWN = { half: 10, low: 6, alpha: 0.8 };
 const EYES = { open: 1, aside: 0 };
 function glanceOf(clock) {
 const into = clock % GLANCE.period;
@@ -52,10 +52,17 @@ ctx.rotate(angle);
 pen.view.padlock([0, LOCK.hang * size], { size, colour: sectorColour(room.sector) });
 ctx.restore();
 }
-function drawDot({ ctx }, { room, pixel, alpha }) {
-if (room.boss) traceCrown(ctx, [0, CROWN.low * pixel], CROWN.half * pixel);
-else circle(ctx, [0, 0], DOT.radius * pixel);
-paint(ctx, COLOURS.dim, alpha * (room.boss ? CROWN : DOT).alpha);
+function drawCrown(ctx, { room, pixel, alpha }) {
+traceCrown(ctx, [0, CROWN.low * pixel], CROWN.half * pixel);
+paint(ctx, sectorColour(room.sector), alpha * CROWN.alpha);
+}
+function drawDot({ ctx }, look) {
+if (look.room.boss) {
+drawCrown(ctx, look);
+return;
+}
+circle(ctx, [0, 0], DOT.radius * look.pixel);
+paint(ctx, COLOURS.dim, look.alpha * DOT.alpha);
 }
 const ICONS = { ghost: drawGhost, padlock: drawLock, dot: drawDot };
 export function iconScale({ stage, zoom }, room) {

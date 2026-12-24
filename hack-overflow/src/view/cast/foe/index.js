@@ -1,6 +1,6 @@
 import { foeColour } from '../../palette.js';
 import { burstPoseOf, drawBurst, showsBurst, stepBurst } from './burst.js';
-import { clothsOf, drawFoeBody, drawFoeEyes, drawIcon } from './draw.js';
+import { clothsOf, drawFoeBody, drawFoeEyes, drawIcon, drawSign } from './draw.js';
 import { createRig, landedOf, poseOf, stepRig } from './rig.js';
 import { breakingOf, hearStates } from './states.js';
 const isGone = ({ room, foe, burst }) => burst !== null || !room.foes.includes(foe);
@@ -31,4 +31,7 @@ landed: () => landedOf(rig),
 }
 export function drawFoeIcon(ctx, look) {
 drawIcon(ctx, look);
+}
+export function drawFoeSign(ctx, look) {
+drawSign(ctx, look);
 }

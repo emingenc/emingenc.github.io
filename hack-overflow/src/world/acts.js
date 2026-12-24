@@ -49,6 +49,9 @@ if (holds) end(stage);
 else act.isLeft ||= nowOf(act).spread > 0;
 return holds;
 }
+function yieldAward({ act }) {
+if (act?.name === 'award') act.isLeft = true;
+}
 function stand({ act, sign }, { roomBox, stage, state }) {
 if (act?.name === 'opening' && roomBox) sign.stand(roomBox.bottom);
 if (act?.name === 'award' && state.mode !== 'flight') sign.fill(marginsOf(stage));
@@ -67,6 +70,7 @@ const words = [ZONES[zone].name, 'IS AWAKE'];
 begin(stage, { name: 'award', zone, room, patience: PATIENCE, words, colour: sectorColour(zone) });
 },
 skip: () => skip(stage),
+yieldAward: () => yieldAward(stage),
 stop: stage.sign.stop,
 };
 }

@@ -1,8 +1,9 @@
 import { blowWay } from '../cast/actors.js';
-import { COLOURS, foeColour, sectorColour } from '../palette.js';
+import { COLOURS, foeColour, powerColour, sectorColour } from '../palette.js';
+import { powerViewOf } from './power-views.js';
 import { placeWords } from './say.js';
 import { twistViewOf } from './twist-views.js';
-const BUZZ = { burst: 14, hit: 45 };
+const BUZZ = { burst: 14, hit: 45, saved: 18 };
 const DASH = {
 whoosh: { seconds: 0.16, volume: 0.2, highpass: 700, to: 1500 },
 zip: { from: 230, to: 820, seconds: 0.12, type: 'sawtooth', volume: 0.07 },
@@ -67,6 +68,14 @@ sparks: { count: 30, speed: 12, colour: COLOURS.red },
 ring: { inner: 1, radius: 2.3, seconds: 0.4, colour: COLOURS.red, width: 0.12 },
 crash: { seconds: 0.35, volume: 0.42, highpass: 80, to: 240 },
 fall: { from: 300, to: 50, seconds: 0.4, type: 'sawtooth', volume: 0.2 },
+};
+const SAVED = {
+beam: 0.45,
+freeze: 0.12,
+kick: 4,
+sparks: { count: 12, speed: 8 },
+ring: { inner: 2.3, radius: 0.8, seconds: 0.4, width: 0.14 },
+crash: { seconds: 0.18, volume: 0.2, highpass: 300, to: 900 },
 };
 const LOST = { from: 180, to: 40, seconds: 0.7, type: 'square', volume: 0.11, delay: 0.25 };
 const WON = {
@@ -135,15 +144,17 @@ sound.noise({ ...BURST.boom, volume });
 glide(sound, { ...BURST.thump, volume });
 sound.tone(sound.note(from + chain * step, base), { ...BURST.note, to: sound.note(to + chain * step, top) });
 }
-function say({ effects, layer: { room } }, point, { text, reach, size = WORD.size, seconds }) {
-const { at, rises } = placeWords(room, point, { text, size, reach });
+function say({ effects, layer: { room } }, point, { text, reach, size = WORD.size, seconds, spare = false, ...more }) {
+const { at, rises, free } = placeWords(room, point, { text, size, reach });
+if (spare && free < 0) return;
 const stay = seconds ? { seconds, rise: 0 } : {};
-effects.word(at, text, { colour: COLOURS.ink, size, ...(rises ? {} : { rise: 0 }), ...stay });
+effects.word(at, text, { colour: COLOURS.ink, size, ...(rises ? {} : { rise: 0 }), ...stay, ...more });
 }
 function sayChain(scene, event) {
 const { room, last } = scene.layer;
 const reach = last && room.over === 'won' ? REACH.lock : REACH.flash;
-say(scene, [event.x, event.y], { text: `${event.chain} AT ONCE`, reach, size: WORD.size + (event.chain - 1) * WORD.grow });
+const more = event.chain - 1;
+say(scene, [event.x, event.y], { text: `${event.chain} AT ONCE`, reach, size: WORD.size + more * WORD.grow, rank: more - 1 });
 }
 function hearBurst(scene, event) {
 const { effects, sound, layer } = scene;
@@ -175,11 +186,27 @@ say(scene, [x, y], { text: 'IT IS BACK', reach: REACH.ring });
 sound.noise(RETURN.scratch);
 glide(sound, RETURN.growl);
 }
-function hearHit({ effects, sound, marks, layer }, event) {
-const at = [event.x, event.y];
-for (const path of event.paths ?? []) {
-if (path.head) marks.addBeam(layer.room, { from: path.from, to: path.head, left: HIT.beam, colour: COLOURS.red });
+function markStopped({ marks, layer: { room } }, paths, look) {
+for (const path of paths ?? []) {
+if (path.head) marks.addBeam(room, { from: path.from, to: path.head, ...look });
 }
+}
+function hearSaved(scene, event) {
+const { effects, sound, layer } = scene;
+const at = [event.x, event.y];
+const colour = powerColour(layer.room.spec.power);
+markStopped(scene, event.paths, { left: SAVED.beam, colour });
+effects.freeze(SAVED.freeze);
+effects.kick(blowWay(layer.room, event), SAVED.kick);
+spray(effects, at, { ...SAVED.sparks, colour });
+effects.ring(at, { ...SAVED.ring, colour });
+sound.noise(SAVED.crash);
+sound.buzz(BUZZ.saved);
+}
+function hearLostHeart(scene, event) {
+const { effects, sound, layer } = scene;
+const at = [event.x, event.y];
+markStopped(scene, event.paths, { left: HIT.beam, colour: COLOURS.red });
 effects.freeze(HIT.freeze);
 effects.quake();
 effects.kick(blowWay(layer.room, event), HIT.kick);
@@ -190,6 +217,7 @@ sound.noise(HIT.crash);
 glide(sound, HIT.fall);
 sound.buzz(BUZZ.hit);
 }
+const hearHit = (scene, event) => (event.saved ? hearSaved : hearLostHeart)(scene, event);
 function hearLost({ sound }) {
 glide(sound, LOST);
 }
@@ -214,5 +242,7 @@ actors.hear(layer.room, event);
 const { effects, sound, calm } = kit;
 const scene = { effects, sound, calm, marks, squeeze, close, layer, colour: sectorColour(sector) };
 HANDLERS[event.type]?.(scene, event);
-twistViewOf(layer.room).hear({ ...scene, say: (point, words) => say(scene, point, words) }, event);
+const speaking = { ...scene, say: (point, words) => say(scene, point, words) };
+twistViewOf(layer.room).hear(speaking, event);
+if (event.type === 'power') powerViewOf(event).hear(speaking, event);
 }

@@ -42,6 +42,7 @@ const KEYS = {
 confirm: (app) => app.game.confirm(),
 map: goBack,
 sound: toggleSound,
+power: ({ game }) => game.pressPower(),
 };
 function goBack({ game, locks }) {
 if (locks.screen?.isOpen()) locks.screen.leave();
@@ -93,7 +94,7 @@ act(app);
 app.page.canvas.focus();
 };
 return {
-map: thenCanvas(goBack), sound: thenCanvas(toggleSound), keep: () => app.game.toBoard(),
+map: thenCanvas(goBack), sound: thenCanvas(toggleSound), power: thenCanvas(KEYS.power), keep: () => app.game.toBoard(),
 skill: thenCanvas(({ game }) => game.openSkill()), echo: thenCanvas(({ game }) => game.openEcho()),
 };
 }

@@ -3,6 +3,7 @@ import { smooth } from './cast/springs.js';
 import { wordsFor } from './device.js';
 import { COLOURS } from './palette.js';
 import { createRoomView } from './room-view.js';
+import { powerCardOf } from './room/power-views.js';
 import { createGroup } from './scene/board-blend.js';
 import { createBoard } from './scene/board.js';
 import { hearEvent } from './scene/hear.js';
@@ -19,6 +20,7 @@ scene.view.step(simulated, state);
 scene.board.step(seconds, state);
 scene.hud.step(seconds, state);
 scene.legend.step(seconds, state);
+scene.card()?.step(seconds, state);
 scene.time += seconds;
 scene.kernel.age += seconds;
 if (scene.refused) scene.refused.age += seconds;
@@ -103,6 +105,7 @@ paintVeil(pen);
 darken(pen, state.flight?.dark ?? 0);
 stage.usePixels();
 scene.hud.draw(pen);
+scene.card()?.draw(pen);
 stage.world?.draw(pen);
 }
 function draw(scene, state) {
@@ -111,7 +114,7 @@ paintFrame(scene, scene.kit.calm && state.flight ? settled(state) : state);
 export function createScene(kit) {
 const scene = {
 kit, view: createRoomView(kit), safe: createSafeAreas(kit), board: createBoard(kit.calm), hud: createHud(kit.calm),
-legend: createLegend(kit.calm), say: wordsFor(kit.win),
+legend: createLegend(kit.calm), card: powerCardOf(kit), say: wordsFor(kit.win),
 group: createGroup(kit), words: createWords(kit.calm),
 time: 0, flight: null, rest: 0, cleared: null, refused: null, kernel: { hidden: false, age: Infinity },
 };

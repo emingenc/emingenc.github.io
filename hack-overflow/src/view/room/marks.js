@@ -17,12 +17,12 @@ bar.phase += seconds * (THROB.rate + bar.shown * THROB.rise);
 bars.set(foe, bar);
 }
 }
+const mostOf = (room, { from, to, colour, most }) => most ?? (colour === COLOURS.red ? Infinity : widestLine(room, from, to));
 function drawBeams(ctx, { beams, tint = COLOURS.ink }, room) {
 ctx.save();
 ctx.globalCompositeOperation = 'lighter';
 for (const beam of beams) {
-const most = beam.colour === COLOURS.red ? Infinity : widestLine(room, beam.from, beam.to);
-drawBlade(ctx, beam, { cool: beam.colour === COLOURS.ink ? tint : beam.colour, most });
+drawBlade(ctx, beam, { cool: beam.colour === COLOURS.ink ? tint : beam.colour, most: mostOf(room, beam) });
 }
 ctx.restore();
 ctx.globalAlpha = 1;

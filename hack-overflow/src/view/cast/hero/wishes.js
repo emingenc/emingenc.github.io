@@ -60,7 +60,8 @@ if (path) return aimWish(body, path.dir);
 if (body.mode === 'stand') faceFoe(body);
 return restWish(body);
 }
-export function wishOf(body, { aim, hole }) {
+export function wishOf(body, { aim, hole, cheers }) {
+if (cheers) return cheerWish(body);
 if (body.wonFor !== null) return hole ? { ...restWish(body), crouch: READY } : cheerWish(body);
 if (body.mode === 'dash') return { ...restWish(body), tilt: LOOK_UP.dash };
 if (body.mode === 'build') return restWish(body);

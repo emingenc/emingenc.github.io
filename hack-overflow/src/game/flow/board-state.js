@@ -21,8 +21,8 @@ board.hasSkill = Object.values(record.looks).some(({ n }) => n > 0);
 export function newBoard(record) {
 const board = {
 solved: [], open: [], pending: [], news: [], arrived: SETTLED,
-here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null, next: null, tip: null, earned: null,
-echoSolved: null, keys: false,
+here: FIRST_ROOM, selected: null, refused: null, failed: null, wave: null, done: null, next: null, tip: null, earned: null,
+echoSolved: null, gift: null, card: null, keys: false,
 };
 syncBoard({ board, record });
 board.here = board.solved.at(-1) ?? FIRST_ROOM;
@@ -63,9 +63,8 @@ if (board.wave.elapsed >= WAVE_SECONDS) board.wave = null;
 export function stepBoard(board, seconds, flying) {
 if (!flying) board.arrived += seconds;
 if (flying || board.refused) board.failed = null;
-if (flying) board.echoSolved = null;
-stepWords(board, 'refused', seconds);
-stepWords(board, 'failed', seconds);
+if (flying) Object.assign(board, { echoSolved: null, card: null });
+for (const name of ['refused', 'failed', 'card']) stepWords(board, name, seconds);
 stepEchoMark(board, seconds);
 stepWave(board, seconds);
 }

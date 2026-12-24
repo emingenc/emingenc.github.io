@@ -8,8 +8,8 @@ const PLAIN = { size: 26, alpha: 0.85, colour: COLOURS.ink };
 const NAME = { size: 32, alpha: 1 };
 const LEAD = 1.1;
 const MAP = { edge: 16, gap: 10, least: 180 };
-const BUTTON_SIDE = 100;
-const BUTTON_PAIR = 184;
+const BUTTONS = { side: 100, pair: 184, power: 246, wide: 600 };
+const LEAST_LETTERS = 20;
 const half = ({ size }) => size / 2;
 const rowTop = ({ edges, scale }) => edges.bottom - BUTTON_ROW / scale;
 function sentencesOf({ state: { hint, call }, say }) {
@@ -27,7 +27,7 @@ rows.push({ ...row, down: above ? above.down + (half(above) + half(row)) * LEAD 
 const [first, last] = [rows[0], rows.at(-1)];
 return { rows, first, last, deep: last.down, width: Math.max(...rows.map(({ width }) => width)) };
 }
-const linesOf = (pen, sentences) => stacked(pen.ctx, sentences, pen.edges.right - pen.edges.left - 2 * HINT.margin);
+const acrossOf = ({ edges }) => [edges.left + HINT.margin, edges.right - HINT.margin];
 function mapBoxOf({ stage, scale }) {
 const { left, top, bottom } = boxOf(stage, BOARD_FRAME, BOARD);
 return { left: left / scale, top: top / scale, bottom: bottom / scale };
@@ -40,23 +40,40 @@ const inRows = (sentence) => wrapped(ctx, sentence.text, { size: sentence.size, 
 const { rows, last, deep } = stacked(ctx, sentencesOf(pen).flatMap(inRows), room);
 return { rows, at: [edges.left + MAP.edge, rowTop(pen) - MAP.gap - half(last) - deep], align: 'left' };
 }
-function meetsButtons({ state, scale, edges }, width) {
-const atLeft = state.mode === 'board' && state.board.echo ? BUTTON_PAIR : BUTTON_SIDE;
-return edges.middle - width / 2 < edges.left + atLeft / scale
-|| edges.middle + width / 2 > edges.right - BUTTON_SIDE / scale;
+function hasPowerInMiddle({ state, scale, edges }) {
+const wide = edges.right - edges.left;
+return Boolean(state.power) && wide * scale < BUTTONS.wide && wide < edges.bottom - edges.top;
 }
-function stripTop(pen, map, { high, width }) {
-const { edges } = pen;
-const below = map.bottom + MAP.gap;
-if (below + high <= rowTop(pen)) return below;
-const grounds = [[edges.top + TOP_LINE, map.top], ...(meetsButtons(pen, width) ? [] : [[map.bottom, edges.bottom]])];
-const free = grounds.find(([top, bottom]) => bottom - top >= high);
-return free ? (free[0] + free[1] - high) / 2 : null;
+function betweenButtons(pen) {
+const { state, scale, edges } = pen;
+if (hasPowerInMiddle(pen)) return [edges.middle, edges.middle];
+const atLeft = state.mode === 'board' && state.board.echo ? BUTTONS.pair : BUTTONS.side;
+const atRight = state.power ? BUTTONS.power : BUTTONS.side;
+return [edges.left + atLeft / scale, edges.right - atRight / scale];
+}
+function meetsButtons(pen, width) {
+const [left, right] = betweenButtons(pen);
+return pen.edges.middle - width / 2 < left || pen.edges.middle + width / 2 > right;
+}
+function groundsOf(pen, map) {
+const { edges, scale, state } = pen;
+const across = acrossOf(pen);
+return [
+{ across, down: [map.bottom + MAP.gap, rowTop(pen)], isBelow: true, least: 0 },
+{ across, down: [state.board.card ? map.top : edges.top + TOP_LINE, map.top], least: 0 },
+{ across: betweenButtons(pen), down: [map.bottom, edges.bottom], least: LEAST_LETTERS / scale },
+];
+}
+function onGround(ctx, sentences, { across: [left, right], down: [top, bottom], isBelow, least }) {
+if (right <= left) return null;
+const { rows, first, last, deep } = stacked(ctx, sentences, right - left);
+const free = bottom - top - half(first) - deep - half(last);
+if (free < 0 || last.size < least) return null;
+return { rows, at: [(left + right) / 2, top + (isBelow ? 0 : free / 2) + half(first)], align: 'center' };
 }
 function stripPlace(pen, map, sentences) {
-const { rows, first, last, deep, width } = linesOf(pen, sentences);
-const top = stripTop(pen, map, { high: half(first) + deep + half(last), width });
-return top === null ? null : { rows, at: [pen.edges.middle, top + half(first)], align: 'center' };
+const places = groundsOf(pen, map).map((ground) => onGround(pen.ctx, sentences, ground));
+return places.find(Boolean) ?? null;
 }
 const inOneRow = ([name, line]) => [{ ...name, text: `${name.text}: ${line.text}` }];
 function mapPlace(pen) {
@@ -78,7 +95,8 @@ const hidden = top + deep + half(last) > rowTop(pen) && meetsButtons(pen, width)
 return hidden ? { top: rowTop(pen) - HINT.rim - half(last) - deep, raised: true } : { top, raised: false };
 }
 function roomPlace(pen, banner) {
-const lines = linesOf(pen, sentencesOf(pen));
+const [left, right] = acrossOf(pen);
+const lines = stacked(pen.ctx, sentencesOf(pen), right - left);
 const { rows, first, last, deep, width } = lines;
 const { top, raised } = freeTop(pen, lines, banner);
 if (raised && banner) return null;

@@ -1,4 +1,5 @@
 import { distance, segmentDistance } from '../geometry.js';
+import { isPassed } from './powers.js';
 import { radiusOf, sizeOf } from './rules.js';
 import { SHORT_DASH, aimPaths, closestPass, drifted } from './way.js';
 const HIT_SLACK = 0.06;
@@ -10,7 +11,8 @@ const HALF_TURN = 180;
 const LOOKS = Array.from({ length: LOOK.steps + 1 }, (_, i) => (i / LOOK.steps) * LOOK.late);
 const SIDESTEPS = Array.from({ length: ASIDE.most }, (_, i) => (i + 1) * ASIDE.step * (Math.PI / HALF_TURN))
 .flatMap((angle) => [angle, -angle]);
-const seenFoes = (room) => room.foes.filter((foe) => (!room.spec.dark || foe.seen > SEEN_ENOUGH) && !room.twist.slices(room, foe));
+export const isSeen = (room, foe) => !room.spec.dark || foe.seen > SEEN_ENOUGH;
+const seenFoes = (room) => room.foes.filter((foe) => isSeen(room, foe) && !isPassed(room, foe));
 export const foesTouched = (room, paths) => seenFoes(room)
 .filter((foe) => paths.some((path) => closestPass(room, path, foe) < radiusOf(foe) + HIT_SLACK));
 function longPaths(room, target) {
