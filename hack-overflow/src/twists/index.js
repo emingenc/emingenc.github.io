@@ -1,5 +1,6 @@
 import { roomById } from '../core/levels.js';
 import { useTwists } from '../core/room/twists.js';
+import { bootPowers } from '../powers/index.js';
 import { useSpider } from '../view/cast/actors.js';
 import { useBosses } from '../view/cast/foe/kinds.js';
 import { createSpider } from '../view/cast/spider/index.js';
@@ -28,6 +29,7 @@ console.error('The play of a zone did not load.', error);
 }
 export function bootTwists() {
 useSpider(createSpider);
+bootPowers();
 return {
 openZones: (ids) => Promise.all([...new Set(ids.map((id) => roomById(id).sector))].map(openZone)),
 };

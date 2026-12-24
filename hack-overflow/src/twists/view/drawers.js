@@ -1,17 +1,16 @@
-import { drawFoeIcon } from '../../view/cast/foe/index.js';
+import { drawFoeSign } from '../../view/cast/foe/index.js';
 import { hold, mix } from '../../view/cast/springs.js';
 import { COLOURS, foeColour } from '../../view/palette.js';
 import { paint, traceLine, traceShape } from '../../view/room/trace.js';
 import { drawersOf } from '../drawers.js';
-import { boxAlong, createMemory, drawArrow, drawDashes, drawPlate, rimmed, swingIn } from './signs.js';
+import { boxAlong, createMemory, drawArrow, drawPlate, rimmed, swingIn } from './signs.js';
 const BAR = { width: 0.24 };
 const FRONT = { long: 1.9, deep: 0.92, out: 0.5, side: 0.22, lift: 0.07, edge: 0.12, face: 0.9, jump: 1.16 };
-const TINT = 0.24;
+const PAPER = 0.88;
 const BEAT = { every: 1.4, move: 0.2, grow: 0.14, long: 0.45, white: 0.3 };
 const QUIET = 0.4;
 const TRAY = { deep: 0.85, edge: 0.1, wait: 0.08, slide: 0.2, back: 0.1 };
-const LEAD = { width: 0.08, alpha: 0.5 };
-const ARROW = { width: 0.1, alpha: 0.85, clear: 0.8 };
+const ARROW = { clear: 0.85, long: 1.2, look: { colour: COLOURS.ink, width: 0.14 } };
 const PARKED_PACE = 0.2;
 const DIM_FACE = 0.3;
 const FLASH_SECONDS = 0.18;
@@ -60,7 +59,7 @@ const colour = foeColour(drawer.key);
 return {
 drawer, colour, open, edge: edgeOf(drawer, colour, isAimed || beat.white || isFlash),
 out: outOf(drawer) + recoilOf(open) - beat.pulse * BEAT.move, grow: isAimed ? FRONT.jump : 1 + beat.pulse * BEAT.grow,
-alpha: isAimed ? 1 : alphaOf(drawer, role), flow: pen.calm ? 0 : memory.clock,
+alpha: isAimed ? 1 : alphaOf(drawer, role),
 };
 }
 function drawTray(ctx, { drawer, colour, open }) {
@@ -68,33 +67,25 @@ const deep = TRAY.deep * swingIn(open);
 const middle = shifted(drawer.middle, drawer.normal, deep / 2);
 drawPlate(ctx, boxAlong(middle, alongOf(drawer), { long: FRONT.long, deep }), { face: COLOURS.bg, edge: colour, width: TRAY.edge });
 }
-function drawLeads(ctx, room, { drawer, colour, open, flow }) {
-const lip = shifted(drawer.middle, drawer.normal, TRAY.deep * hold(open, 0, 1));
-for (const foe of comingOf(room, drawer)) {
-drawDashes(ctx, { from: [foe.x, foe.y], to: lip }, { ...LEAD, colour, flow });
-}
-}
 function drawFront(ctx, look) {
 const { drawer, colour, edge, out, grow, alpha } = look;
 const middle = shifted(drawer.middle, drawer.normal, -out);
 const corners = boxAlong(middle, alongOf(drawer), { long: FRONT.long * grow, deep: FRONT.deep * grow });
 drawPlate(ctx, corners, { face: COLOURS.wall, edge, width: FRONT.edge, alpha });
 traceShape(ctx, corners);
-paint(ctx, colour, drawer.left ? TINT * alpha : 0);
+paint(ctx, colour, drawer.left ? PAPER * alpha : 0);
 }
 function drawFace(ctx, { drawer, colour, out, grow, alpha }) {
 const at = shifted(drawer.middle, drawer.normal, -out - FRONT.lift * grow);
-drawFoeIcon(ctx, { at, size: FRONT.face * grow, colour, sector: 0, alpha: drawer.left ? alpha : DIM_FACE });
+const paper = drawer.left ? colour : COLOURS.wall;
+drawFoeSign(ctx, { at, size: FRONT.face * grow, paper, sector: 0, alpha: drawer.left ? alpha : DIM_FACE });
 }
 function drawBar(ctx, { drawer, edge, alpha }) {
 traceLine(ctx, drawer.from, drawer.to);
 rimmed(ctx, { colour: edge, width: BAR.width, alpha });
 }
-function drawDrawer(ctx, scene, look) {
-if (look.open > 0) {
-drawTray(ctx, look);
-drawLeads(ctx, scene.room, look);
-}
+function drawDrawer(ctx, look) {
+if (look.open > 0) drawTray(ctx, look);
 drawFront(ctx, look);
 drawBar(ctx, look);
 drawFace(ctx, look);
@@ -108,19 +99,19 @@ drawFace(ctx, look);
 function floor(pen, scene, wantedOf) {
 const drawers = drawersOf(scene.room);
 const state = { wanted: wantedOf(scene.room), isUsed: drawers.some((drawer) => drawer.called) };
-for (const drawer of drawers) drawDrawer(pen.ctx, scene, lookOf(pen, scene, { drawer, role: roleOf(drawer, state) }));
+for (const drawer of drawers) drawDrawer(pen.ctx, lookOf(pen, scene, { drawer, role: roleOf(drawer, state) }));
 }
-function aim(pen, scene) {
-const drawer = drawersOf(scene.room).find(({ key }) => key === scene.preview.mark?.call);
+function setOff({ x, y }, [left, top]) {
+const far = Math.hypot(left - x, top - y);
+if (far <= ARROW.clear) return null;
+const at = (passed) => [mix(x, left, passed / far), mix(y, top, passed / far)];
+return { from: at(ARROW.clear), to: at(Math.min(far, ARROW.clear + ARROW.long)) };
+}
+function aim(pen, { room, preview }) {
+const drawer = drawersOf(room).find(({ key }) => key === preview.mark?.call);
 if (!drawer) return;
-const flow = pen.calm ? 0 : memoryOf(scene.room).clock;
-const look = { ...ARROW, colour: foeColour(drawer.key), flow };
-for (const foe of scene.room.foes.filter(({ key }) => key === drawer.key)) {
-const far = Math.hypot(drawer.mouth[0] - foe.x, drawer.mouth[1] - foe.y);
-if (far <= ARROW.clear) continue;
-const from = [mix(foe.x, drawer.mouth[0], ARROW.clear / far), mix(foe.y, drawer.mouth[1], ARROW.clear / far)];
-drawArrow(pen.ctx, { from, to: drawer.mouth }, look);
-}
+const ways = room.foes.filter(({ key }) => key === drawer.key).map((foe) => setOff(foe, drawer.mouth));
+for (const way of ways.filter(Boolean)) drawArrow(pen.ctx, way, ARROW.look);
 }
 function stepTray(memory, drawer, seconds) {
 const now = memory.open.get(drawer.key) ?? 0;

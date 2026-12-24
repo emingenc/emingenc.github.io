@@ -1,6 +1,6 @@
 import { holds } from '../../core/geometry.js';
 import { roomById } from '../../core/levels.js';
-import { drawFoeIcon } from '../../view/cast/foe/index.js';
+import { drawFoeSign } from '../../view/cast/foe/index.js';
 import { createSpring, follow, hold, mix } from '../../view/cast/springs.js';
 import { COLOURS, FONT, foeColour } from '../../view/palette.js';
 import { TURN, addLine, line, paint, traceLine } from '../../view/room/trace.js';
@@ -8,14 +8,14 @@ import { craneOf, dropOf } from '../crane.js';
 import { boxAlong, createMemory, drawPlate, rimmed, swingIn } from './signs.js';
 const BEAM = { rise: 2.1, inset: 0.3, width: 0.07, alpha: 0.45 };
 const TROLLEY = { long: 0.62, deep: 0.2, rest: 0.9, width: 0.06, alpha: 0.7 };
-const CRATE = { wide: 1.5, high: 1.06, hang: 0.9, edge: 0.08, face: -0.34, faceSize: 0.78, number: 0.4, font: 0.84, rim: 0.12 };
+const CRATE = { wide: 1.96, high: 1.36, hang: 1.02, edge: 0.1, face: -0.44, faceSize: 1.02, number: 0.5, font: 1.08, rim: 0.14 };
 const ROPE = { width: 0.05, alpha: 0.5, half: 0.4 };
 const BEAT = { every: 1.4, flash: 0.2, move: 0.12, seconds: 0.4 };
 const TRAVEL = { rate: 30, damping: 0.85 };
 const HOOK_SECONDS = 0.3;
 const HOOK_FROM = 0.5;
 const FALL_SECONDS = 0.55;
-const SHRINK = 0.72;
+const SHRINK = 0.55;
 const CORNERS = { half: 0.62, arm: 0.3, width: 0.09, quiet: 0.55 };
 const RAYS = { count: 8, from: 0.5, to: 0.86, width: 0.09 };
 const END = { seconds: 0.4, dust: 6, from: 0.45, to: 1.1, width: 0.08, far: 1.3, spin: 4 };
@@ -87,8 +87,9 @@ ctx.restore();
 }
 export function drawCrate(pen, { at: [left, top], size, foe, sector, white }) {
 const corners = boxAlong([left, top], [1, 0], { long: CRATE.wide * size, deep: CRATE.high * size });
-drawPlate(pen.ctx, corners, { face: COLOURS.wall, edge: white ? COLOURS.ink : pen.colour, width: CRATE.edge });
-drawFoeIcon(pen.ctx, { at: [left + CRATE.face * size, top], size: CRATE.faceSize * size, colour: foeColour(foe.key), sector });
+const paper = foeColour(foe.key);
+drawPlate(pen.ctx, corners, { face: paper, edge: white ? COLOURS.ink : paper, width: CRATE.edge });
+drawFoeSign(pen.ctx, { at: [left + CRATE.face * size, top], size: CRATE.faceSize * size, paper, sector });
 if (foe.order !== undefined) drawNumber(pen, [left + CRATE.number * size, top], { order: foe.order, size: CRATE.font * size });
 }
 function beatOf({ time, calm }, { used }) {

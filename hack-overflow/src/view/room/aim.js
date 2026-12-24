@@ -7,9 +7,9 @@ const aiming = look.live && look.aim && !room.dash && !room.over;
 if (!aiming) return { preview: null, cancel: false };
 return { preview: look.aim.cancel ? null : look.aim.preview, cancel: look.aim.cancel };
 }
-function colourOf({ hits, bites, gains, bursts, mark }) {
+function colourOf({ hits, bites, gains, bursts, mark, power }) {
 if (hits.length || bites.length) return COLOURS.red;
-return gains.length || bursts.length || mark ? COLOURS.ink : COLOURS.pale;
+return gains.length || bursts.length || mark || power ? COLOURS.ink : COLOURS.pale;
 }
 function drawEnd(ctx, at, { colour, idle }) {
 if (idle && colour === COLOURS.pale) {

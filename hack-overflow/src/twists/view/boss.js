@@ -203,7 +203,7 @@ reach: { up: 2.4, down: 2.4, side: 2.4 },
 const ENDS = { one: { flees: 'FLEES', down: 'IS DOWN' }, many: { flees: 'FLEE', down: 'ARE DOWN' } };
 function sayDown({ scene, at }, { title, many }) {
 const { flees, down } = many ? ENDS.many : ENDS.one;
-scene.say(at, { text: `${title} ${scene.layer.last ? down : flees}`, size: END.size, reach: END.reach });
+scene.say(at, { text: `${title} ${scene.layer.last ? down : flees}`, size: END.size, reach: END.reach, rank: Infinity });
 }
 function startEnd(scene, { x, y }, words) {
 const { effects, sound, colour } = scene;

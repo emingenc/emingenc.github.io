@@ -11,6 +11,7 @@ import { growLayers, liveLayer } from './flow/layers.js';
 import { failLock, leaveLock } from './flow/leave.js';
 import { callEcho, keepWork, openEcho, openLock, openSkill, solveLock } from './flow/lock.js';
 import { FIRST_ROOM } from './flow/numbers.js';
+import { bringOldGifts, buttonPower, growthOnMap, pressPower, stepGift } from './flow/powers.js';
 import { confirmRoom, enterRoom, leaveByMap, pressRoom, stepRun } from './flow/room-run.js';
 import { giveTip } from './flow/tips.js';
 const PRESS = { room: pressRoom, board: pressBoard, flight: pressAhead };
@@ -29,6 +30,8 @@ get call() { return callOf(this); },
 get banner() { return bannerOf(this); },
 get ghost() { return ghostOf(this); },
 get legend() { return legendOf(this); },
+get power() { return buttonPower(this); },
+get growth() { return growthOnMap(this); },
 };
 }
 function beginNew(flow) {
@@ -47,6 +50,7 @@ beginNew(flow);
 return;
 }
 if (callEcho(state.record)) recordChanged(flow);
+bringOldGifts(flow);
 giveTip(flow, null);
 }
 function update(flow, seconds) {
@@ -54,7 +58,8 @@ const { state } = flow;
 stepBoard(state.board, seconds, Boolean(state.flight));
 growLayers(state.run, seconds);
 STEP[state.mode]?.(flow, seconds);
-goOn(flow);
+goOn(flow, seconds);
+stepGift(flow);
 refreshAim(state);
 }
 function act(flow, actions, point) {
@@ -72,6 +77,14 @@ const send = (type, fields) => events.push({ type, ...fields });
 const way = { arrive: null, lockSpot: null, outcome: null, goal: null, left: new Map() };
 return { state: newState(record), calm, events, send, ...way };
 }
+const lockCalls = (flow) => ({
+openEcho: () => openEcho(flow),
+openSkill: () => openSkill(flow),
+keepWork: (work) => keepWork(flow, work),
+lockSolved: (work) => solveLock(flow, work),
+lockLeft: (goal) => leaveLock(flow, goal),
+lockFailed: () => failLock(flow),
+});
 export function createGame(setup) {
 const flow = newFlow(setup);
 begin(flow);
@@ -84,12 +97,8 @@ turn: (way) => TURN[flow.state.mode]?.(flow, way),
 confirm: () => act(flow, CONFIRM),
 toBoard: () => TO_BOARD[flow.state.mode]?.(flow),
 setSound: (on) => setSound(flow, on),
-openEcho: () => openEcho(flow),
-openSkill: () => openSkill(flow),
-keepWork: (work) => keepWork(flow, work),
-lockSolved: (work) => solveLock(flow, work),
-lockLeft: (goal) => leaveLock(flow, goal),
-lockFailed: () => failLock(flow),
+pressPower: () => pressPower(flow),
+...lockCalls(flow),
 refresh: () => syncBoard(flow.state),
 takeEvents: () => flow.events.splice(0),
 };

@@ -1,4 +1,5 @@
 import { centerOf } from '../../core/geometry.js';
+import { growthOf } from '../../core/growth.js';
 import { startDash, stepRoom } from '../../core/room.js';
 import { isSolved } from '../record.js';
 import { isCancel } from './aim.js';
@@ -20,7 +21,7 @@ layer.lessons = lessonsOf(state.run, layer.spec, state.record.told);
 }
 function newRun(record, room) {
 const { id, sector, depth, kernel = false } = room;
-const run = { id, sector, kernel, replay: isSolved(record, id), losses: 0, cuts: 0, depth, layers: [] };
+const run = { id, sector, kernel, replay: isSolved(record, id), ...growthOf(record), losses: 0, cuts: 0, depth, layers: [] };
 run.layers.push(newLayer(run, 0, frameOfRoom(room)));
 return run;
 }
@@ -28,6 +29,7 @@ function takeRun({ left, state }, room) {
 const run = left.get(room.id);
 if (!run) return newRun(state.record, room);
 left.delete(room.id);
+Object.assign(run, growthOf(state.record));
 resumeRun(run);
 return run;
 }

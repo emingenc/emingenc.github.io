@@ -18,7 +18,7 @@ const SPARK_FADE = 1.6;
 const SPARK_SHRUNK = 0.3;
 const RING = { radius: 1.2, seconds: 0.35, colour: COLOURS.teal, width: 0.12 };
 const RING_GROWTH = { start: 0.25, ease: 3, thinnest: 0.02 };
-const WORD = { colour: COLOURS.ink, size: 0.7, seconds: 1, rise: 1.12 };
+const WORD = { colour: COLOURS.ink, size: 0.7, seconds: 1, rise: 1.12, rank: 0 };
 export const WORD_CLIMB = WORD.seconds * WORD.rise;
 const WORD_FADE = 0.15;
 export const PLATE = { alpha: 0.85, side: 0.25, high: 1.1 };
@@ -128,6 +128,7 @@ for (let i = 0; i < total; i++) live.sparks.push(makeSpark(at, full));
 ring: (at, look) => live.rings.push(makeRing(at, look)),
 word(at, text, look) {
 const { seconds, ...rest } = { ...WORD, ...look };
+if (live.words.some(({ rank }) => rank > rest.rank)) return;
 live.words = [{ x: at[0], y: at[1], text, ...rest, left: seconds }];
 },
 step: (seconds) => stepLive(live, seconds),

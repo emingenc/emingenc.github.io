@@ -14,7 +14,7 @@ const MOST_PIXELS = 4000;
 const GROUND = { ahead: 0.35, fresh: 1.15, light: 0.95, tone: 1, gain: 0.5 };
 const LANTERN = { radius: 2.6, light: 0.34 };
 const FOE_GLOW = 2.4;
-const GLASS = { open: 0.24, closed: 0.08, thin: 0.6, table: 0.86 };
+const GLASS = { open: 0.26, closed: 0.17, thin: 0.66, table: 0.86 };
 const CALM_GLASS = { light: 0.8, quiet: 0.8, tone: 0.8 };
 const AWAKE_GLASS = { light: 0.88, quiet: 0.4, tone: 0.8 };
 const SHINING_GLASS = { light: 1.2, quiet: 0, tone: 0.5 };
@@ -22,6 +22,7 @@ const RIM = { room: 1.06, board: 1.03, alpha: 0.8 };
 const PATCH = { radius: 2.5, light: -0.72 };
 const WAKE = { seconds: 0.95, ragged: 60, gone: 0.3 };
 const BACKDROP = { board: 0.24, awake: 0.25, room: 0.5, won: 0.3, light: 0.9, tone: 0.35, zoom: 0.1, step: 0.13, soft: 1.6 };
+const BESIDE = { room: 0.36, soft: 2.4 };
 const DEPTH = { first: 0.4, layer: 0.15, last: 0.8 };
 const SHADE = { top: 104, bottom: 176, light: 0.24 };
 const OPENING = { tone: 0.5, ragged: 110, title: 310, eyes: 10 };
@@ -177,10 +178,11 @@ const { size } = view.stage;
 const { run } = view.state;
 const { down, zoom } = restLook(view, depthOf(view));
 const { restShape, restView, restLight } = ZONES[zone];
+const { room, soft } = isWide(size) ? BESIDE : BACKDROP;
 return {
 zone, points: cornersOf(size), alpha, lit: 0, map: awakeMap(size, zone), light: BACKDROP.light, tone: BACKDROP.tone,
 rest: screenMap(size, { shape: restShape, view: [restView, down], zoom }),
-restLight: restLight * (run ? BACKDROP.room + BACKDROP.won * view.won : BACKDROP.board), soft: run ? BACKDROP.soft : 0, shade: shadeOf(view),
+restLight: restLight * (run ? room + BACKDROP.won * view.won : BACKDROP.board), soft: run ? soft : 0, shade: shadeOf(view),
 };
 }
 function wokenPane(view, pane) {

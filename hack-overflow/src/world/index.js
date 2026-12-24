@@ -58,7 +58,10 @@ function keepArt({ art, moods }, state) {
 const isHere = (place) => moods.some(({ zone }) => ZONES[zone] === place);
 for (const place of ZONES) if (place.asleep && !isHere(place)) art.drop(place.asleep);
 for (const { zone } of moods) art.ask(ZONES[zone].asleep ?? ZONES[zone].awake);
-for (const zone of zonesInSight(state)) art.ask(ZONES[zone].awake);
+for (const { awake, asleep } of zonesInSight(state).map((zone) => ZONES[zone])) {
+art.ask(awake);
+if (asleep) art.bring(asleep);
+}
 }
 function draw(world, pen) {
 const { own, painter, art, pace } = world;
@@ -95,6 +98,7 @@ function hear(world, { type, sector }, { board }) {
 if (world.calm) return;
 if (type === 'sector-complete') world.acts.award(sector, board.here);
 if (type === 'ending') world.acts.award(KERNEL.sector, KERNEL.id);
+if (type === 'power-won') world.acts.yieldAward();
 }
 function stop({ own, acts }) {
 own.remove();

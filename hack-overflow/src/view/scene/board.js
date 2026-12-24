@@ -83,6 +83,7 @@ draw: (pen) => drawBoard(parts, pen),
 hold: parts.opening.hold,
 unlock: parts.opening.unlock,
 chime: parts.stars.chime,
+cheer: parts.hero.cheer,
 solvedIn: (state) => solvedIn(parts.opening, state),
 lightOf: (id, state) => lightOf(parts.opening, id, state),
 };

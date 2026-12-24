@@ -3,13 +3,14 @@ import { hold, mix } from '../../view/cast/springs.js';
 import { COLOURS } from '../../view/palette.js';
 import { drawCross, line, paint, traceLine, traceShape } from '../../view/room/trace.js';
 import { gateAt, gatesOf, handleOf, heldOf, nextGate } from '../gates.js';
-import { boxAlong, createMemory, drawInside, drawPlate, rimmed } from './signs.js';
+import { boxAlong, chevronAt, createMemory, drawInside, drawPlate, rimmed } from './signs.js';
 const INWARD = { left: 1, right: -1 };
 const SIDES = Object.keys(INWARD);
 const RAIL = { width: 0.34 };
-const KNOB = { near: 0.05, far: 0.72, high: 1.1, edge: 0.1 };
+const KNOB = { near: 0.05, far: 0.9, high: 1.5, edge: 0.1 };
+const PRINT = { high: 0.86, ahead: 0.21 };
 const BEAT = { every: 1.4, seconds: 0.4, move: 0.15, white: 0.2 };
-const GRIP = { half: 0.5 };
+const GRIP = { half: 0.7 };
 const BAR = { width: 0.32 };
 const SLAM = { wind: 0.04, back: 0.14, run: 0.11, speed: 3, flash: 0.24, shake: 0.18, jump: 0.16, rate: 52, push: 0.2 };
 const HIT = SLAM.wind + SLAM.run;
@@ -70,6 +71,8 @@ function drawKnob({ ctx, colour }, { way, out, middle }, { shift, lit }) {
 const centre = [out + shift - (way * (KNOB.near + KNOB.far)) / 2, middle];
 const corners = boxAlong(centre, [way, 0], { long: KNOB.far - KNOB.near, deep: KNOB.high });
 drawPlate(ctx, corners, { face: colour, edge: lit ? COLOURS.ink : colour, width: KNOB.edge });
+traceShape(ctx, chevronAt([centre[0] + way * PRINT.ahead, middle], [way, 0], PRINT.high));
+paint(ctx, COLOURS.bg);
 }
 function jumpOf(since) {
 const left = 1 - since / SLAM.shake;

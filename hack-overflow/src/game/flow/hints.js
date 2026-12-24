@@ -1,3 +1,4 @@
+import { giftOf } from '../../core/growth.js';
 import { KERNEL, ROOMS } from '../../core/levels.js';
 import { callFrom } from './call.js';
 import { stepGhost } from './ghost.js';
@@ -11,6 +12,7 @@ squeeze: 'SQUEEZE IT UNTIL IT BURSTS',
 goal: 'FILL EACH RING TO BURST THE GHOSTS',
 colours: 'FILL ONE RING OF EACH COLOUR',
 lock: 'NOW OPEN ITS LOCK',
+prize: 'ITS LOCK HOLDS A POWER',
 refused: 'LOCKED. OPEN THE ROOM BESIDE IT FIRST.',
 allRooms: 'LOCKED. OPEN ALL 24 ROOMS FIRST.',
 failed: 'THE LOCK DID NOT LOAD. TAP IT AGAIN.',
@@ -20,6 +22,7 @@ glow: 'TAP A GLOWING ROOM',
 const TIPS = {
 stars: 'EACH LOCK HAS THREE STARS\nTAP A SOLVED ROOM TO EARN THEM',
 echo: 'AN ECHO WAITS\nOLD PATTERN, NEW PROBLEM',
+powers: 'YOU WEAR ONE POWER AT A TIME\nTAP ITS NAME TO CHANGE IT',
 };
 const TITLE_GONE = 0.3;
 const inFirstLayer = (run) => run.id === FIRST_ROOM && liveLayer(run).index === 0;
@@ -29,14 +32,20 @@ if (twist.goal) return twist.goal;
 return foes.some(({ key }) => key !== undefined) ? WORDS.colours : WORDS.goal;
 }
 function lockComes({ board, run }) {
-if (!run || run.replay || run.kernel || !isNew(board) || board.solved.includes(run.id)) return false;
+if (!run || run.replay || run.kernel || board.solved.includes(run.id)) return false;
 const { last, room } = liveLayer(run);
 return last && room.over === 'won';
+}
+function lockWords(state) {
+if (!lockComes(state)) return null;
+if (giftOf(state.run.id)) return WORDS.prize;
+return isNew(state.board) ? WORDS.lock : null;
 }
 const isTaught = (layer) => Boolean(layer.room.twist.goal && lessonNow(layer));
 function roomHint(state) {
 const { newcomer, board, run } = state;
-if (lockComes(state)) return WORDS.lock;
+const toLock = lockWords(state);
+if (toLock) return toLock;
 const layer = liveLayer(run);
 if (run.replay || !isNew(board) || layer.room.over === 'won' || isTaught(layer)) return null;
 if (!newcomer || !inFirstLayer(run)) return goalOf(layer.room);
@@ -56,13 +65,12 @@ export function callOf(state) {
 const { mode, board } = state;
 return mode !== 'board' || newsOf(state) || board.tip ? null : callFrom(board);
 }
-const boardHint = (state) => newsOf(state) ?? TIPS[state.board.tip] ?? callOf(state)?.words ?? null;
-const toLock = (kind, state) => (kind === 'lock' && lockComes(state) ? WORDS.lock : null);
+const boardHint = (state) => callOf(state)?.words ?? newsOf(state) ?? TIPS[state.board.tip] ?? null;
 const HINTS = {
 room: roomHint,
 board: boardHint,
-flight: (state) => toLock(state.flight.kind, state),
-lock: (state) => toLock(state.lock.kind, state),
+flight: (state) => (state.flight.kind === 'lock' ? lockWords(state) : null),
+lock: (state) => (state.lock.kind === 'lock' ? lockWords(state) : null),
 };
 export const hintOf = (state) => HINTS[state.mode]?.(state) ?? null;
 export const ghostOf = ({ mode, run }) => (mode === 'room' ? liveLayer(run).ghost?.target ?? null : null);

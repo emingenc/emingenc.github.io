@@ -41,6 +41,7 @@ const first = spot
 return room.twin ? [first, twinPath(room, first.dir)] : [first];
 }
 export function closestPass(room, path, foe) {
+if (path.done >= path.length) return Infinity;
 const speed = speedFactor(room, foe) * room.heat * foe.speed;
 const wx = path.dir[0] * RULES.dash - foe.dx * speed;
 const wy = path.dir[1] * RULES.dash - foe.dy * speed;

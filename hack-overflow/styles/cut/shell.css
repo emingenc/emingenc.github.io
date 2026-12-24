@@ -106,6 +106,64 @@ text-decoration:line-through;
 .shell-keep {
 color:#070b14;
 }
+.shell-power {
+position:fixed;
+bottom:0;
+left:50%;
+transform:translateX(-50%);
+padding:12px 6px calc(16px + var(--safe-bottom));
+color:var(--power);
+white-space:nowrap;
+}
+@media (min-width:600px),(min-aspect-ratio:1/1) {
+.shell-power {
+left:auto;
+right:calc(120px + var(--safe-right));
+transform:none;
+}
+}
+@media (max-width:479px) {
+.shell-power-aside {
+left:auto;
+right:calc(98px + var(--safe-right));
+transform:none;
+}
+#app:has(.shell-power-aside:not([hidden])) .shell-face {
+padding:0 8px;
+}
+}
+@media (max-width:359px) {
+.shell-power-aside {
+right:calc(84px + var(--safe-right));
+padding-inline:4px;
+}
+#app:has(.shell-power-aside:not([hidden])) .shell-face {
+padding:0 4px;
+}
+}
+.shell-power-pair {
+--power:#19f0c4;
+}
+.shell-power-twin {
+--power:#4cc2ff;
+}
+.shell-power-undo {
+--power:#ff4f9b;
+}
+.shell-power-halve {
+--power:#ffc14d;
+}
+.shell-power-express {
+--power:#9dff8a;
+}
+.shell-power .shell-face {
+border-color:var(--power);
+box-shadow:0 0 10px 0 var(--power);
+}
+.shell-power[data-state='used'] .shell-face {
+box-shadow:none;
+opacity:0.45;
+}
 .shell-keep .shell-face {
 border-color:#19f0c4;
 background:#19f0c4;
@@ -210,6 +268,9 @@ animation-delay:430ms;
 .shell-echo[data-pulse] .shell-face {
 animation:echo-beat 1.6s ease-in-out infinite;
 }
+.shell-power[data-pulse] .shell-face {
+animation:power-beat 1.2s ease-in-out infinite;
+}
 }
 @keyframes echo-beat {
 0%,100% {
@@ -219,6 +280,11 @@ box-shadow:0 0 0 0 transparent;
 50% {
 border-color:#19f0c4;
 box-shadow:0 0 10px 0 rgba(25,240,196,0.55);
+}
+}
+@keyframes power-beat {
+50% {
+box-shadow:0 0 22px 4px var(--power);
 }
 }
 @keyframes panel-rise {

@@ -3,13 +3,14 @@ import { nextSector, sectorOf, sectorSolved } from './board-state.js';
 import { startEnding } from './ending.js';
 import { boardTarget, startFlight } from './flights.js';
 import { FAILED_SECONDS } from './numbers.js';
+import { bringGift } from './powers.js';
 import { giveTip } from './tips.js';
 function announceSector(flow, key) {
 const { board } = flow.state;
 const sector = sectorOf(key);
 if (!sectorSolved(board, sector)) return;
 board.wave = { sector, elapsed: 0 };
-board.next = nextSector(board);
+Object.assign(board, { done: sector, next: nextSector(board) });
 flow.send('sector-complete', { sector });
 }
 function announce(flow, key) {
@@ -36,5 +37,6 @@ const { board } = flow.state;
 startFlight(flow, { kind: 'out', from, to: boardTarget() }, (home) => arriveHome(home, outcome));
 board.arrived = 0;
 board.earned = outcome.earned ?? null;
+bringGift(board, outcome);
 if (outcome.solved) board.news = newRooms(board.open, outcome.openBefore);
 }

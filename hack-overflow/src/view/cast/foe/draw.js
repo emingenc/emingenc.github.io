@@ -10,14 +10,14 @@ import { isWhite } from './states.js';
 import { drawArms, drawNumber } from './worn.js';
 const NIGHT = '#05070d';
 const HOLE = '#010206';
-const TINT = 0.42;
+const TINT = 0.56;
 const RIM = 0.07;
 const STUNG = 0.85;
 const CASING = 0.17;
 const FACE = { top: -0.47, wide: 0.24, brow: -0.37, middle: -0.17, chin: -0.02, turn: 0.035 };
 const EDGE = { width: 0.04, shade: 0.5 };
 const CREASE = { high: 0.06, inward: 0.7, width: 0.04, shade: 0.4 };
-const EYE = { apart: 0.11, high: -0.2, wide: 0.053, tall: 0.085, slant: 0.6, look: 0.055, nod: 0.035, shown: 0.5, dark: 1.5 };
+const EYE = { apart: 0.11, high: -0.2, wide: 0.053, tall: 0.085, slant: 0.6, look: 0.055, nod: 0.035, shown: 0.5, dark: 1.9 };
 const LID = { shut: 0.3, half: 0.5 };
 const PUDDLE = { base: 0.46, wide: 0.5, tall: 0.14 };
 const ICON = { high: 1.16, middle: 0.04, eyes: 1.3, rim: 0.09 };
@@ -88,13 +88,13 @@ ctx.fillStyle = HOLE;
 ctx.fill();
 drawFaint(ctx, rim, EDGE);
 }
-function drawEyes(ctx) {
+function drawEyes(ctx, colour = COLOURS.ink) {
 const { left, top, open, size, round, apart } = gaze;
 const isShut = open < LID.shut;
 const tall = EYE.tall * (isShut ? open : 1) * size;
 const [wide, slant] = [mix(EYE.wide, EYE.tall, round) * size, EYE.slant * (1 - round)];
 const lid = isShut ? -TURN / 2 / 2 : (LID.half - open) * (TURN / 2);
-ctx.fillStyle = COLOURS.ink;
+ctx.fillStyle = colour;
 for (let side = -1; side <= 1; side += 2) {
 ctx.beginPath();
 ctx.ellipse(left + side * apart, top, wide, tall, side * slant, lid, TURN / 2 - lid);
@@ -268,18 +268,32 @@ stroke(ctx, NIGHT, CROWN.edge);
 ctx.fillStyle = colour;
 ctx.fill();
 }
-export function drawIcon(ctx, { at, size, colour, sector, crown, alpha = 1, eyes = STILL_EYES }) {
-const kind = kindOf(sector);
+function inSmall(ctx, { at, size, sector, alpha = 1 }, draw) {
 ctx.save();
 ctx.globalAlpha *= alpha;
 ctx.translate(at[0], at[1]);
 ctx.scale(size / ICON.high, size / ICON.high);
 ctx.translate(0, ICON.middle);
+draw(kindOf(sector));
+ctx.restore();
+}
+export function drawSign(ctx, { paper, ...place }) {
+inSmall(ctx, place, (kind) => {
+kind.trace(ctx, REST);
+ctx.fillStyle = COLOURS.bg;
+ctx.fill();
+useFace(ctx, kind);
+Object.assign(gaze, { apart: EYE.apart, left: 0, top: EYE.high, open: 1, size: ICON.eyes, round: 0 });
+drawEyes(ctx, paper);
+});
+}
+export function drawIcon(ctx, { colour, crown, eyes = STILL_EYES, ...place }) {
+inSmall(ctx, place, (kind) => {
 drawCloth(ctx, REST, { rim: colour, cloth: colour, kind });
 kind.wear?.(ctx, REST, colour);
 useFace(ctx, kind);
 if (kind.face.hole) drawHole(ctx, colour, { turn: eyes.aside * FACE.turn });
 drawGaze(ctx, { left: eyes.aside * EYE.look, top: EYE.high, open: eyes.open, size: ICON.eyes, round: 0 });
 if (crown) drawCrown(ctx, kind, colour);
-ctx.restore();
+});
 }

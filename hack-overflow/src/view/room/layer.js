@@ -4,6 +4,7 @@ import { drawBodies, drawCancel, drawDash, drawSpider, joltOf } from './cast.js'
 import { drawFoes, drawLinks } from './foes.js';
 import { paintGround, paintVeil, paintWall } from './ground.js';
 import { drawRisingLock } from './padlock.js';
+import { powerViewOf } from './power-views.js';
 import { twistViewOf } from './twist-views.js';
 function drawCast(pen, scene, look) {
 const { room, layer } = scene;
@@ -11,6 +12,7 @@ const twist = twistViewOf(room);
 twist.floor(pen, scene);
 if (scene.preview) twist.aim(pen, scene);
 drawAimLines(pen, scene.preview);
+if (scene.preview?.power) powerViewOf(scene.preview.power).aim(pen, scene);
 drawLinks(pen, scene);
 pen.squeeze.draw(pen.ctx, room);
 pen.marks.drawBeams(pen.ctx, room);

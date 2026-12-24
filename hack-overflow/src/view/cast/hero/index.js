@@ -2,7 +2,7 @@ import { RULES } from '../../../core/room.js';
 import { createSpring, follow, mixPoint } from '../springs.js';
 import { createWall } from '../wall.js';
 import { moved } from '../ways.js';
-import { createHeroCloth } from './cloth.js';
+import { createHeroCloth, grownBy } from './cloth.js';
 import { drawHero } from './draw.js';
 import { createIdle, droopOf, stepIdle } from './idle.js';
 import { begin, hear, heldAt, moveTo, pointsNow, sizeOf, standing, stepMode, wholeOf } from './modes.js';
@@ -19,6 +19,7 @@ lit: { rate: 30 }, grip: { rate: 26, damping: 0.75 }, palm: { rate: 18, damping:
 const GLANCE = 0.24;
 const SAFE = { most: 0.9, rate: 9.4, calm: 0.6 };
 const ON_WALL = new Set(['build', 'stand', 'land']);
+const PLAIN = { steps: 0, worn: null, ready: false };
 const pair = () => [createSpring(), createSpring()];
 function createSprings() {
 return {
@@ -29,7 +30,7 @@ grip: pair(), palm: pair(), blade: pair(),
 const handOf = ({ way, up }) => Math.sign(way[0] * up[1] - way[1] * up[0]);
 function createBody(room, who) {
 const body = {
-room, who, wall: createWall(room.rim), springs: createSprings(), cloth: createHeroCloth(), idle: createIdle(who),
+room, who, wall: createWall(room.rim), springs: createSprings(), cloth: createHeroCloth(), scarf: PLAIN, idle: createIdle(who),
 time: PHASES[who], calm: false, facing: 1, path: null, goal: null, turn: 0, wonFor: null,
 };
 moveTo(body, [room[who].x, room[who].y]);
@@ -60,7 +61,19 @@ const { points, springs, time, calm } = body;
 const yaw = springs.yaw.value;
 return { trunk: trunkOf(body), neck: points.neck, ahead: Math.cos(yaw), open: Math.sin(yaw), time: calm ? 0 : time };
 }
+function scarfOf({ who }, scarf) {
+if (who !== 'hero' || !scarf?.worn) return PLAIN;
+return { steps: Math.max(1, grownBy(scarf.won ?? 0)), worn: scarf.worn, ready: Boolean(scarf.ready) };
+}
+function wear(body, scarf) {
+const { steps } = body.scarf;
+body.scarf = scarfOf(body, scarf);
+if (body.scarf.steps === steps) return;
+body.cloth = createHeroCloth(body.scarf.steps);
+body.cloth.lay(clothBody(body));
+}
 function step(body, seconds, sight) {
+wear(body, sight.scarf);
 if (seconds <= 0 || sight.waits) return;
 Object.assign(body, { calm: sight.calm, time: body.time + seconds });
 stepMode(body, seconds, sight.hole);

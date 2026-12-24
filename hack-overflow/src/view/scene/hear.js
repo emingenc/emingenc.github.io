@@ -1,5 +1,6 @@
 import { ROOMS, roomById } from '../../core/levels.js';
-import { sectorColour } from '../palette.js';
+import { powerColour, sectorColour } from '../palette.js';
+import { middleOf } from './board-hero.js';
 const DIVE = {
 noise: { seconds: 0.7, volume: 0.1, highpass: 120, lowpass: 900, to: 5000 },
 tone: { from: 110, to: 440, seconds: 0.6, type: 'triangle', volume: 0.12 },
@@ -25,6 +26,13 @@ noise: { seconds: 0.35, volume: 0.2, highpass: 200, lowpass: 5000, to: 700 },
 };
 const REVEAL = { notes: 4, base: 392, wait: 0.45, room: 0.35, gap: 0.06, tone: { seconds: 0.26, type: 'triangle', volume: 0.12 } };
 const STAR = { base: 523, step: 2, tone: { seconds: 0.18, type: 'triangle', volume: 0.12 } };
+const WON = {
+kick: { up: [0, -1], pixels: 5 }, sparks: 22,
+burst: { speed: 6, size: 0.09, life: 0.8 },
+ring: { inner: 0.95, radius: 1.7, seconds: 0.45, width: 0.1 },
+notes: '0 4 7 12'.split(' ').map(Number), base: 392, gap: 0.09, tone: { seconds: 0.3, type: 'triangle', volume: 0.14 },
+};
+const WORN = { ring: { radius: 1.3, seconds: 0.35, width: 0.12 }, base: 392, tone: { seconds: 0.14, type: 'triangle', volume: 0.1 } };
 const REFUSED = { from: 150, to: 90, seconds: 0.16, type: 'square', volume: 0.12, lowpass: 900 };
 function playTone(sound, { from, ...look }) {
 sound.tone(from, look);
@@ -89,13 +97,27 @@ sound.tone(sound.note(i * 2 + room, REVEAL.base), { ...REVEAL.tone, delay });
 function onKernelOpen(scene) {
 scene.kernel = { hidden: false, age: 0 };
 }
+const heroPlace = ({ board }) => middleOf(roomById(board.here));
+function onPowerWon({ kit: { effects, sound }, board }, { name }, state) {
+const at = heroPlace(state);
+const colour = powerColour(name);
+effects.kick(WON.kick.up, WON.kick.pixels);
+effects.burst(at, WON.sparks, { ...WON.burst, colour });
+effects.ring(at, { ...WON.ring, colour });
+WON.notes.forEach((note, i) => sound.tone(sound.note(note, WON.base), { ...WON.tone, delay: i * WON.gap }));
+board.cheer();
+}
+function onWorn({ kit: { effects, sound } }, { name }, state) {
+effects.ring(heroPlace(state), { ...WORN.ring, colour: powerColour(name) });
+sound.tone(WORN.base, WORN.tone);
+}
 function onRefused(scene, event) {
 scene.refused = { room: event.room, age: 0 };
 playTone(scene.kit.sound, REFUSED);
 }
 const HANDLERS = {
 flight: onFlight, 'room-enter': onRoomEnter, 'lock-cleared': onLockCleared, arrive: onArrive,
-'rooms-opened': onRoomsOpened, 'kernel-open': onKernelOpen, refused: onRefused,
+'rooms-opened': onRoomsOpened, 'kernel-open': onKernelOpen, 'power-won': onPowerWon, worn: onWorn, refused: onRefused,
 };
 export function hearEvent(scene, event, state) {
 HANDLERS[event.type]?.(scene, event, state);

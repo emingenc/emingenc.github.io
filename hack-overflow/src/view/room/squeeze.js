@@ -1,38 +1,11 @@
-import { edgesOf } from '../../core/geometry.js';
 import { foeIsOpen, sizeOf } from '../../core/room.js';
-import { mix, smooth } from '../cast/springs.js';
-import { COLOURS, foeColour } from '../palette.js';
-import { bubbleOf, reachOf, traceBubble } from './bubble.js';
+import { COLOURS } from '../palette.js';
+import { bubbleOf, traceBubble } from './bubble.js';
 import { RING_RADIUS } from './gauge.js';
 import { fill, stroke, traceShape } from './trace.js';
-const LIGHT = { seconds: 0.36, steps: 6, dim: 0.3, thin: 0.05, wide: 0.13, most: 2 };
-const GLOW = { seconds: 0.2, width: 0.2, alpha: 0.7 };
+const GLOW = { seconds: 0.35, width: 0.2, alpha: 0.7 };
 const BLINK = { seconds: 0.5, alpha: 0.42 };
-const LIFE = Math.max(LIGHT.seconds + GLOW.seconds, BLINK.seconds);
-function addPoint(ctx, bubble, { left, top, done }) {
-const [middle, high] = bubble.at;
-const far = Math.hypot(left - middle, top - high) || 1;
-const way = [(left - middle) / far, (top - high) / far];
-const reach = mix(far, reachOf(bubble, way), done);
-ctx.lineTo(middle + way[0] * reach, high + way[1] * reach);
-}
-function traceLight(ctx, { shape, foe }, done) {
-const bubble = bubbleOf(foe, RING_RADIUS * sizeOf(foe));
-ctx.beginPath();
-for (const [from, to] of edgesOf(shape)) {
-for (let i = 0; i < LIGHT.steps; i++) {
-const part = i / LIGHT.steps;
-addPoint(ctx, bubble, { left: mix(from[0], to[0], part), top: mix(from[1], to[1], part), done });
-}
-}
-ctx.closePath();
-}
-function drawLight(ctx, way, age) {
-const done = smooth(age / LIGHT.seconds);
-ctx.globalAlpha = mix(LIGHT.dim, 1, done);
-traceLight(ctx, way, done);
-stroke(ctx, foeColour(way.foe.key), mix(LIGHT.thin, LIGHT.wide, done));
-}
+const LIFE = Math.max(GLOW.seconds, BLINK.seconds);
 function drawGlow(ctx, foe, age) {
 ctx.globalAlpha = GLOW.alpha * (1 - age / GLOW.seconds);
 traceBubble(ctx, bubbleOf(foe, RING_RADIUS * sizeOf(foe)));
@@ -47,12 +20,8 @@ fill(ctx, COLOURS.dim, BLINK.alpha * left);
 function drawRun(ctx, room, { pocket, age, between }) {
 if (!room.pockets.includes(pocket)) return;
 if (between) drawBlink(ctx, pocket.shape, age);
-const foes = room.foes.filter((foe) => foe.pocket === pocket && foeIsOpen(room, foe));
-const glowFrom = foes.length > LIGHT.most ? 0 : LIGHT.seconds;
-for (const foe of foes) {
-if (age < glowFrom) drawLight(ctx, { shape: pocket.shape, foe }, age);
-else if (age < glowFrom + GLOW.seconds) drawGlow(ctx, foe, age - glowFrom);
-}
+if (age >= GLOW.seconds) return;
+for (const foe of room.foes) if (foe.pocket === pocket && foeIsOpen(room, foe)) drawGlow(ctx, foe, age);
 }
 export function createSqueeze(calm) {
 const byRoom = new WeakMap();

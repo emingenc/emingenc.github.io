@@ -1,5 +1,7 @@
+import { SECTORS } from '../../core/levels.js';
+import { POWER_NAMES, powerOf } from '../../core/room/powers.js';
 import { retireRule, teachesTwist } from './lessons.js';
-import { NOTE_SECONDS } from './numbers.js';
+import { NOTE_SECONDS, POWER_SECONDS } from './numbers.js';
 const BLOWS = {
 foe: { hero: 'YOU HIT A GHOST', twin: 'YOUR TWIN HIT A GHOST' },
 boss: { hero: 'YOU HIT THE BOSS', twin: 'YOUR TWIN HIT THE BOSS' },
@@ -20,8 +22,21 @@ if (!hearts) return 'NO LIVES LEFT. START AGAIN.';
 const lives = hearts === 1 ? '1 LIFE LEFT' : `${hearts} LIVES LEFT`;
 return advice ? `${lives}.${advice}` : lives;
 }
-export function noteHit(layer, { by, who }) {
-say(layer, { words: { title: BLOWS[by][who], line: livesLeft(layer.room.hearts, ADVICE[by]), colour: 'red' } });
+const powerColour = (name) => SECTORS[POWER_NAMES.indexOf(name)].colour;
+const struckWords = ({ room }, { by, who }) => (
+{ title: BLOWS[by][who], line: livesLeft(room.hearts, ADVICE[by]), colour: 'red' }
+);
+const savedWords = ({ spec: { power } }) => (
+{ title: `${powerOf(power).words.title}: NO LIFE LOST`, line: 'THE NEXT HIT COSTS A LIFE', colour: powerColour(power) }
+);
+export function noteHit(layer, blow) {
+say(layer, { words: (blow.saved ? savedWords : struckWords)(layer, blow) });
+}
+const usedWords = ({ title }) => ({ title: `${title} IS USED UP`, line: 'ONE USE IN EACH LAYER' });
+export function notePower(layer, name) {
+const { words } = powerOf(name);
+const now = layer.room.charge > 0 ? words : usedWords(words);
+say(layer, { left: POWER_SECONDS.told, words: { ...now, colour: powerColour(name) } });
 }
 export function dropCutNote(layer) {
 if (layer.note?.aboutCut) layer.note = null;

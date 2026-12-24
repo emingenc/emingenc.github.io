@@ -1,11 +1,12 @@
 import { ECHOES } from '../../core/families.js';
+import { wonPowers } from '../../core/growth.js';
 import { ROOMS } from '../../core/levels.js';
 import { RUNG } from '../../core/skill.js';
 import { countOf, isObject, isText, keptEntries, listOf } from './values.js';
 const LOCKS = new Set(ROOMS.map(({ id }) => id));
 const PROBLEMS = new Set([...LOCKS, ...ECHOES]);
 export function newRecord() {
-return { version: 2, mix: 0, locks: {}, cleared: {}, told: [], sound: true, ended: false, looks: {}, open: {}, echo: null };
+return { version: 2, mix: 0, locks: {}, cleared: {}, told: [], sound: true, ended: false, looks: {}, open: {}, echo: null, worn: null };
 }
 function repairLook(value) {
 if (!isObject(value)) return null;
@@ -33,10 +34,12 @@ export function repairRecord(data) {
 const stored = isObject(data) ? data : {};
 const looks = keptEntries(stored.looks, PROBLEMS, repairLook);
 const isWaiting = ECHOES.includes(stored.echo) && !looks[stored.echo]?.n;
+const locks = keptEntries(stored.locks, LOCKS, repairLock);
 return {
 ...newRecord(),
 mix: countOf(stored.mix),
-locks: keptEntries(stored.locks, LOCKS, repairLock),
+locks,
+worn: wonPowers({ locks }).includes(stored.worn) ? stored.worn : null,
 cleared: keptEntries(stored.cleared, LOCKS, (value) => (value === true ? true : null)),
 told: listOf(stored.told).filter(isText),
 sound: stored.sound !== false,

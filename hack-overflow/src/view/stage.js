@@ -1,19 +1,22 @@
 const MAX_RATIO = 2;
 const START_CAMERA = { x: 0, y: 0, s: 40 };
-export function createStage(canvas, win) {
+export function cameraOn(ctx, size) {
 const stage = {
-ctx: canvas.getContext('2d'),
-size: { width: 0, height: 0, ratio: 1 },
+ctx, size,
 camera: { ...START_CAMERA },
 shift: { x: 0, y: 0 },
 world: null,
 veil: 1,
-fit: () => fitCanvas(canvas, win, stage.size),
 useFrame: (frame) => useFrame(stage, frame),
 usePixels: () => usePixels(stage),
 pointIn: (frame, pixel) => pointIn(stage, frame, pixel),
 pixelOf: (frame, point) => pixelOf(stage, frame, point),
 };
+return stage;
+}
+export function createStage(canvas, win) {
+const stage = cameraOn(canvas.getContext('2d'), { width: 0, height: 0, ratio: 1 });
+stage.fit = () => fitCanvas(canvas, win, stage.size);
 stage.fit();
 return stage;
 }

@@ -5,6 +5,7 @@ import { isSolved } from '../record.js';
 import { worseLook } from '../record/merge.js';
 import { NO_STARS, recordChanged } from './board-state.js';
 import { startFlight } from './flights.js';
+import { takeGift } from './powers.js';
 function openScreen(flow, lock) {
 const { state } = flow;
 state.mode = 'lock';
@@ -73,10 +74,11 @@ return { kept, clears: 1, outcome: {} };
 function solveRoom({ record, board }, { id }, look) {
 const isFirst = !isSolved(record, id);
 const kept = isFirst ? closeLook(record, id, look) : look;
+const gift = isFirst ? takeGift(record, id) : null;
 const { clears, best } = record.locks[id] ?? { clears: 0, best: null };
 record.locks[id] = { clears: clears + 1, best: betterLook(best, kept) };
 delete record.cleared[id];
-const outcome = { solved: isFirst ? id : null, openBefore: board.open, earned: { id, before: board.stars[id] ?? NO_STARS } };
+const outcome = { solved: isFirst ? id : null, gift, openBefore: board.open, earned: { id, before: board.stars[id] ?? NO_STARS } };
 return { kept, clears: clears + 1, outcome };
 }
 const SOLVES = { lock: solveRoom, card: solveRoom, echo: solveEcho };

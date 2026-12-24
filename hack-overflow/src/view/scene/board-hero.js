@@ -66,7 +66,7 @@ export function mapStandOf(room) {
 if (!STANDS.has(room.id)) STANDS.set(room.id, findStand(room));
 return STANDS.get(room.id);
 }
-function middleOf(room) {
+export function middleOf(room) {
 const { at, up, size } = mapStandOf(room);
 return [at[0] + up[0] * HERO.body * size, at[1] + up[1] * HERO.body * size];
 }
@@ -219,10 +219,13 @@ const memory = { calm, room: null, from: null, body: null, lived: 0 };
 return {
 step(seconds, pen) {
 remember(memory, pen);
-if (pen.state.run || (calm && memory.lived > CALM.settle)) return;
+if (pen.state.run) return;
+bodyIn(memory, roomById(pen.state.board.here)).wear({ ...pen.state.growth, ready: true });
+if (calm && memory.lived > CALM.settle) return;
 memory.lived += seconds;
 bodyIn(memory, roomById(pen.state.board.here)).step(seconds);
 },
+cheer: () => memory.body?.hero.cheer(),
 draw(pen) {
 if (pen.state.run) remember(memory, pen);
 const elapsed = leapOf(memory, pen);

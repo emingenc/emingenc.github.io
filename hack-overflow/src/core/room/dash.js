@@ -1,9 +1,10 @@
 import { centerOf, segmentDistance, sideOf } from '../geometry.js';
 import { dashPaths } from './aside.js';
-import { settle } from './burst.js';
+import { settle, take } from './burst.js';
 import { claim, cutPockets } from './cut.js';
 import { keepInside } from './foes.js';
 import { hurt } from './hurt.js';
+import { isPassed, landingOf, openLine } from './powers.js';
 import { RULES, UNMEASURED, livePockets, radiusOf, waitingPockets } from './rules.js';
 import { squashSpiders } from './spiders.js';
 const STRUCK_SEEN = 1.4;
@@ -15,7 +16,8 @@ return false;
 }
 const paths = dashPaths(room, target);
 if (!paths) return false;
-room.dash = { paths, time: 0, sliced: [] };
+const places = new Map(room.foes.map((foe) => [foe.id, { x: foe.x, y: foe.y }]));
+room.dash = { paths, time: 0, sliced: [], places };
 for (const foe of room.foes) foe.near = UNMEASURED;
 room.events.push({ type: 'dash', paths });
 return true;
@@ -24,10 +26,12 @@ const pointOn = (path, done) => [path.from[0] + path.dir[0] * done, path.from[1]
 function goesThrough(room, path, foe) {
 const { sliced } = room.dash;
 if (sliced.includes(foe)) return true;
-if (!room.twist.slices(room, foe)) return false;
+if (!isPassed(room, foe)) return false;
+const isRule = room.twist.slices(room, foe);
+if (!isRule) openLine(room, foe);
 sliced.push(foe);
 room.events.push({ type: 'slice', id: foe.id, x: foe.x, y: foe.y, dir: path.dir });
-room.twist.slice(room, foe);
+(isRule ? room.twist.slice : take)(room, foe);
 return true;
 }
 function flyPath(room, path) {
@@ -57,31 +61,32 @@ return freed.map((shape) => claim(room, { shape, slide: slideAway(path, shape), 
 }
 function touchDown(room, paths) {
 room.dash = null;
-const { lines, patch, mark } = room.twist.landing(room, paths);
+const { lines, patch, mark, power } = landingOf(room, paths);
 Object.assign(room, patch);
+if (power) room.events.push(power);
 for (const path of paths) Object.assign(room[path.who], { x: path.to[0], y: path.to[1] });
 for (const foe of room.foes) foe.seen = Math.max(foe.seen, room.lit);
 room.lit = 0;
-return { lines: [...paths, ...lines], mark };
+return { lines: [...paths, ...lines], mark, power };
 }
 const closeTo = (room) => room.foes.filter((foe) => (
 foe.near < radiusOf(foe) + RULES.near && !room.dash.sliced.includes(foe) && !room.twist.slices(room, foe)));
 function land(room) {
-const { paths, sliced } = room.dash;
+const { paths, sliced, places } = room.dash;
 const passed = closeTo(room);
 const before = room.pockets;
-const { lines, mark } = touchDown(room, paths);
+const { lines, mark, power } = touchDown(room, paths);
 room.landed = room.time;
 room.cuts += 1;
 const parts = lines.flatMap((line) => cutAlong(room, line));
 squashSpiders(room, parts);
 const gain = parts.reduce((sum, part) => sum + part.share, 0);
 const smaller = room.pockets.filter((pocket) => !before.includes(pocket));
-const answered = Boolean(mark) || sliced.length > 0;
+const answered = Boolean(mark ?? power) || sliced.length > 0;
 room.events.push({ type: 'cut', paths, gain, parts, smaller, near: passed.map((foe) => [foe.x, foe.y]), mark, answered });
 for (const foe of room.foes) keepInside(room, foe);
 room.chain = 0;
-settle(room);
+settle(room, places);
 }
 export function advanceDash(room, seconds) {
 if (!room.dash) return;

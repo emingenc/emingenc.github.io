@@ -9,8 +9,8 @@ return left[0].boss ? 'ONLY ITS BOSS IS LEFT' : '1 ROOM LEFT';
 }
 const doneWords = (sector) => `${SECTORS[sector].place}\nALL ${roomsOf(sector).length} ROOMS ARE OPEN`;
 export function callFrom(board) {
-const { next, arrived, wave } = board;
-if (next !== null && arrived < NEXT_PLACE) return { sector: wave.sector, words: doneWords(wave.sector) };
+const { next, arrived, done } = board;
+if (next !== null && arrived < NEXT_PLACE) return { sector: done, words: doneWords(done) };
 const sector = next ?? nextSector(board);
 if (sector === null) return null;
 const lead = next === null ? 'WAKE' : 'NOW WAKE';
