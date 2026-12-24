@@ -41,7 +41,7 @@
   },
   "outcomes": {
     "lead": {
-      "text": "Emin's results come from his earlier jobs. The largest number is Vivoo, where throughput rose 300%.",
+      "text": "Emin's results come from his earlier jobs. The largest are from Vivoo: throughput rose 300%, and computer vision inference fell from 28s to under 7s.",
       "rows": [
         7
       ]
@@ -52,11 +52,11 @@
         "row": 6
       },
       {
-        "text": "At Vivoo, raised throughput by 300% by moving image processing workflows into AWS Step Functions with parallelism.",
+        "text": "At Vivoo, raised throughput by 300% by moving image processing workflows into AWS Step Functions with parallelism, and cut computer vision inference from 28s to under 7s.",
         "row": 7
       },
       {
-        "text": "At Novit AI, built a full-stack satellite imagery platform with Django and Vue.js to detect and track maritime vessels.",
+        "text": "At Novit AI, built a satellite imagery platform that detects and tracks maritime vessels, and cut development cycles by 40% by moving C++ pipelines to Python and TensorRT.",
         "row": 8
       },
       {
@@ -93,7 +93,8 @@
         "Built an internal R&D validation tool using React and AWS Lambda for real-time testing and monitoring of CV models.",
         "Optimized Python-based Lambda functions and integrated SQS/SNS for asynchronous sample processing and notifications.",
         "Reduced computer vision inference latency from 28s to <7s through pipeline optimization and efficient model serving."
-      ]
+      ],
+      "quoted": [0, 3]
     },
     {
       "company": "Novit AI",
@@ -109,6 +110,7 @@
         "Managed end-to-end edge device lifecycle: SSH provisioning, hardware flashing, and Docker Compose deployment.",
         "Led technical interviews for the ML team and mentored 5+ new hires on computer vision and full-stack best practices."
       ],
+      "quoted": [0, 2],
       "aka": "Archangel Autonomy"
     },
     {
@@ -149,6 +151,6 @@
     "G1 Voice AI": "Redis-based controller + Voice-AI assistant with LangGraph for real-time interaction. Hackathon winner. 25 stars.",
     "UltraFocus": "End-to-end Next.js productivity platform with canvas tools, Stripe payments, and LangGraph-powered AI agents.",
     "LLM Adaptive Router": "Python package for dynamic model selection based on query content, using vector search + LLM-based selection. On PyPI.",
-    "Total": "46 repos, 253 GitHub stars across Python, TypeScript, Dart, C, and more."
+    "Total": "46 repos, 250+ GitHub stars across Python, TypeScript, Dart, C, and more."
   }
 }

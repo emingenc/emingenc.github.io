@@ -15,7 +15,7 @@ Keywords: game, play, playable, arcade, platformer, hack-overflow
 
 | id             | name             | path            | what it is                                                     |
 |----------------|------------------|-----------------|-----------------------------------------------------------------|
-| hack-overflow  | HACK://OVERFLOW  | /hack-overflow/ | Cut dark rooms with one tap, then open each lock with one line of Python |
+| hack-overflow  | HACK://OVERFLOW  | /hack-overflow/ | Cut dark rooms with one tap, then open each lock with a short Python program |
 
 `public/hack-overflow/` holds the web build (`npm run build` in the
 private `emingenc/hack-overflow` repo's `web/`), copied verbatim. See AGENTS.md for how
