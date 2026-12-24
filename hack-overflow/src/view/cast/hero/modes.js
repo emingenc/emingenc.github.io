@@ -11,7 +11,7 @@ const TUMBLE = { least: 0.28, speed: 36, tuck: 0.3, rise: 0.9 };
 const BLOW = { near: 1.3, up: 1, aside: 0.5, thrown: 0.4, flight: -0.5 };
 const SNATCH = 2.5;
 const FALL = { seconds: 0.95, still: 0.5, far: 0.9, turn: 0.9, whole: 0.3 };
-const LEAP = { from: 0.3, seconds: 0.28, tuck: 0.25, small: 0.13 };
+const LEAP = { from: 0.3, seconds: 0.28, tuck: 0.25, small: 0.13, loose: 0.1 };
 const NEARLY_BACK = 2.5;
 const LEANING = 0.1;
 const valuesOf = (springs) => springs.map(({ value }) => value);
@@ -127,4 +127,11 @@ if (mode === 'build') return hold(since / BUILD.seconds, 0, 1);
 if (mode === 'fall') return hold(1 - (since - FALL.whole) / (FALL.seconds - FALL.whole), 0, 1);
 return 1;
 }
+const HOLDS = {
+dash: ({ points }) => points.tip,
+tumble: ({ points, stand, since, lasts }) => mixPoint(points.hip, stand.at, smooth(since / lasts)),
+fall: ({ points }) => points.hip,
+leap: ({ points, stand, since }) => mixPoint(stand.at, points.hip, smooth(since / LEAP.loose)),
+};
+export const heldAt = (body) => HOLDS[body.mode]?.(body) ?? body.stand.at;
 export const sizeOf = ({ mode, since }) => (mode === 'leap' ? mix(1, LEAP.small, hold(since / LEAP.seconds, 0, 1) ** 2) : 1);

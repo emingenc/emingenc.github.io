@@ -13,6 +13,10 @@ grow: index ? 0 : 1, losses: 0, presses: 0, idle: 0, ghost: null, lessons: [],
 ...freshRoom(run.id, index, 0),
 };
 }
+export function dressLayer(run) {
+const layer = liveLayer(run);
+if (layerSpec(run.id, layer.index).twist !== layer.spec.twist) Object.assign(layer, freshRoom(run.id, layer.index, layer.losses));
+}
 export function restartLayer(flow) {
 const { run } = flow.state;
 const layer = liveLayer(run);

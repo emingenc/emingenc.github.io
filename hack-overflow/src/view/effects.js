@@ -18,12 +18,10 @@ const SPARK_FADE = 1.6;
 const SPARK_SHRUNK = 0.3;
 const RING = { radius: 1.2, seconds: 0.35, colour: COLOURS.teal, width: 0.12 };
 const RING_GROWTH = { start: 0.25, ease: 3, thinnest: 0.02 };
-const WORD = { colour: COLOURS.ink, size: 0.7 };
-const WORD_LIFE = 0.8;
-const WORD_RISE = 1.4;
-export const WORD_CLIMB = WORD_LIFE * WORD_RISE;
-const WORD_FADE = 2.5;
-const PLATE = { alpha: 0.72, side: 0.25, high: 1.1 };
+const WORD = { colour: COLOURS.ink, size: 0.7, seconds: 1, rise: 1.12 };
+export const WORD_CLIMB = WORD.seconds * WORD.rise;
+const WORD_FADE = 0.15;
+export const PLATE = { alpha: 0.85, side: 0.25, high: 1.1 };
 const vary = ({ least, range }) => least + Math.random() * range;
 function makeSpark(at, look) {
 const { dir, spread } = look;
@@ -62,7 +60,7 @@ ctx.stroke();
 }
 function drawWord(ctx, word) {
 const { text, colour, size, left } = word;
-const shown = Math.min(1, left * WORD_FADE);
+const shown = Math.min(1, left / WORD_FADE);
 ctx.font = `${size}px ${FONT}`;
 const wide = ctx.measureText(text).width + 2 * PLATE.side * size;
 const high = PLATE.high * size;
@@ -73,12 +71,14 @@ ctx.globalAlpha = shown;
 ctx.fillStyle = colour;
 ctx.fillText(text, word.x, word.y);
 }
-function drawLive(ctx, { sparks, rings, words }) {
+function drawLight(ctx, { sparks, rings }) {
 ctx.save();
 ctx.globalCompositeOperation = 'lighter';
 for (const spark of sparks) drawSpark(ctx, spark);
 for (const ring of rings) drawRing(ctx, ring);
 ctx.restore();
+}
+function drawWords(ctx, { words }) {
 ctx.save();
 ctx.textAlign = 'center';
 ctx.textBaseline = 'middle';
@@ -127,11 +127,13 @@ for (let i = 0; i < total; i++) live.sparks.push(makeSpark(at, full));
 },
 ring: (at, look) => live.rings.push(makeRing(at, look)),
 word(at, text, look) {
-live.words = [{ x: at[0], y: at[1], text, rise: WORD_RISE, ...WORD, ...look, left: WORD_LIFE }];
+const { seconds, ...rest } = { ...WORD, ...look };
+live.words = [{ x: at[0], y: at[1], text, ...rest, left: seconds }];
 },
 step: (seconds) => stepLive(live, seconds),
 rebase: (from, to) => rebaseLive(live, from, to),
-draw: (ctx) => drawLive(ctx, live),
+drawLight: (ctx) => drawLight(ctx, live),
+drawWords: (ctx) => drawWords(ctx, live),
 };
 }
 function trembleOf({ hold, quaking }) {
@@ -212,9 +214,9 @@ const simulated = clock.step(seconds);
 live.step(simulated);
 return simulated;
 }
-function drawThings(stage, live, frame) {
+function drawThings(stage, frame, draw) {
 stage.useFrame(frame);
-live.draw(stage.ctx);
+draw(stage.ctx);
 stage.usePixels();
 }
 export function createEffects(calm) {
@@ -233,7 +235,8 @@ rebase(to) {
 live.rebase(effects.frame, to);
 effects.frame = to;
 },
-draw: (stage) => drawThings(stage, live, effects.frame),
+draw: (stage) => drawThings(stage, effects.frame, live.drawLight),
+drawWords: (stage) => drawThings(stage, effects.frame, live.drawWords),
 drawLight: (stage) => drawFlash(stage, screen.light),
 };
 return effects;

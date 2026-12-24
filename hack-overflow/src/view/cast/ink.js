@@ -15,9 +15,8 @@ export function createRamp(from, to) {
 const ramp = Array.from({ length: RAMP_STEPS + 1 }, (_, i) => mixColour(from, to, i / RAMP_STEPS));
 return (done) => ramp[Math.round(Math.max(0, Math.min(1, done)) * RAMP_STEPS)];
 }
-export function traceSoft(ctx, points) {
+export function addSoft(ctx, points) {
 const last = points.at(-1);
-ctx.beginPath();
 ctx.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2);
 points.forEach((point, i) => {
 const next = points[(i + 1) % points.length];
@@ -25,9 +24,16 @@ ctx.quadraticCurveTo(point[0], point[1], (point[0] + next[0]) / 2, (point[1] + n
 });
 ctx.closePath();
 }
+export function traceSoft(ctx, points) {
+ctx.beginPath();
+addSoft(ctx, points);
+}
+export function addBones(ctx, points) {
+points.forEach(([left, top], i) => (i ? ctx.lineTo(left, top) : ctx.moveTo(left, top)));
+}
 export function traceBones(ctx, points) {
 ctx.beginPath();
-points.forEach(([left, top], i) => (i ? ctx.lineTo(left, top) : ctx.moveTo(left, top)));
+addBones(ctx, points);
 }
 function addWedge(ctx, [from, to], wide) {
 const [dx, dy] = [to[0] - from[0], to[1] - from[1]];

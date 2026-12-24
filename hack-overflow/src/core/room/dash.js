@@ -4,10 +4,9 @@ import { settle } from './burst.js';
 import { claim, cutPockets } from './cut.js';
 import { keepInside } from './foes.js';
 import { hurt } from './hurt.js';
-import { RULES, UNMEASURED, foesIn } from './rules.js';
+import { RULES, UNMEASURED, livePockets, radiusOf, waitingPockets } from './rules.js';
 import { squashSpiders } from './spiders.js';
 const STRUCK_SEEN = 1.4;
-const CUT_SEEN = 0.8;
 export function startDash(room, target) {
 if (room.over) return false;
 if (room.dash) {
@@ -16,20 +15,29 @@ return false;
 }
 const paths = dashPaths(room, target);
 if (!paths) return false;
-room.dash = { paths, time: 0 };
+room.dash = { paths, time: 0, sliced: [] };
 for (const foe of room.foes) foe.near = UNMEASURED;
 room.events.push({ type: 'dash', paths });
 return true;
 }
 const pointOn = (path, done) => [path.from[0] + path.dir[0] * done, path.from[1] + path.dir[1] * done];
+function goesThrough(room, path, foe) {
+const { sliced } = room.dash;
+if (sliced.includes(foe)) return true;
+if (!room.twist.slices(room, foe)) return false;
+sliced.push(foe);
+room.events.push({ type: 'slice', id: foe.id, x: foe.x, y: foe.y, dir: path.dir });
+room.twist.slice(room, foe);
+return true;
+}
 function flyPath(room, path) {
 const from = pointOn(path, path.done);
 path.done = Math.min(path.length, room.dash.time * RULES.dash);
 path.head = pointOn(path, path.done);
-for (const foe of room.foes) {
+for (const foe of [...room.foes]) {
 const gap = segmentDistance([foe.x, foe.y], { from, to: path.head });
 foe.near = Math.min(foe.near, gap);
-if (gap < RULES.radius) return foe;
+if (gap < radiusOf(foe) && !goesThrough(room, path, foe)) return foe;
 }
 return null;
 }
@@ -43,27 +51,34 @@ for (const foe of foes) foe.pocket = home;
 return home;
 }
 function cutAlong(room, path) {
-const before = room.pockets.map((pocket) => ({ pocket, shape: pocket.shape, foes: foesIn(room.foes, pocket) }));
-const { kept, freed } = cutPockets(before, path);
-room.pockets = kept.map(moveIn);
+const { kept, freed } = cutPockets(livePockets(room), path);
+room.pockets = [...waitingPockets(room), ...kept].map(moveIn);
 return freed.map((shape) => claim(room, { shape, slide: slideAway(path, shape), burst: false }));
 }
-function land(room) {
-const { paths } = room.dash;
-const before = room.pockets;
+function touchDown(room, paths) {
 room.dash = null;
+const { lines, patch, mark } = room.twist.landing(room, paths);
+Object.assign(room, patch);
+for (const path of paths) Object.assign(room[path.who], { x: path.to[0], y: path.to[1] });
+for (const foe of room.foes) foe.seen = Math.max(foe.seen, room.lit);
+room.lit = 0;
+return { lines: [...paths, ...lines], mark };
+}
+const closeTo = (room) => room.foes.filter((foe) => (
+foe.near < radiusOf(foe) + RULES.near && !room.dash.sliced.includes(foe) && !room.twist.slices(room, foe)));
+function land(room) {
+const { paths, sliced } = room.dash;
+const passed = closeTo(room);
+const before = room.pockets;
+const { lines, mark } = touchDown(room, paths);
 room.landed = room.time;
 room.cuts += 1;
-const parts = paths.flatMap((path) => {
-Object.assign(room[path.who], { x: path.to[0], y: path.to[1] });
-return cutAlong(room, path);
-});
+const parts = lines.flatMap((line) => cutAlong(room, line));
 squashSpiders(room, parts);
-const passed = room.foes.filter((foe) => foe.near < RULES.radius + RULES.near);
-for (const foe of room.foes) foe.seen = Math.max(foe.seen, CUT_SEEN);
 const gain = parts.reduce((sum, part) => sum + part.share, 0);
 const smaller = room.pockets.filter((pocket) => !before.includes(pocket));
-room.events.push({ type: 'cut', paths, gain, parts, smaller, near: passed.map((foe) => [foe.x, foe.y]) });
+const answered = Boolean(mark) || sliced.length > 0;
+room.events.push({ type: 'cut', paths, gain, parts, smaller, near: passed.map((foe) => [foe.x, foe.y]), mark, answered });
 for (const foe of room.foes) keepInside(room, foe);
 room.chain = 0;
 settle(room);
@@ -76,7 +91,7 @@ for (const path of room.dash.paths) {
 const struck = flyPath(room, path);
 if (struck) {
 struck.seen = STRUCK_SEEN;
-hurt(room, { x: struck.x, y: struck.y, by: 'foe', who: path.who });
+hurt(room, { x: struck.x, y: struck.y, by: struck.boss ? 'boss' : 'foe', who: path.who });
 return;
 }
 if (path.done < path.length) landed = false;

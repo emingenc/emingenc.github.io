@@ -164,9 +164,5 @@ drawRestart(pen);
 }
 export function createHud(calm) {
 const motion = createHudMotion(calm);
-return {
-step: motion.step,
-draw: (pen) => drawHud(pen, motion),
-drawTitle: (pen) => drawLarge(pen, (large) => drawWordmark(large, motion)),
-};
+return { step: motion.step, draw: (pen) => drawHud(pen, motion) };
 }

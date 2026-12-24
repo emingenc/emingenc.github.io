@@ -6,13 +6,14 @@ import { frameOfRoom, recordChanged } from './board-state.js';
 import { layerTarget, spotTarget, startFlight } from './flights.js';
 import { isNew, stepHelp } from './hints.js';
 import { flyHome } from './home.js';
-import { deeperFrame, liveLayer, newLayer, restartLayer, resumeRun } from './layers.js';
+import { deeperFrame, dressLayer, liveLayer, newLayer, restartLayer, resumeRun } from './layers.js';
 import { lessonsOf } from './lessons.js';
 import { flyToLock } from './lock.js';
 import { dropCutNote, noteCut, noteHit } from './notes.js';
 import { PADLOCK_RISE, PAUSE, RESTART_PRESS } from './numbers.js';
 const HEARTS_TOLD = 'hearts';
 function arriveInRoom({ state }) {
+dressLayer(state.run);
 const layer = liveLayer(state.run);
 state.mode = 'room';
 layer.lessons = lessonsOf(state.run, layer.spec, state.record.told);
@@ -102,8 +103,9 @@ if (isNew(flow.state.board) && !layer.room.over) noteCut(layer, cut);
 function onHit(_, layer, blow) {
 noteHit(layer, blow);
 }
-function onBurst(_, layer, { x, y }) {
-layer.hole = [x, y];
+function onBurst(_, layer, { x, y, boss }) {
+if (layer.sealed !== layer.room) layer.hole = [x, y];
+if (boss) layer.sealed = layer.room;
 dropCutNote(layer);
 }
 const REACTIONS = {

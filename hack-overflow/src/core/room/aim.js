@@ -1,8 +1,9 @@
 import { dashPaths, foesTouched } from './aside.js';
 import { burstsOf } from './burst.js';
 import { cutPockets } from './cut.js';
-import { foesIn, pressureIn } from './rules.js';
-import { drifted } from './way.js';
+import { livePockets, pressureIn, radiusOf, waitingPockets } from './rules.js';
+import { bitersAt, isOn } from './spiders.js';
+import { closestPass, drifted } from './way.js';
 const LATE_HAND = 0.2;
 const MOMENT = 0.1;
 const momentsUntil = (late) => Array.from({ length: Math.round(late / MOMENT) + 1 }, (_, i) => i * MOMENT);
@@ -23,17 +24,43 @@ for (const foe of foes) byFoe.set(foe, value);
 }
 return byFoe;
 }
-export function previewAim(room, target, late = LATE_HAND) {
-const paths = dashPaths(room, target);
-if (!paths) return null;
-let pockets = room.pockets.map((pocket) => ({ shape: pocket.shape, foes: foesIn(room.foes, pocket) }));
+const falls = (room, foe) => room.twist.slices(room, foe) && room.twist.fells(room, foe);
+const slicedBy = (room, paths) => room.foes
+.filter((foe) => falls(room, foe) && paths.some((path) => closestPass(room, path, foe) < radiusOf(foe)));
+function pocketsWithout(room, sliced) {
+const all = livePockets(room).map(({ shape, foes }) => ({ shape, foes: foes.filter((foe) => !sliced.includes(foe)) }));
+return { live: all.filter(({ foes }) => foes.length), free: all.filter(({ foes }) => !foes.length).map(({ shape }) => shape) };
+}
+function cutAll(pockets, lines) {
 const gains = [];
-for (const path of paths) {
-const { kept, freed } = cutPockets(pockets, path);
+for (const line of lines) {
+const { kept, freed } = cutPockets(pockets, line);
 pockets = kept;
 gains.push(...freed);
 }
-const idle = !gains.length && pockets.length === room.pockets.length;
+return { pockets, gains };
+}
+function afterCut(room, { paths, lines, patch }) {
+const slices = slicedBy(room, paths);
+const { live, free } = pocketsWithout(room, slices);
+const { pockets, gains } = cutAll(live, [...paths, ...lines]);
+const idle = !slices.length && !gains.length && pockets.length === live.length;
+const after = { ...room, foes: room.foes.filter((foe) => !slices.includes(foe)), ...patch };
+return { slices, gains: [...free, ...gains], parts: gains, idle, pockets, after };
+}
+function bitesOf(room, { paths, parts, left }) {
+return left.length ? bitersAt(room, paths[0].to).filter((spider) => !isOn(room, spider, parts)) : [];
+}
+export function previewAim(room, target, late = LATE_HAND) {
+const paths = dashPaths(room, target);
+if (!paths) return null;
+const { mark, ...change } = room.twist.landing(room, paths);
+const cut = afterCut(room, { paths, ...change });
+const { after, pockets, slices } = cut;
+const { bursts, left } = burstsOf(after, [...waitingPockets(room), ...pockets], slices);
 const hits = foesHit(room, target, late);
-return { paths, hits, gains, idle, pockets, pressure: pressureByFoe(room, pockets), bursts: burstsOf(room, pockets) };
+return {
+...cut, paths, mark, left, hits, bites: hits.length ? [] : bitesOf(room, { ...cut, paths, left }),
+pressure: pressureByFoe(after, pockets), bursts: [...slices, ...bursts],
+};
 }

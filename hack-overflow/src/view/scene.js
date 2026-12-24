@@ -1,12 +1,13 @@
 import { BOARD_FRAME } from '../core/board.js';
+import { smooth } from './cast/springs.js';
 import { wordsFor } from './device.js';
 import { COLOURS } from './palette.js';
 import { createRoomView } from './room-view.js';
-import { createGroup, createStill } from './scene/board-blend.js';
+import { createGroup } from './scene/board-blend.js';
 import { createBoard } from './scene/board.js';
 import { hearEvent } from './scene/hear.js';
 import { createHud } from './scene/hud.js';
-import { darken, dimBoard, drawLayers } from './scene/layers.js';
+import { darken, dimBoard, drawLayers, drawStage } from './scene/layers.js';
 import { createLegend } from './scene/legend.js';
 import { boxOf } from './scene/pen.js';
 import { cameraOf, createSafeAreas, passedOf, restOf, zoomOf } from './scene/screen.js';
@@ -18,7 +19,6 @@ scene.view.step(simulated, state);
 scene.board.step(seconds, state);
 scene.hud.step(seconds, state);
 scene.legend.step(seconds, state);
-scene.words.step(seconds);
 scene.time += seconds;
 scene.kernel.age += seconds;
 if (scene.refused) scene.refused.age += seconds;
@@ -35,7 +35,7 @@ return { left, right, top: safe.top, bottom: height - safe.bottom, middle: (left
 function penOf(scene, state) {
 const { stage, calm } = scene.kit;
 return {
-stage, calm, state, ctx: stage.ctx, view: scene.view, say: scene.say,
+stage, calm, state, ctx: stage.ctx, view: scene.view, say: scene.say, effects: scene.kit.effects,
 time: calm ? 0 : scene.time, refused: scene.refused, kernel: scene.kernel, group: scene.group,
 zoom: zoomOf(scene), passed: (outer, inner) => passedOf(scene, outer, inner), edges: edgesOf(scene), roomBox: null,
 restOf: (layer) => restOf(scene, layer), lightOf: (id) => scene.board.lightOf(id, state),
@@ -66,7 +66,9 @@ return boxOf(stage, frame, room.shape);
 }
 function settled(state) {
 const { flight } = state;
-return Object.create(state, { flight: { value: { ...flight, elapsed: flight.seconds } } });
+const { elapsed, seconds } = flight;
+const dark = 1 - smooth(elapsed / seconds);
+return Object.create(state, { flight: { value: { ...flight, elapsed: seconds, dark } } });
 }
 function paintBoard(scene, pen) {
 pen.showsBoard = showsBoard(pen);
@@ -76,11 +78,11 @@ pen.solved = scene.board.solvedIn(pen.state);
 scene.board.draw(pen);
 dimBoard(pen);
 }
-function paintVeil(scene, pen) {
+function paintVeil(pen) {
 const { veil } = pen.stage;
 if (veil === 1) return;
 darken(pen, 1 - veil);
-scene.hud.drawTitle(pen);
+drawStage(pen);
 }
 function paintFrame(scene, state) {
 const { stage, effects } = scene.kit;
@@ -90,32 +92,33 @@ const pen = penOf(scene, state);
 clear(pen);
 paintBoard(scene, pen);
 drawLayers(pen);
-effects.draw(stage);
+if (state.mode !== 'room') effects.draw(stage);
+effects.drawWords(stage);
 pen.roomBox = roomBoxOf(pen);
 drawGhostLine(pen);
-scene.hud.draw(pen);
 scene.legend.draw(pen);
 scene.words.draw(pen);
 effects.drawLight(stage);
-paintVeil(scene, pen);
+paintVeil(pen);
+darken(pen, state.flight?.dark ?? 0);
+stage.usePixels();
+scene.hud.draw(pen);
 stage.world?.draw(pen);
 }
 function draw(scene, state) {
-const fading = scene.kit.calm ? state.flight : null;
-scene.still.keep(fading);
-paintFrame(scene, fading ? settled(state) : state);
-scene.still.lay(fading);
+paintFrame(scene, scene.kit.calm && state.flight ? settled(state) : state);
 }
 export function createScene(kit) {
 const scene = {
 kit, view: createRoomView(kit), safe: createSafeAreas(kit), board: createBoard(kit.calm), hud: createHud(kit.calm),
 legend: createLegend(kit.calm), say: wordsFor(kit.win),
-group: createGroup(kit), still: createStill(kit), words: createWords(kit.calm),
+group: createGroup(kit), words: createWords(kit.calm),
 time: 0, flight: null, rest: 0, cleared: null, refused: null, kernel: { hidden: false, age: Infinity },
 };
 return {
 step: (seconds, state) => step(scene, seconds, state),
-animate: (seconds, state) => scene.view.animate(seconds, state),
+animate: scene.view.animate,
+stepWords: scene.words.step,
 hear: (event, state) => hearEvent(scene, event, state),
 draw: (state) => draw(scene, state),
 bodiesOf: scene.view.bodiesOf,

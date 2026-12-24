@@ -1,6 +1,6 @@
 import { holds, rimPoint, rimPosition } from '../../core/geometry.js';
 import { COLOURS } from '../palette.js';
-import { drawRays } from './rays.js';
+import { drawCorners, drawRays } from './rays.js';
 import { widestLine } from './slim.js';
 import { TURN, drawCross, paint, stroke, traceLine } from './trace.js';
 const CANCEL = { reach: 0.36, width: 0.13, edge: 0.26 };
@@ -27,7 +27,7 @@ ctx.arc(left, top, radius, 0, TURN);
 paint(ctx, COLOURS.red, calm ? 1 : Math.min(1, room.time / WAY.come));
 }
 function willSquash(preview, at) {
-return Boolean(preview && !preview.hits.length && preview.gains.some((shape) => holds(shape, at)));
+return Boolean(preview && !preview.hits.length && preview.parts.some((shape) => holds(shape, at)));
 }
 export function joltOf(blow, swing) {
 if (!blow || !swing) return null;
@@ -51,6 +51,7 @@ const scared = willSquash(preview, at);
 drawWay(pen, room, spider);
 drawStriker(pen, spider, () => body.draw(pen, { scared }));
 if (scared) drawRays(pen, at);
+if (preview?.bites.includes(spider)) drawCorners(pen, body.pose()?.at ?? at);
 }
 export function drawDash(pen, room) {
 if (!room.dash) return;
@@ -73,7 +74,5 @@ export function drawBodies({ ctx, bodies, jolt }) {
 for (const who of ['twin', 'hero']) bodies[who]?.draw({ ctx, shift: jolt?.who === who ? jolt.shift : null });
 }
 export function drawCancel({ ctx, bodies }) {
-const { hip, neck } = bodies.hero.pose().points;
-const at = [(hip[0] + neck[0]) / 2, (hip[1] + neck[1]) / 2];
-drawCross(ctx, at, { ...CANCEL, colour: COLOURS.ink });
+drawCross(ctx, bodies.hero.pose().chest, { ...CANCEL, colour: COLOURS.ink });
 }

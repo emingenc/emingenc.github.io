@@ -1,5 +1,4 @@
 import { smooth } from '../cast/springs.js';
-import { COLOURS } from '../palette.js';
 export const BLEND = 0.2;
 export function layerShare(flight) {
 if (flight?.kind !== 'dive' && flight?.kind !== 'out') return 1;
@@ -45,29 +44,5 @@ return;
 sheet ??= createSheet(win);
 drawAside(stage, sheet, draw);
 layOver(stage.ctx, sheet.canvas, alpha);
-};
-}
-function paintOld({ canvas, ctx }, stage, { from }) {
-if (from.view === 'spot') {
-ctx.fillStyle = COLOURS.bg;
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-} else {
-ctx.drawImage(stage.ctx.canvas, 0, 0);
-}
-}
-export function createStill({ stage, win }) {
-let sheet = null;
-let held = null;
-return {
-keep(flight) {
-if (!flight || flight === held) return;
-held = flight;
-sheet ??= createSheet(win);
-emptied(sheet, stage.ctx.canvas);
-paintOld(sheet, stage, flight);
-},
-lay(flight) {
-if (flight) layOver(stage.ctx, sheet.canvas, 1 - smooth(flight.elapsed / flight.seconds));
-},
 };
 }

@@ -1,16 +1,18 @@
 import { COLOURS } from '../../palette.js';
-import { TURN } from '../../room/trace.js';
+import { TURN, stroke, traceCrown } from '../../room/trace.js';
 import { createRamp } from '../ink.js';
 import { mix } from '../springs.js';
-import { kindOf } from './kinds.js';
+import { kindOf, lookFor } from './kinds.js';
 import { pressOf } from './press.js';
 import { leanOf } from './rig.js';
 import { REST } from './robe.js';
+import { isWhite } from './states.js';
 import { drawArms, drawNumber } from './worn.js';
 const NIGHT = '#05070d';
 const HOLE = '#010206';
 const TINT = 0.42;
 const RIM = 0.07;
+const STUNG = 0.85;
 const CASING = 0.17;
 const FACE = { top: -0.47, wide: 0.24, brow: -0.37, middle: -0.17, chin: -0.02, turn: 0.035 };
 const EDGE = { width: 0.04, shade: 0.5 };
@@ -19,6 +21,7 @@ const EYE = { apart: 0.11, high: -0.2, wide: 0.053, tall: 0.085, slant: 0.6, loo
 const LID = { shut: 0.3, half: 0.5 };
 const PUDDLE = { base: 0.46, wide: 0.5, tall: 0.14 };
 const ICON = { high: 1.16, middle: 0.04, eyes: 1.3, rim: 0.09 };
+const CROWN = { sits: 0.09, half: 0.3, edge: 0.12 };
 const ramps = new Map();
 const gaze = { left: 0, top: EYE.high, open: 1, size: 1, round: 0, apart: EYE.apart };
 const STILL_EYES = { open: 1, aside: 0 };
@@ -30,7 +33,10 @@ export function clothsOf(colour) {
 if (!ramps.has(colour)) ramps.set(colour, createRamp(colour, COLOURS.ice));
 return ramps.get(colour);
 }
-export const lookOf = (rig, { rim, clothAt }) => ({ rim, cloth: clothAt(rig.slow.value), kind: kindOf(rig.sector) });
+export function lookOf(rig, { rim, clothAt }) {
+const kind = lookFor(rig);
+return { rim: kind.colour ?? rim, cloth: clothAt(rig.slow.value), kind };
+}
 function fillCloth(ctx, cloth) {
 ctx.fillStyle = NIGHT;
 ctx.fill();
@@ -117,11 +123,16 @@ ctx.rotate(axis);
 ctx.scale(1 + STRETCH.along * lunge, 1 - STRETCH.across * lunge);
 ctx.rotate(-axis);
 }
+function comeDown(ctx, { drop, grow }) {
+ctx.translate(0, -drop);
+ctx.scale(grow, grow);
+}
 export function useFoeFrame(ctx, rig) {
 const { foe, normal, along, across, shift, states } = rig;
 const axis = Math.atan2(normal[1], normal[0]);
 ctx.translate(foe.x, foe.y);
-if (rig.press) ctx.transform(...pressOf(rig));
+if (rig.drop) comeDown(ctx, rig);
+else if (rig.press) ctx.transform(...pressOf(rig));
 ctx.translate(shift[0], shift[1]);
 stretchToHero(ctx, states);
 ctx.rotate(axis);
@@ -194,13 +205,32 @@ drawEyes(ctx);
 }
 ctx.restore();
 }
-function drawGhost(ctx, rig, look) {
+function drawRobe(ctx, rig, look) {
 const { rim, kind } = look;
 drawCloth(ctx, rig, look);
 if (kind.wear) kind.wear(ctx, rig, rim);
 else drawCreases(ctx, rig, rim);
 drawArms(ctx, rim, rig.states.fold.value);
 drawFace(ctx, rig, look);
+}
+function drawGhost(ctx, rig, look) {
+const { kind } = look;
+if (kind.face.eyes) {
+kind.wear(ctx, rig);
+kind.face.eyes(ctx, rig);
+} else drawRobe(ctx, rig, look);
+if (isWhite(rig)) drawStung(ctx, rig, kind);
+}
+function drawStung(ctx, rig, kind) {
+ctx.save();
+ctx.globalAlpha *= STUNG;
+ctx.fillStyle = COLOURS.ink;
+if (kind.flash) kind.flash(ctx, rig);
+else {
+kind.trace(ctx, rig);
+ctx.fill();
+}
+ctx.restore();
 }
 export function drawGaze(ctx, look) {
 Object.assign(gaze, { apart: EYE.apart }, look);
@@ -219,14 +249,26 @@ export function drawFoeEyes(ctx, rig) {
 if (rig.risen < EYE.shown) return;
 ctx.save();
 useFoeFrame(ctx, rig);
-useFace(ctx, kindOf(rig.sector));
+const kind = lookFor(rig);
+if (kind.face.eyes) kind.face.eyes(ctx, rig);
+else drawDarkEyes(ctx, rig, kind);
+ctx.restore();
+}
+function drawDarkEyes(ctx, rig, kind) {
+useFace(ctx, kind);
 aimEyes(rig);
 gaze.size *= EYE.dark;
 gaze.apart *= EYE.dark;
 drawEyes(ctx);
-ctx.restore();
 }
-export function drawIcon(ctx, { at, size, colour, sector, alpha = 1, eyes = STILL_EYES }) {
+function drawCrown(ctx, kind, colour) {
+const head = Math.min(...kind.outline(REST).map(([, top]) => top));
+traceCrown(ctx, [0, head + CROWN.sits], CROWN.half);
+stroke(ctx, NIGHT, CROWN.edge);
+ctx.fillStyle = colour;
+ctx.fill();
+}
+export function drawIcon(ctx, { at, size, colour, sector, crown, alpha = 1, eyes = STILL_EYES }) {
 const kind = kindOf(sector);
 ctx.save();
 ctx.globalAlpha *= alpha;
@@ -238,5 +280,6 @@ kind.wear?.(ctx, REST, colour);
 useFace(ctx, kind);
 if (kind.face.hole) drawHole(ctx, colour, { turn: eyes.aside * FACE.turn });
 drawGaze(ctx, { left: eyes.aside * EYE.look, top: EYE.high, open: eyes.open, size: ICON.eyes, round: 0 });
+if (crown) drawCrown(ctx, kind, colour);
 ctx.restore();
 }

@@ -6,7 +6,7 @@ import { frameOfRoom, newBoard, recordChanged, stepBoard, syncBoard } from './fl
 import { closeEnding, stepEnding } from './flow/ending.js';
 import { spotTarget, stepFlight } from './flow/flights.js';
 import { goOn } from './flow/goals.js';
-import { bannerOf, ghostOf, hintOf, legendOf } from './flow/hints.js';
+import { bannerOf, callOf, ghostOf, hintOf, legendOf } from './flow/hints.js';
 import { growLayers, liveLayer } from './flow/layers.js';
 import { failLock, leaveLock } from './flow/leave.js';
 import { callEcho, keepWork, openEcho, openLock, openSkill, solveLock } from './flow/lock.js';
@@ -25,6 +25,7 @@ run: null, flight: null, lock: null, aim: null, ending: null,
 get newcomer() { return this.board.solved.length === 0; },
 get inputFrame() { return this.mode === 'room' ? liveLayer(this.run).frame : BOARD_FRAME; },
 get hint() { return hintOf(this); },
+get call() { return callOf(this); },
 get banner() { return bannerOf(this); },
 get ghost() { return ghostOf(this); },
 get legend() { return legendOf(this); },

@@ -30,10 +30,14 @@ return pathFrom(shape, { who: 'twin', body: twin, ways: [back, bentToMiddle(shap
 }
 export function aimPaths(room, target) {
 const { shape, hero } = room;
-const [dx, dy] = [target[0] - hero.x, target[1] - hero.y];
-if (Math.hypot(dx, dy) < NO_AIM) return null;
-const way = unit(dx, dy);
-const first = pathFrom(shape, { who: 'hero', body: hero, ways: [way, bentToMiddle(shape, hero, way)] });
+const spot = room.twist.spotAt(room, target);
+const [toX, toY] = spot ?? target;
+const length = Math.hypot(toX - hero.x, toY - hero.y);
+if (length < NO_AIM) return null;
+const way = unit(toX - hero.x, toY - hero.y);
+const first = spot
+? { who: 'hero', from: [hero.x, hero.y], to: spot, dir: way, length, done: 0 }
+: pathFrom(shape, { who: 'hero', body: hero, ways: [way, bentToMiddle(shape, hero, way)] });
 return room.twin ? [first, twinPath(room, first.dir)] : [first];
 }
 export function closestPass(room, path, foe) {

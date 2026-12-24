@@ -1,7 +1,7 @@
 import { roomById } from '../../../core/levels.js';
 import { speedFactor } from '../../../core/room.js';
 import { createSpring, follow, hold, mix, smooth } from '../springs.js';
-import { kindOf } from './kinds.js';
+import { lookFor } from './kinds.js';
 import { pressBy, pressPoint } from './press.js';
 import { GAPS, TAILS, TIP } from './robe.js';
 import { createStates, shiftOf, stepStates } from './states.js';
@@ -22,6 +22,7 @@ const SQUASH = [
 { at: 0.17, along: 0.95, across: 1.04 }, { at: 0.24, along: 1, across: 1 },
 ];
 const SETTLED = SQUASH.at(-1).at;
+const ARRIVE = { wait: 0.15, seconds: 0.6, high: 3, grow: 0.35 };
 const PHASE = 2.4;
 const pointOf = () => [0, 0];
 export function createRig(room, foe) {
@@ -30,7 +31,8 @@ room, foe, phase: foe.id * PHASE, time: 0, wave: foe.id * PHASE, way: [foe.dx, f
 calm: false, lean: createSpring(), dragX: createSpring(), dragY: createSpring(), lookX: createSpring(foe.dx),
 lookY: createSpring(foe.dy), slow: createSpring(), along: 1, across: 1, bob: 0, open: 1, risen: 0,
 tip: pointOf(), tails: TAILS.map(pointOf), gaps: GAPS.map(pointOf), sway: 0,
-states: createStates(room, foe), shift: pointOf(), press: null, burst: null,
+states: createStates(room, foe), shift: pointOf(), press: null, burst: null, drop: foe.boss ? ARRIVE.high : 0, grow: 1,
+bossName: foe.boss ? room.spec.twist : null,
 label: foe.order === undefined ? '' : String(foe.order), sector: roomById(room.spec.id)?.sector,
 };
 shapeRobe(rig);
@@ -111,10 +113,17 @@ const flat = (right * normal[0] + down * normal[1]) * (along - across);
 const shift = shiftOf(rig, pointOf());
 return [shift[0] + right * across + normal[0] * flat, shift[1] + down * across + normal[1] * flat];
 }
-const outlineOf = (rig) => kindOf(rig.sector).outline(rig);
+const outlineOf = (rig) => lookFor(rig).outline(rig);
 function pressRobe(rig) {
 rig.press = pressBy(rig.foe, outlineOf(rig).map((point) => fromPlace(rig, point)));
 }
+function arrive(rig) {
+const done = rig.calm ? 1 : hold((rig.time - ARRIVE.wait) / ARRIVE.seconds, 0, 1);
+rig.drop = ARRIVE.high * (1 - done * done);
+rig.grow = 1 + ARRIVE.grow * (1 - done);
+}
+export const landedOf = ({ foe, time }) => (foe.boss ? time - ARRIVE.wait - ARRIVE.seconds : -1);
+const risenOf = ({ foe, time }) => (foe.boss ? 1 : smooth((time - foe.id * RISE.apart) / RISE.seconds));
 export function stepRig(rig, seconds, { calm, waits }) {
 if (seconds <= 0 || waits) return;
 rig.calm = calm;
@@ -124,7 +133,8 @@ squash(rig, seconds);
 followFlight(rig, seconds);
 rig.wave += seconds * mix(WAVE.rate, WAVE.slowRate, rig.slow.value);
 rig.bob = calm ? 0 : BOB.high * Math.sin(rig.time * BOB.rate + rig.phase);
-rig.risen = smooth((rig.time - rig.foe.id * RISE.apart) / RISE.seconds);
+rig.risen = risenOf(rig);
+if (rig.foe.boss) arrive(rig);
 stepStates(rig, seconds);
 shiftOf(rig, rig.shift);
 rig.open = eyesOpen(rig);

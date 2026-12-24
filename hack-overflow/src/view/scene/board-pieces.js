@@ -10,7 +10,7 @@ const PIECES = [...ROOMS, KERNEL];
 const TONES = { closed: '#070d18', open: '#0a1626', wall: '#2a4568' };
 const WALL = 0.14;
 const SOLVED = { alpha: 0.24, glow: 0.62, flow: 4, gap: 0.5 };
-const GLOW = { inset: 0.93, width: 0.42, soft: 1.5, softAlpha: 0.3, low: 0.65, period: 1.8, tip: 0.2, tipWidth: 0.46 };
+const GLOW = { inset: 0.93, width: 0.5, soft: 1.7, softAlpha: 0.38, core: 0.16, low: 0.65, period: 1.8, tip: 0.2, tipWidth: 0.54 };
 const BIRTH = { wait: 0.45, gap: 0.35, seconds: 0.6 };
 const POP = { seconds: 0.28, past: 2.4 };
 const REVEAL = { from: 0.12, seconds: 0.4, part: 0.8, hold: 0.6, fade: 1.6, width: 0.13 };
@@ -75,6 +75,7 @@ outline(ctx, inner);
 ctx.setLineDash([length * born, length]);
 line(ctx, { colour, width: GLOW.soft, alpha: GLOW.softAlpha * light });
 line(ctx, { colour, width: GLOW.width, alpha: light });
+line(ctx, { colour: COLOURS.ink, width: GLOW.core, alpha: light });
 if (born < 1) {
 ctx.setLineDash([0, length * Math.max(0, born - GLOW.tip), length * Math.min(born, GLOW.tip), length]);
 line(ctx, { colour: COLOURS.ink, width: GLOW.tipWidth });

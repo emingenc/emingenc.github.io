@@ -4,26 +4,33 @@ function nextToBurst(room) {
 return room.foes.find((foe) => foe.doomed)
 ?? room.foes.find((foe) => foeIsOpen(room, foe) && pressureOf(room, foe) >= 1);
 }
-function doomFriends(room, first) {
-for (const foe of room.foes) {
-const samePocket = foe.pocket === first.pocket && foe.order === undefined;
-const samePair = first.key !== undefined && foe.key === first.key;
-if (foe !== first && (samePocket || samePair)) foe.doomed = true;
+const isLinked = (room, first, foe) => first.boss || room.twist.links(room, first, foe);
+const sharesPocket = (room, first, foe) => foe.pocket === first.pocket && foe.order === undefined && foeIsOpen(room, foe);
+function doom(room, first, falls) {
+if (first.boss) room.stock = [];
+for (const foe of room.foes) if (foe !== first && falls(room, first, foe)) foe.doomed = true;
 }
-}
+const claimBurst = (room, shape) => claim(room, { shape, slide: [0, 0], burst: true }).share;
 function freeIfEmpty(room, pocket) {
-if (room.foes.some((foe) => foe.pocket === pocket)) return 0;
+if (room.foes.some((foe) => foe.pocket === pocket) || (!room.foes.length && room.stock.length)) return 0;
 room.pockets.splice(room.pockets.indexOf(pocket), 1);
-return claim(room, { shape: pocket.shape, slide: [0, 0], burst: true }).share;
+return claimBurst(room, pocket.shape);
 }
 function burst(room, foe) {
 room.foes.splice(room.foes.indexOf(foe), 1);
 room.chain += 1;
 const gain = freeIfEmpty(room, foe.pocket);
-room.events.push({ type: 'burst', x: foe.x, y: foe.y, chain: room.chain, gain, key: foe.key });
+room.events.push({ type: 'burst', x: foe.x, y: foe.y, chain: room.chain, gain, key: foe.key, boss: foe.boss });
 }
-export function burstsOf(room, pockets) {
-const foes = room.foes.map((foe) => ({ ...foe, self: foe, pocket: pockets.find((pocket) => pocket.foes.includes(foe)) }));
+export function take(room, foe) {
+doom(room, foe, isLinked);
+burst(room, foe);
+room.events.at(-1).sliced = true;
+}
+export function burstsOf(room, pockets, sliced = []) {
+const isDoomed = (foe) => foe.doomed || sliced.some((one) => isLinked(room, one, foe));
+const foes = room.foes.map((foe) => (
+{ ...foe, self: foe, doomed: isDoomed(foe), pocket: pockets.find((pocket) => pocket.foes.includes(foe)) }));
 const trial = { ...room, foes: [...foes], pockets: [...pockets], claimed: [], events: [], fuse: 0 };
 let before = Infinity;
 while (!trial.over && trial.foes.length < before) {
@@ -31,17 +38,18 @@ before = trial.foes.length;
 trial.fuse = 0;
 settle(trial);
 }
-return foes.filter((foe) => !trial.foes.includes(foe)).map((foe) => foe.self);
+return { bursts: foes.filter((foe) => !trial.foes.includes(foe)).map((foe) => foe.self), left: trial.pockets };
 }
 export function settle(room) {
 if (room.over || room.fuse > 0) return;
 const first = nextToBurst(room);
 if (first) {
-doomFriends(room, first);
+doom(room, first, (...all) => isLinked(...all) || sharesPocket(...all));
 burst(room, first);
 room.fuse = RULES.chain;
 }
-if (!room.foes.length) {
+if (!room.foes.length && !room.stock.length) {
+for (const { shape } of room.pockets.splice(0)) claimBurst(room, shape);
 room.over = 'won';
 room.events.push({ type: 'won' });
 }

@@ -15,6 +15,8 @@ const RAYS = [
 { at: 0.38, kink: 0.07 }, { at: 0.54, kink: -0.06 },
 ];
 const EDGE = 0.04;
+const BOSS_PACE = 0.55;
+const BOSS_TEAR = { shrink: 0.12, fade: 4 };
 const fromHub = (turns, reach) => [HUB.x + Math.cos(turns * TURN) * reach, HUB.y + Math.sin(turns * TURN) * reach];
 function pieceOf({ at, kink }, i) {
 const next = RAYS[(i + 1) % RAYS.length];
@@ -39,14 +41,15 @@ if (rig.burst === null) {
 Object.assign(rig, { burst: 0, calm });
 return;
 }
-rig.burst += Math.max(0, seconds);
+rig.burst += Math.max(0, seconds) * (rig.foe.boss ? BOSS_PACE : 1);
 }
 function tornAt({ burst, calm }) {
 return calm ? hold(burst / TEAR.calm, 0, 1) : hold((burst - WHITE.until) / TEAR.seconds, 0, 1);
 }
-function flightOf({ calm }, torn) {
+function flightOf({ calm, foe }, torn) {
 const far = calm ? 0 : TEAR.far * (1 - (1 - torn) ** 2);
-return { far, spin: calm ? 0 : TEAR.spin * torn, size: calm ? 1 : 1 - TEAR.shrink * torn, alpha: 1 - torn * torn };
+const { shrink, fade } = foe.boss ? BOSS_TEAR : { shrink: TEAR.shrink, fade: 2 };
+return { far, spin: calm ? 0 : TEAR.spin * torn, size: calm ? 1 : 1 - shrink * torn, alpha: 1 - torn ** fade };
 }
 function tracePiece(ctx, { corners }) {
 ctx.beginPath();
@@ -58,7 +61,8 @@ function drawPiece(ctx, rig, { piece, look }) {
 const { rim, kind } = look;
 tracePiece(ctx, piece);
 ctx.clip();
-drawCloth(ctx, rig, look);
+if (kind.face.eyes) kind.wear(ctx, rig);
+else drawCloth(ctx, rig, look);
 if (kind.face.hole) drawHole(ctx, rim, { turn: 0 });
 kind.trace(ctx, rig);
 ctx.clip();

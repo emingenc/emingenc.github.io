@@ -1,14 +1,14 @@
-import { KERNEL, ROOMS, SECTORS } from '../../core/levels.js';
+import { KERNEL, ROOMS } from '../../core/levels.js';
+import { callFrom } from './call.js';
 import { stepGhost } from './ghost.js';
 import { liveLayer } from './layers.js';
 import { lessonNow } from './lessons.js';
 import { stepNote } from './notes.js';
-import { FEW_LOCKS, FIRST_ROOM, NEXT_PLACE } from './numbers.js';
+import { FEW_LOCKS, FIRST_ROOM } from './numbers.js';
 const WORDS = {
 tap: 'TAP TO CUT THE DARK',
 squeeze: 'SQUEEZE IT UNTIL IT BURSTS',
 goal: 'FILL EACH RING TO BURST THE GHOSTS',
-pairs: 'FILL ONE RING OF EACH PAIR',
 colours: 'FILL ONE RING OF EACH COLOUR',
 lock: 'NOW OPEN ITS LOCK',
 refused: 'LOCKED. OPEN THE ROOM BESIDE IT FIRST.',
@@ -24,37 +24,39 @@ echo: 'AN ECHO WAITS\nOLD PATTERN, NEW PROBLEM',
 const TITLE_GONE = 0.3;
 const inFirstLayer = (run) => run.id === FIRST_ROOM && liveLayer(run).index === 0;
 export const isNew = (board) => board.solved.length < FEW_LOCKS;
-function goalOf({ foes }) {
-const keys = foes.map(({ key }) => key);
-if (keys.every((key) => key === undefined)) return WORDS.goal;
-const isPaired = (key) => key !== undefined && keys.filter((other) => other === key).length === 2;
-return keys.every(isPaired) ? WORDS.pairs : WORDS.colours;
+function goalOf({ foes, twist }) {
+if (twist.goal) return twist.goal;
+return foes.some(({ key }) => key !== undefined) ? WORDS.colours : WORDS.goal;
 }
 function lockComes({ board, run }) {
 if (!run || run.replay || run.kernel || !isNew(board) || board.solved.includes(run.id)) return false;
 const { last, room } = liveLayer(run);
 return last && room.over === 'won';
 }
+const isTaught = (layer) => Boolean(layer.room.twist.goal && lessonNow(layer));
 function roomHint(state) {
 const { newcomer, board, run } = state;
 if (lockComes(state)) return WORDS.lock;
-if (run.replay || !isNew(board) || liveLayer(run).room.over === 'won') return null;
-if (!newcomer || !inFirstLayer(run)) return goalOf(liveLayer(run).room);
+const layer = liveLayer(run);
+if (run.replay || !isNew(board) || layer.room.over === 'won' || isTaught(layer)) return null;
+if (!newcomer || !inFirstLayer(run)) return goalOf(layer.room);
 return run.cuts ? WORDS.squeeze : WORDS.tap;
 }
 function echoWords({ family, stars }) {
 return `ECHO SOLVED\n${family}: ${['NO STAR', '1 STAR'][stars] ?? `${stars} STARS`} IN SKILL`;
 }
-const nextPlace = ({ next, arrived }) => (arrived < NEXT_PLACE ? null : `NOW WAKE ${SECTORS[next].place}`);
-function boardHint({ board, record }) {
+export function newsOf({ board, record }) {
 if (board.refused) return board.refused.room === KERNEL.id ? WORDS.allRooms : WORDS.refused;
 if (board.failed) return WORDS.failed;
 if (board.echoSolved) return echoWords(board.echoSolved);
 if (board.solved.length === ROOMS.length && !record.ended) return WORDS.kernel;
-if (board.next !== null) return nextPlace(board);
-if (board.tip) return TIPS[board.tip];
 return isNew(board) ? WORDS.glow : null;
 }
+export function callOf(state) {
+const { mode, board } = state;
+return mode !== 'board' || newsOf(state) || board.tip ? null : callFrom(board);
+}
+const boardHint = (state) => newsOf(state) ?? TIPS[state.board.tip] ?? callOf(state)?.words ?? null;
 const toLock = (kind, state) => (kind === 'lock' && lockComes(state) ? WORDS.lock : null);
 const HINTS = {
 room: roomHint,

@@ -188,13 +188,7 @@ void main() {
   }
   // A lantern below zero is a patch of shade.
   if (uLantern.w < 0.) c *= 1. + uLantern.w * fall(.25, 1., distance(vPixel, uLantern.xy) / uLantern.z);
-  c += uGlow * rim * .9;
-  if (uLantern.w > .9) {
-    // The falling light itself: a bright drop with a long tail.
-    vec2 d = (vPixel - uLantern.xy) / uLantern.z;
-    if (d.y < 0.) d.y *= .16;
-    c += vec3(.45, 1., .86) * exp(-dot(d, d) * 260.) + vec3(.1, .8, .65) * exp(-dot(d, d) * 34.) * .55;
-  }
+  c += uGlow * rim * .75;
   c *= mix(uShade.z, 1., smoothstep(uShade.x * .45, uShade.x, vPixel.y) * fall(uShade.y, uShade.y + (uScreen.y - uShade.y) * .6, vPixel.y));
   float grain = texture(uNoise, gl_FragCoord.xy / 256.).g - .5;
   c *= 1. + grain * .11;

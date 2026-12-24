@@ -1,6 +1,6 @@
 import { areaOf, halfOf, sideOf } from '../geometry.js';
 const CORNERS = 3;
-const SLIVER = 0.05;
+export const SLIVER = 0.05;
 function splitPocket({ shape, foes }, line) {
 const shapes = [halfOf(shape, line, 1), halfOf(shape, line, -1)];
 if (shapes.some((part) => part.length < CORNERS || areaOf(part) < SLIVER)) return null;

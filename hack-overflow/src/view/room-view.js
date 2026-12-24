@@ -3,11 +3,12 @@ import { createActors } from './cast/actors.js';
 import { aimOf } from './room/aim.js';
 import { createFloors } from './room/floor.js';
 import { hearRoomEvent } from './room/hear.js';
-import { drawLayer } from './room/layer.js';
+import { drawLayer, drawStage } from './room/layer.js';
 import { createMarks } from './room/marks.js';
 import { drawPadlock } from './room/padlock.js';
 import { createPulse } from './room/pulse.js';
 import { createSqueeze } from './room/squeeze.js';
+import { twistViewOf } from './room/twist-views.js';
 const START_LEAD = 0.34;
 const CLOSE_TIMES = 3;
 function liveLayerOf(state) {
@@ -27,6 +28,7 @@ pulse(seconds, layer ? topPressure(layer.room) : 0);
 if (!layer) return;
 marks.step(layer.room, seconds);
 squeeze.step(layer.room, seconds);
+twistViewOf(layer.room).step(layer.room, seconds);
 }
 function castLayers({ mode, run }) {
 if (!run) return [];
@@ -57,6 +59,7 @@ animate: (seconds, state) => animate(parts, seconds, state),
 bodiesOf: parts.actors.bodiesOf,
 timeOf: parts.marks.timeOf,
 draw: (layer, look) => drawLayer(parts, layer, look),
+stage: (layer, look) => drawStage(parts, layer, look),
 floor: (shape, look) => floors.paint(shape, { ...look, wires: floors.wiresOf(shape, look.seed) }),
 padlock: (at, look) => drawPadlock(kit.stage.ctx, at, look),
 };

@@ -35,6 +35,8 @@ app.kit.sound.setMuted(!on);
 app.locks.screen?.setMuted(!on);
 },
 'lock-open': openLock,
+'rooms-opened': (app, { rooms }) => openZones(app, rooms),
+'room-enter': (app, { room }) => openZones(app, [room]),
 };
 const KEYS = {
 confirm: (app) => app.game.confirm(),
@@ -144,6 +146,10 @@ keeper.screen = null;
 }
 return keeper;
 }
+async function openZones(app, rooms) {
+const play = await app.twists.load();
+await play?.openZones(rooms);
+}
 async function showWorld(app) {
 const world = await app.worlds.load();
 if (app.stopped) world?.stop();
@@ -179,12 +185,14 @@ const { game, scene, shell } = app;
 const real = Math.max(0, Math.min(LONGEST_STEP, (now - (app.last ?? now)) / MILLISECONDS));
 app.last = now;
 if (app.pointer) game.aim(scene.pointAt(app.pointer, game.state));
-const simulated = scene.step(gameSeconds(app, real), game.state);
+const seconds = gameSeconds(app, real);
+const simulated = scene.step(seconds, game.state);
 game.update(simulated);
 const events = game.takeEvents();
 if (events.some((event) => event.type === 'record')) save(app);
 for (const event of events) hear(app, event);
-scene.animate(simulated, game.state);
+scene.animate(seconds ? simulated : real, game.state);
+scene.stepWords(real);
 ringAtHome(game.state);
 shell.sync(game.state);
 scene.draw(game.state);
@@ -219,6 +227,8 @@ async function begin(app) {
 showWorld(app);
 await runLoop(app);
 app.locks.load();
+const { open, solved } = app.game.state.board;
+openZones(app, open.filter((id) => !solved.includes(id)));
 startAnalytics(app);
 }
 function stop(app) {
@@ -244,17 +254,19 @@ return { stage: createStage(canvas, win), effects: createEffects(calm), sound, c
 function createApp(page, options) {
 const { storage = storageOf(page.win), analytics = pageAnalytics } = options;
 const { loadLock = () => import('./lock/boot.js'), loadWorld = () => import('./world/index.js') } = options;
+const { loadTwists = () => import('./twists/index.js') } = options;
 const { record, isReturning, write } = openSave(storage, Math.ceil(Math.random() * MIXES));
 const opened = { returning: isReturning, locks_cleared: solvedKeys(record).length };
 const kit = createKit(page, record);
 const { root, calm, sound, win } = kit;
 const locks = createKeeper(loadLock, (lazy) => lazy.bootLock({ root, calm, sound, win }));
 const worlds = createKeeper(loadWorld, (lazy) => lazy.createWorld({ win, calm, canvas: page.canvas, lost: () => loseWorld(app) }));
+const twists = createKeeper(loadTwists, (lazy) => lazy.bootTwists());
 const game = createGame({ record, calm });
 const { newcomer, mode } = game.state;
 const wait = newcomer && mode === 'room' && !calm && win.WebGL2RenderingContext ? OPENING_WAIT : 0;
 const loop = { pointer: null, last: null, request: null, wait, removers: [], stopped: false, scene: null, shell: null };
-const app = { page, kit, game, write, analytics, opened, locks, worlds, ...loop };
+const app = { page, kit, game, write, analytics, opened, locks, worlds, twists, ...loop };
 return app;
 }
 export function startApp(page, options = {}) {
