@@ -1,4 +1,4 @@
-import { pressureOf } from '../../core/room.js';
+import { pressureOf, sizeOf } from '../../core/room.js';
 import { COLOURS } from '../palette.js';
 import { bubbleOf, traceBubble } from './bubble.js';
 import { stroke } from './trace.js';
@@ -33,7 +33,7 @@ stroke(ctx, COLOURS.ink, TIP.width);
 }
 export function drawGauge(pen, { room, preview }, { foe, colour }) {
 const { ctx } = pen;
-const bubble = bubbleOf(foe, RING_RADIUS);
+const bubble = bubbleOf(foe, RING_RADIUS * sizeOf(foe));
 const [now, will] = [barTurn(pen, room, foe), willOf(preview, foe)];
 traceBubble(ctx, bubble);
 stroke(ctx, TRACK.colour, TRACK.width);

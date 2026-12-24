@@ -3,12 +3,10 @@ import { COLOURS } from '../palette.js';
 import { iconScale } from './icons.js';
 import { clamp, outline, paint, TURN } from './pen.js';
 const PARTS = ['plan', 'breach', 'lines'];
-const DIM = '#35557f';
-const WIDE = 900;
-const SMALL = { wide: 10, gap: 3 };
-const LARGE = { wide: 14, gap: 4 };
+const DIM = '#5b7fae';
+const ROW = { wide: 10, gap: 3, lift: 8 };
 const LIGHT = { gap: 0.18, seconds: 0.26, swell: 0.5 };
-const SHAPE = { corners: 10, notch: 0.48, wide: 1.902, drop: 0.095, up: -0.25, plate: 0.88 };
+const SHAPE = { corners: 10, notch: 0.48, wide: 1.902, drop: 0.095, up: -0.25, plate: 1 };
 const STAR = Array.from({ length: SHAPE.corners }, (_, i) => {
 const angle = (i / SHAPE.corners + SHAPE.up) * TURN;
 const radius = i % 2 ? SHAPE.notch : 1;
@@ -25,8 +23,8 @@ if (place < 0) return [stars[id][part], 1];
 const since = sinceLit(memory, place);
 return [since >= 0, 1 + Math.sin(clamp(since / LIGHT.seconds) * Math.PI) * LIGHT.swell];
 }
-function drawRow({ ctx, stage, state }, memory, { id, alpha }) {
-const { wide, gap } = stage.size.width < WIDE ? SMALL : LARGE;
+function drawRow({ ctx, state }, memory, { id, alpha }) {
+const { wide, gap } = ROW;
 const step = wide + gap;
 const half = (PARTS.length * step + gap) / 2;
 ctx.globalAlpha = SHAPE.plate * alpha;
@@ -49,6 +47,7 @@ if (id === shut || alpha <= 0) continue;
 stage.useFrame(room);
 ctx.save();
 ctx.scale(pixel, pixel);
+ctx.translate(0, -ROW.lift);
 drawRow(pen, memory, { id, alpha });
 ctx.restore();
 }

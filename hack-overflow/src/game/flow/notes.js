@@ -1,8 +1,12 @@
-import { retireRule } from './lessons.js';
+import { retireRule, teachesTwist } from './lessons.js';
 import { NOTE_SECONDS } from './numbers.js';
-const BITE = 'THE SPIDER BIT YOU';
-const HITS = { hero: 'YOU HIT A GHOST', twin: 'YOUR TWIN HIT A GHOST' };
-const LAST_LIVES = ['NO LIVES LEFT. START AGAIN.', '1 LIFE LEFT'];
+const BLOWS = {
+foe: { hero: 'YOU HIT A GHOST', twin: 'YOUR TWIN HIT A GHOST' },
+boss: { hero: 'YOU HIT THE BOSS', twin: 'YOUR TWIN HIT THE BOSS' },
+strike: { hero: 'THE BOSS STRUCK YOU', twin: 'THE BOSS STRUCK YOUR TWIN' },
+spider: { hero: 'THE SPIDER BIT YOU' },
+};
+const ADVICE = { strike: ' LEAVE THE RED GROUND.' };
 const CUTS = {
 split: { title: 'GHOSTS ON BOTH SIDES', line: 'NOTHING IS CUT OFF. THEIR RINGS FILL.', colour: 'ink' },
 idle: { title: 'NOTHING TO CUT THERE', line: 'CUT ACROSS THE DARK PART', colour: 'ink' },
@@ -11,18 +15,20 @@ function say(layer, note) {
 retireRule(layer);
 layer.note = { left: NOTE_SECONDS, ...note };
 }
+function livesLeft(hearts, advice) {
+if (!hearts) return 'NO LIVES LEFT. START AGAIN.';
+const lives = hearts === 1 ? '1 LIFE LEFT' : `${hearts} LIVES LEFT`;
+return advice ? `${lives}.${advice}` : lives;
+}
 export function noteHit(layer, { by, who }) {
-const { hearts } = layer.room;
-const title = by === 'spider' ? BITE : HITS[who];
-const line = LAST_LIVES[hearts] ?? `${hearts} LIVES LEFT`;
-say(layer, { words: { title, line, colour: 'red' } });
+say(layer, { words: { title: BLOWS[by][who], line: livesLeft(layer.room.hearts, ADVICE[by]), colour: 'red' } });
 }
 export function dropCutNote(layer) {
 if (layer.note?.aboutCut) layer.note = null;
 }
-export function noteCut(layer, { parts, smaller }) {
+export function noteCut(layer, { parts, smaller, answered }) {
 dropCutNote(layer);
-if (parts.length || layer.note) return;
+if (parts.length || answered || layer.note || teachesTwist(layer)) return;
 say(layer, { words: smaller.length ? CUTS.split : CUTS.idle, aboutCut: true });
 }
 export function stepNote(layer, seconds) {

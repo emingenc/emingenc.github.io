@@ -13,6 +13,12 @@ export function addLine(ctx, from, to) {
 ctx.moveTo(from[0], from[1]);
 ctx.lineTo(to[0], to[1]);
 }
+const CROWN = { base: 0.85, side: 1, high: 0.95, dent: 0.45, low: 0.45, top: 1.2 };
+export function traceCrown(ctx, at, half) {
+const right = [[CROWN.dent, CROWN.low], [CROWN.side, CROWN.high], [CROWN.base, 0]];
+const left = right.map(([across, up]) => [-across, up]).reverse();
+traceShape(ctx, [...left, [0, CROWN.top], ...right].map(([across, up]) => [across * half, -up * half]), at);
+}
 export function traceLine(ctx, from, to) {
 ctx.beginPath();
 addLine(ctx, from, to);

@@ -1,9 +1,10 @@
+import { sizeOf } from '../../../core/room.js';
 import { gapTo, wallsOf } from '../../../core/walls.js';
 import { hold, mix } from '../springs.js';
 const MARGIN = 0.17;
 const LEAST = 0.02;
 const FAR = 1.1;
-const GIVE = { back: 0.35, area: 0.62 };
+const GIVE = { back: 0.35, area: 0.62, boss: 0.75 };
 const LAPS = 2;
 const LET_GO = 0.12;
 const STILL = [1, 0, 0, 1, 0, 0];
@@ -44,12 +45,12 @@ for (const { normal, free } of walls) size = Math.min(size, free / farOf(outline
 return size;
 }
 export function pressBy(foe, outline) {
-const walls = nearWalls(foe, FAR);
+const walls = nearWalls(foe, FAR * sizeOf(foe));
 if (!walls.length) return null;
 const [middle, right, down] = [[0, 0], [1, 0], [0, 1]];
 const body = { outline, frame: [middle, right, down], area: 1 };
 for (let lap = 0; lap < LAPS; lap++) for (const wall of walls) pressOn(body, wall);
-const size = sizeIn(walls, outline);
+const size = Math.max(foe.boss ? GIVE.boss : 0, sizeIn(walls, outline));
 const stepOf = (end) => [(end[0] - middle[0]) * size, (end[1] - middle[1]) * size];
 return [...stepOf(right), ...stepOf(down), middle[0] * size, middle[1] * size];
 }

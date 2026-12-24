@@ -22,12 +22,19 @@ const scale = wordScale(pen.stage.size);
 const boxes = Array.from({ length: SHADE.steps }, (_, i) => pen.edges.top + (SHADE.top + i * SHADE.step) * scale);
 shade(pen, SHADE.alpha * part, boxes);
 }
-function lookOf({ state, time }, layer) {
+function drawEffects({ stage, effects }) {
+stage.ctx.save();
+effects.draw(stage);
+stage.ctx.restore();
+}
+function lookOf(pen, layer) {
+const { state, time } = pen;
 const { run, mode, board } = state;
-const isLive = layer === run.layers.at(-1);
+const isLive = layer === run.layers.at(-1) && mode === 'room';
 return {
 colour: sectorColour(run.sector),
-live: isLive && mode === 'room',
+live: isLive,
+behindHero: isLive ? () => drawEffects(pen) : null,
 flying: mode === 'flight',
 aim: state.aim,
 lock: layer.last && !run.kernel && !board.solved.includes(run.id),
@@ -44,6 +51,12 @@ if (layer.grow < 1 && !pen.calm) ctx.scale(layer.grow, layer.grow);
 pen.view.draw(layer, lookOf(pen, layer));
 ctx.restore();
 if (passed) darken(pen, (stage.world ? DIM.world : DIM.layer) * passed);
+}
+export function drawStage({ stage, state: { run }, view }) {
+if (!run) return;
+const layer = run.layers.at(-1);
+stage.useFrame(layer.frame);
+view.stage(layer, { colour: sectorColour(run.sector) });
 }
 export function dimBoard(pen) {
 const { run } = pen.state;

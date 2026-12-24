@@ -1,4 +1,4 @@
-import { pressureOf } from '../../core/room.js';
+import { foeIsOpen, pressureOf } from '../../core/room.js';
 import { COLOURS } from '../palette.js';
 import { FRESH_SECONDS, paintFreshPart } from './part.js';
 import { fill, stroke, traceLine, traceShape } from './trace.js';
@@ -16,8 +16,12 @@ const isOld = pen.calm || age >= FRESH_SECONDS;
 if (isOld && !pen.clear) pen.floors.paint(part.shape, look);
 if (!isOld) paintFreshPart(pen, { part, age, look });
 }
+function heatingFoe(room, pocket) {
+if (room.foes.some(({ boss }) => boss)) return undefined;
+return room.foes.find((foe) => foe.pocket === pocket && foeIsOpen(room, foe));
+}
 function paintPocket(pen, room, pocket) {
-const foe = room.foes.find((one) => one.pocket === pocket);
+const foe = heatingFoe(room, pocket);
 traceShape(pen.ctx, pocket.shape);
 if (!pen.clear) fill(pen.ctx, TONES.pocket);
 if (!foe) return;
@@ -60,7 +64,7 @@ pen.ctx.globalAlpha = 1;
 }
 function paintBand({ ctx }, room) {
 const { band, shape } = room;
-if (!band || room.over) return;
+if (!band?.rate || room.over) return;
 const left = band.x - band.width / 2;
 ctx.save();
 traceShape(ctx, shape);
@@ -77,6 +81,10 @@ ctx.fillRect(left + band.width - wide, BAND.top, wide, BAND.height);
 ctx.restore();
 ctx.globalAlpha = 1;
 }
+export function paintWall({ ctx, colour }, room) {
+traceShape(ctx, room.shape);
+stroke(ctx, room.over === 'lost' ? COLOURS.red : colour, LINES.wall);
+}
 export function paintGround(pen, scene) {
 const { ctx } = pen;
 const { room } = scene;
@@ -92,8 +100,7 @@ stroke(ctx, pen.colour, LINES.pocket);
 }
 paintBorders(pen, room);
 paintBand(pen, room);
-traceShape(ctx, room.shape);
-stroke(ctx, room.over === 'lost' ? COLOURS.red : pen.colour, LINES.wall);
+paintWall(pen, room);
 }
 export function paintVeil(pen, layer) {
 if (layer.room.over !== 'lost') return;

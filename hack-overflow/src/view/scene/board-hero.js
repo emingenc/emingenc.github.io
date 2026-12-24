@@ -11,7 +11,7 @@ import { BLEND, layerShare } from './board-blend.js';
 import { circle, clamp, line, paint, segment } from './pen.js';
 const HERO = { size: 0.62, kernel: 0.46, body: 0.65 };
 const BOX = { half: 0.34, tall: 1.36, across: 4, up: 6 };
-const CLEAR = { icon: 0.4, kernel: 1.64 };
+const CLEAR = { icon: 0.45, kernel: 1.64 };
 const SEARCH = { step: 0.02, lean: 0.43, beside: 0.3, flat: 0.8, probe: 0.01, perLean: 0.7, perBend: 0.9 };
 const SHADE = { wide: 0.56, tall: 0.78, alpha: 0.72 };
 const LEAP = { seconds: 0.2, head: 0.65, tail: 0.35, width: 0.2, core: 0.07, spot: 0.15, glow: 0.45 };

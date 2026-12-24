@@ -1,4 +1,5 @@
 import { distance } from '../../../core/geometry.js';
+import { returnPlace } from '../../../core/room/spiders.js';
 import { bend } from '../bones.js';
 import { onlyInside } from '../ink.js';
 import { createSpring, follow, hold, mix, mixPoint, smooth } from '../springs.js';
@@ -21,6 +22,7 @@ const HOP = { seconds: 0.24, high: 0.5, turnAfter: 0.05, tuck: 0.62, drop: -0.34
 const RISE = { seconds: 0.46, from: -1, first: 0.12, gap: 0.05, tuck: 0.3, drop: -0.2 };
 const FALL = { seconds: 0.8, high: 0.75, spin: 2.7, fadeFrom: 0.5 };
 const CURLED = { ahead: 0.3, high: -0.16, deep: 0.24 };
+const KNOCK = { seconds: 1.2, beats: 2.5 };
 const BLINK = { gap: 2.7, seconds: 0.13 };
 const FAR = 9;
 const RETREAT = { speed: 3, rate: 15 };
@@ -51,16 +53,18 @@ placeLegs(body.legs, body.wall, { place: body.place, yaw: body.yaw.value });
 for (const leg of body.legs) Object.assign(leg, { state: 'air', foot: placeOn(body.frame, goalBelow(leg)) });
 }
 const goalBelow = ({ home, side }) => [home * RISE.tuck, RISE.drop, side * RISE.tuck];
-const ENDS = { rise: RISE.seconds, hop: HOP.seconds, fall: FALL.seconds };
-const isBeaten = ({ room, spider }) => spider.away > 0 || room.over === 'won';
+const ENDS = { rise: RISE.seconds, hop: HOP.seconds, fall: FALL.seconds, dig: RISE.seconds };
+const AWAY = ['fall', 'dig', 'gone'];
+const isBeaten = ({ room, spider }) => spider.squashed || room.over === 'won';
+const isAwayIn = ({ room, spider }) => spider.away > 0 || room.over === 'won';
 function changeMode(body) {
 const { spider, mode, since } = body;
-const isAway = mode === 'fall' || mode === 'gone';
+const isAway = AWAY.includes(mode);
 const isDone = since >= (ENDS[mode] ?? Infinity);
 const bites = spider.fleeing > 0 && !body.fled;
 body.fled = spider.fleeing > 0;
-if (isBeaten(body)) {
-if (!isAway) setMode(body, 'fall');
+if (isAwayIn(body)) {
+if (!isAway) setMode(body, isBeaten(body) ? 'fall' : 'dig');
 else if (isDone) setMode(body, 'gone');
 } else if (isAway) enter(body);
 else if (bites) setMode(body, 'hop');
@@ -86,7 +90,7 @@ follow(body.pace, body.speed, { rate: RATE.pace, seconds });
 body.sway = swayOf(body, seconds);
 follow(body.bob, bobOf(body), { rate: RATE.bob, seconds });
 follow(body.left, 0, { rate: body.mode === 'fall' ? RATE.thrown : RATE.left, seconds });
-follow(body.pale, room.grace > 0 || body.mode === 'fall' ? 1 : 0, { rate: RATE.pale, seconds });
+follow(body.pale, room.grace > 0 || AWAY.includes(body.mode) ? 1 : 0, { rate: RATE.pale, seconds });
 }
 function swayOf({ sway, pace, speed }, seconds) {
 const push = (pace.value - speed - SWAY.back * sway) * seconds;
@@ -102,6 +106,7 @@ const HEIGHTS = {
 walk: ({ bob }) => STAND.high + bob.value,
 hop: ({ since }) => STAND.high + HOP.high * Math.sin(Math.PI * hopped(hold(since / HOP.seconds, 0, 1))),
 rise: ({ since }) => mix(RISE.from, STAND.high, smooth(since / RISE.seconds)),
+dig: ({ since }) => mix(STAND.high, RISE.from, smooth(since / RISE.seconds)),
 fall: ({ since }) => STAND.high + FALL.high * (1 - (1 - hold(since / FALL.seconds, 0, 1)) ** 2),
 };
 function turned({ at, way, up }, angle) {
@@ -121,6 +126,7 @@ body.frame = turned({ ...body.stand, at }, facing * (THREAT.pitch * threat.value
 }
 const GOALS = {
 rise: ({ since }, leg) => (since < RISE.first + leg.row * RISE.gap ? goalBelow(leg) : null),
+dig: ({ since }, leg) => (since < leg.row * RISE.gap ? null : goalBelow(leg)),
 hop: ({ since, yaw }, { home, side }) => (
 since < HOP.seconds - TOUCH_DOWN - HOP.early ? [home * HOP.tuck * Math.cos(yaw.value), HOP.drop, side * HOP.tuck] : null
 ),
@@ -187,12 +193,18 @@ blinks: !calm && time % BLINK.gap < BLINK.seconds,
 }
 function draw({ wall, place, room, mode, since, threat }, pose, ctx) {
 drawDanger(ctx, wall, { place, heat: threat.value, pale: pose.pale });
-if (mode !== 'rise') {
+if (mode !== 'rise' && mode !== 'dig') {
 drawSpiderPose(ctx, pose);
 return;
 }
 drawCrack(ctx, wall, { place, done: since / RISE.seconds });
 onlyInside(ctx, room.shape, () => drawSpiderPose(ctx, pose));
+}
+function drawKnock(ctx, { room, spider, wall, calm }) {
+if (room.over || !(spider.away > 0) || spider.away > KNOCK.seconds) return;
+const place = returnPlace(room);
+const beat = Math.abs(Math.sin(Math.PI * KNOCK.beats * (1 - spider.away / KNOCK.seconds)));
+drawDanger(ctx, wall, { place, heat: 0, pale: calm ? 0 : 1 - beat });
 }
 export function createSpider(room, spider) {
 const body = createBody(room, spider);
@@ -203,6 +215,7 @@ pose: () => poseOf(body),
 draw({ ctx }, look = {}) {
 const pose = poseOf(body);
 if (pose) draw(body, { ...pose, ...look }, ctx);
+else drawKnock(ctx, body);
 },
 };
 }

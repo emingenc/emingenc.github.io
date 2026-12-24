@@ -75,6 +75,7 @@ const shownOf = (zone) => {
 const { awake, asleep } = ZONES[zone];
 return { awake: art.shown(awake), asleep: asleep ? art.shown(asleep) : art.shown(awake) * DIMMED };
 };
+world.acts.stand(pen);
 const { hero, moods, won, shown: { veil } } = world;
 const view = { ...pen, timeOf: pen.view.timeOf, hero, moods, won, act: world.acts.look(), veil };
 painter.draw(frameOf(view), {
@@ -103,7 +104,7 @@ function worldOn({ own, painter, canvas }, { win, calm }) {
 const art = createArt(painter, win);
 const ready = (zone) => [ZONES[zone].awake, ZONES[zone].asleep].every((name) => !name || art.shown(name) > 0);
 return {
-own, painter, calm, art, acts: createActs({ win, parent: canvas.parentNode, ready }), pace: createPace(win), moods: [], hero: null,
+own, painter, calm, art, acts: createActs({ win, canvas, ready }), pace: createPace(win), moods: [], hero: null,
 won: 0, time: 0, passed: 0, hidden: 0, shown: { veil: 1, holds: false },
 };
 }
@@ -125,6 +126,7 @@ draw: (pen) => draw(world, pen),
 open: world.acts.open,
 hear: (event, state) => hear(world, event, state),
 skip: world.acts.skip,
+speaks: world.acts.speaks,
 stop: () => stop(world),
 };
 }

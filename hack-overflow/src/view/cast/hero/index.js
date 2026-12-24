@@ -1,12 +1,12 @@
 import { RULES } from '../../../core/room.js';
-import { createSpring, follow } from '../springs.js';
+import { createSpring, follow, mixPoint } from '../springs.js';
 import { createWall } from '../wall.js';
 import { moved } from '../ways.js';
 import { createHeroCloth } from './cloth.js';
 import { drawHero } from './draw.js';
 import { createIdle, droopOf, stepIdle } from './idle.js';
-import { begin, hear, moveTo, pointsNow, sizeOf, standing, stepMode, wholeOf } from './modes.js';
-import { heldBack } from './poses.js';
+import { begin, hear, heldAt, moveTo, pointsNow, sizeOf, standing, stepMode, wholeOf } from './modes.js';
+import { GROWN, heldBack } from './poses.js';
 import { skeletonOf, trunkOf } from './skeleton.js';
 import { FACE, restWish, wishOf } from './wishes.js';
 const SLACK = 1.03;
@@ -77,13 +77,18 @@ function faceOf({ springs, idle }) {
 const turn = springs.yaw.value + GLANCE * idle.weight.value;
 return { ahead: Math.cos(turn), open: Math.sin(turn) };
 }
+function placesOf(body) {
+const held = heldAt(body);
+return { held, chest: mixPoint(held, mixPoint(body.points.hip, body.points.neck, 1 / 2), GROWN) };
+}
 function poseOf(body) {
 const { mode, since, calm, points, springs, stand, cloth, idle } = body;
 if (mode === 'gone') return null;
 const skeleton = skeletonOf(body);
 const { crown, ahead } = skeleton;
 return {
-...skeleton, mode, since, stand, at: points.hip, points: { ...points, look: moved(points.head, crown.way, FACE.out * ahead) },
+...skeleton, ...placesOf(body), mode, since, stand, at: points.hip,
+points: { ...points, look: moved(points.head, crown.way, FACE.out * ahead) },
 tails: cloth.tails, coat: cloth.coat, lit: springs.lit.value, grounded: ON_WALL.has(mode) ? 1 : 0, whole: wholeOf(body),
 size: sizeOf(body), pale: paleOf(body), blinks: mode === 'fall' || (!calm && idle.shut > 0),
 face: faceOf(body), gaze: idle.gaze.map(({ value }) => value), droop: droopOf(body),

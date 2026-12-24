@@ -1,5 +1,5 @@
 import { hold } from './cast/springs.js';
-import { groundOf } from './layout.js';
+import { groundOf, isWide } from './layout.js';
 const BOARD_VIEW = { width: 10.7, height: 14.5, reserved: 96, lift: 10 };
 const LAYER_VIEW = { padX: 1.6, padY: 1.7, lift: 4 };
 const SPOT_SPAN = 3.4;
@@ -10,16 +10,17 @@ const { width: across, height: down, reserved, lift } = BOARD_VIEW;
 const scale = Math.min(width / across, (height - reserved) / down);
 return { x: 0, y: -lift / scale, s: scale };
 }
-export function layerCamera(size, frame, shape) {
+export function layerCamera(size, { frame, shape, ground: { roof, below: hangs, rows } }) {
 const { width, height } = size;
 const [left, right] = extent(shape, 0);
 const [top, bottom] = extent(shape, 1);
 const { padX, padY, lift } = LAYER_VIEW;
-const { above, below } = groundOf(size);
+const { above, below } = groundOf(size, rows);
 const high = bottom - top + padY;
-const zoom = Math.min(width / (right - left + padX), (height - above - below) / high);
+const low = isWide(size) ? 0 : Math.max(0, hangs - padY / 2);
+const zoom = Math.min(width / (right - left + padX), (height - above - below) / (high + roof + low));
 const half = (high * zoom) / 2;
-const middle = hold(height / 2 + lift, above + half, height - below - half);
+const middle = hold(height / 2 + lift, above + roof * zoom + half, height - below - low * zoom - half);
 return {
 x: frame.x + ((left + right) / 2) * frame.k,
 y: frame.y + ((top + bottom) / 2 - (middle - height / 2) / zoom) * frame.k,
@@ -35,7 +36,7 @@ const zoom = Math.min(width, height) / SPOT_SPAN;
 return { x: frame.x + at[0] * frame.k, y: frame.y + at[1] * frame.k, s: zoom / frame.k };
 }
 export function targetCamera(target, size) {
-if (target.view === 'layer') return layerCamera(size, target.frame, target.shape);
+if (target.view === 'layer') return layerCamera(size, target);
 if (target.view === 'spot') return spotCamera(size, target.frame, target.at);
 return boardCamera(size);
 }

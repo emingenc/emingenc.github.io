@@ -4,6 +4,8 @@ import { SHAPES } from './levels/shapes.js';
 import { KERNEL_LAYERS, NODES } from './levels/tables.js';
 import { hashText, seeded } from './random.js';
 import { spiderPlace } from './room/spiders.js';
+import { hasTwist, twistOf } from './room/twists.js';
+import { gapTo, wallsOf } from './walls.js';
 export const SECTORS = [
 { id: 'hash', name: 'ARRAYS & HASHING', place: 'THE ARCHIVE', colour: 'teal', rule: 'link' },
 { id: 'two-pointers', name: 'TWO POINTERS', place: 'THE NARROWS', colour: 'blue', rule: 'twin' },
@@ -14,8 +16,9 @@ export const SECTORS = [
 ];
 const KERNEL_NODE = { id: 'kernel', sector: 5, from: [], layers: KERNEL_LAYERS };
 const KERNEL_PIECE = 24;
+const hasBoss = ({ foes }) => foes.includes('#');
 function roomOf({ id, sector, from, layers }, index) {
-return { id, sector, from, index, ...PLACES[index], depth: layers.length };
+return { id, sector, from, index, ...PLACES[index], depth: layers.length, boss: layers.some(hasBoss) };
 }
 export const ROOMS = NODES.map(roomOf);
 export const KERNEL = { ...roomOf(KERNEL_NODE, KERNEL_PIECE), kernel: true };
@@ -40,23 +43,24 @@ const FULL_TURN = Math.PI * 2;
 const DIAGONAL = 0.45;
 const OFF_AXIS = 0.5;
 const PACE = { least: 0.88, spread: 0.24 };
-const FIRST_LETTER = 'a'.charCodeAt(0);
 const BAND = { width: 4.2, reach: 3.4, rate: 0.95 };
 const SPIDER_PACE = { base: 1.5, perFoeSpeed: 0.05 };
+const BOSS = { boss: true, radius: 1.15, pace: 0.55 };
 function sampleSpot(shape, random) {
 const angle = random() * FULL_TURN;
 const way = [Math.cos(angle), Math.sin(angle)];
 const span = reach(shape, [0, 0], way) * (NEAR_MIDDLE + SPREAD * Math.sqrt(random()));
 return [way[0] * span, way[1] * span];
 }
-function roomAround(spot, { start, twin }, foes) {
-const gaps = foes.map((foe) => distance(spot, [foe.x, foe.y]));
+function roomAround(spot, { shape, start, twin, wide }, foes) {
+const gaps = foes.map((foe) => distance(spot, [foe.x, foe.y]) - (foe.radius ?? 0));
 if (twin) gaps.push(distance(spot, twin) - CLEAR_OF_TWIN);
-return Math.min(distance(spot, start) - CLEAR_OF_START, ...gaps);
+if (wide) gaps.push(...wallsOf(shape).map((wall) => gapTo(wall, spot)));
+return Math.min(distance(spot, start) - CLEAR_OF_START, ...gaps) - wide;
 }
 function freeSpot(ground, foes, random) {
 let best = null;
-let most = -1;
+let most = -Infinity;
 for (let i = 0; i < FOE_TRIES; i += 1) {
 const spot = sampleSpot(ground.shape, random);
 const free = roomAround(spot, ground, foes);
@@ -73,15 +77,19 @@ if (Math.abs(Math.sin(2 * angle)) < DIAGONAL) angle += OFF_AXIS;
 const pace = speed * (PACE.least + PACE.spread * random());
 return { vx: Math.cos(angle) * pace, vy: Math.sin(angle) * pace };
 }
+export const keyOfLetter = (letter) => letter.charCodeAt(0) - 'a'.charCodeAt(0);
 function markOf(mark) {
-if (/[a-z]/.test(mark)) return { key: mark.charCodeAt(0) - FIRST_LETTER };
+if (mark === '#') return BOSS;
+if (/[a-z]/.test(mark)) return { key: keyOfLetter(mark) };
 return /\d/.test(mark) ? { order: Number(mark) } : {};
 }
 function placeFoes(ground, line, random) {
 const foes = [];
-for (const mark of line.foes) {
-const [spotX, spotY] = freeSpot(ground, foes, random);
-foes.push({ x: spotX, y: spotY, ...velocity(line.speed, random), ...markOf(mark) });
+for (const mark of line.foes + (line.late ?? '')) {
+const marks = markOf(mark);
+const [spotX, spotY] = freeSpot({ ...ground, wide: marks.radius ?? 0 }, foes, random);
+const late = hasTwist(line.twist) && foes.length >= line.foes.length ? { late: true } : {};
+foes.push({ x: spotX, y: spotY, ...velocity(line.speed, random), ...marks, ...late });
 }
 return foes;
 }
@@ -104,17 +112,27 @@ return [{ at: [left, top], speed: SPIDER_PACE.base + SPIDER_PACE.perFoeSpeed * l
 const HAS_RULE = {
 spider: ({ spider }) => spider,
 twin: ({ twin }) => twin,
-shield: ({ foes }) => /\d/.test(foes),
+shield: ({ foes, late = '' }) => /\d/.test(foes + late),
 link: ({ foes }) => /[a-z]/.test(foes),
 dark: ({ dark }) => dark,
 band: ({ band }) => band,
 };
-const twistsOf = (line) => ({
+function rulesOf(line, twist) {
+const { instead } = twistOf(twist);
+const others = Object.keys(HAS_RULE).filter((rule) => rule !== instead && HAS_RULE[rule](line));
+return twist ? [twist, ...others] : others;
+}
+function twistsOf(line) {
+const twist = hasTwist(line.twist) ? line.twist : null;
+return {
 twin: Boolean(line.twin),
 dark: Boolean(line.dark),
 band: line.band ? { ...BAND } : null,
-rules: Object.keys(HAS_RULE).filter((rule) => HAS_RULE[rule](line)),
-});
+twist,
+plan: line.plan,
+rules: rulesOf(line, twist),
+};
+}
 export function layerSpec(roomId, index, ease = 1) {
 const line = LINES[roomId][index];
 const ground = groundOf(roomById(roomId), line);

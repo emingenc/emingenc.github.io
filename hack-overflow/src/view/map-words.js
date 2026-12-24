@@ -12,12 +12,15 @@ function roomText(board, id) {
 const place = ROOMS.findIndex((room) => room.id === id) + 1;
 return `${place ? `Room ${place}` : 'The kernel'}. ${stateText(board, id)}`;
 }
-const echoText = ({ board, hint }) => (board.echoSolved ? [`${hint.replace('\n', '. ')}.`] : []);
+const spoken = (words) => `${words.replace('\n', '. ')}.`;
+const echoText = ({ board, hint }) => (board.echoSolved ? [spoken(hint)] : []);
+const callText = ({ call }) => (call ? [spoken(call.words)] : []);
 function newsOf(state, room, { isBack, isMoved, way }) {
 const { board } = state;
 if (isBack && board.failed) return [];
 const isNews = Boolean(room) && (isBack || isMoved);
-return [...(isBack ? [...echoText(state), mapText(board, way)] : []), ...(isNews ? [roomText(board, room)] : [])];
+const back = isBack ? [...echoText(state), mapText(board, way), ...callText(state)] : [];
+return [...back, ...(isNews ? [roomText(board, room)] : [])];
 }
 export function createMapWords(win) {
 const way = hasMouse(win) ? WAYS.keys : WAYS.finger;

@@ -3,6 +3,7 @@ import { wordsFor } from './device.js';
 import { createMapWords } from './map-words.js';
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const liveLayer = (run) => run.layers.at(-1);
+const ghostsIn = ({ room }) => room.foes.length + room.stock.length;
 function bannerText({ banner }) {
 if (!banner) return null;
 const words = `${banner.title}. ${banner.line}`.replace(/\.?$/, '.').toLowerCase();
@@ -15,7 +16,7 @@ card: 'Your best solve.',
 skill: 'Skill.',
 };
 const LIVE_TEXTS = {
-'room-enter': (_, { run }) => `Room entered. ${plural(liveLayer(run).room.foes.length, 'ghost', 'ghosts')}.`,
+'room-enter': (_, { run }) => `Room entered. ${plural(ghostsIn(liveLayer(run)), 'ghost', 'ghosts')}.`,
 arrive: (_, state) => bannerText(state),
 room: ({ event }, state) => (event.type === 'hit' ? bannerText(state) : null),
 'layer-clear': ({ layer }, { run }) => `Layer ${layer + 1} of ${run.depth} cleared.`,
@@ -84,9 +85,19 @@ showCard(ending, state.mode === 'ending' && Boolean(state.ending?.card));
 function liveTextOf(event, state) {
 return Object.hasOwn(LIVE_TEXTS, event.type) ? LIVE_TEXTS[event.type](event, state) : null;
 }
+function createBannerWords() {
+let last = null;
+return (state, heard) => {
+const text = bannerText(state);
+const isNew = text && text !== last && !heard.includes(text);
+last = text;
+return isNew ? [text] : [];
+};
+}
 function createVoice({ live, win }) {
 const fit = wordsFor(win);
 const mapWords = createMapWords(win);
+const bannerWords = createBannerWords();
 let heard = [];
 return {
 hear(text) {
@@ -94,7 +105,7 @@ heard.push(text);
 live.textContent = fit(heard.join(' '));
 },
 sync(state) {
-const news = mapWords(state);
+const news = [...bannerWords(state, heard), ...mapWords(state)];
 if (news.length) live.textContent = fit([...heard, ...news].join(' '));
 heard = [];
 },
@@ -111,7 +122,7 @@ nodes.map.hidden = true;
 nodes.sound.hidden = true;
 const voice = createVoice(page);
 return {
-sync: (state) => {
+sync(state) {
 syncShell(nodes, state);
 voice.sync(state);
 },

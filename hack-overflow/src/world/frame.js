@@ -1,8 +1,8 @@
 import { BOARD, BOARD_FRAME } from '../core/board.js';
 import { areaOf } from '../core/geometry.js';
 import { KERNEL, ROOMS } from '../core/levels.js';
-import { mix, smooth } from '../view/cast/springs.js';
-import { wordScale } from '../view/layout.js';
+import { hold, mix, smooth } from '../view/cast/springs.js';
+import { isWide, wordScale } from '../view/layout.js';
 import { aimOf } from '../view/room/aim.js';
 import { layerShare } from '../view/scene/board-blend.js';
 import { FRONTS, freshLight, frontOf } from './fronts.js';
@@ -14,21 +14,18 @@ const MOST_PIXELS = 4000;
 const GROUND = { ahead: 0.35, fresh: 1.15, light: 0.95, tone: 1, gain: 0.5 };
 const LANTERN = { radius: 2.6, light: 0.34 };
 const FOE_GLOW = 2.4;
-const GLASS = { open: 0.24, closed: 0.08, thin: 0.6, table: 0.86, tone: 0.8 };
-const CALM_GLASS = { light: 1, quiet: 0.6 };
-const AWAKE_GLASS = { light: 1.12, quiet: 0.1 };
+const GLASS = { open: 0.24, closed: 0.08, thin: 0.6, table: 0.86 };
+const CALM_GLASS = { light: 0.8, quiet: 0.8, tone: 0.8 };
+const AWAKE_GLASS = { light: 0.88, quiet: 0.4, tone: 0.8 };
+const SHINING_GLASS = { light: 1.2, quiet: 0, tone: 0.5 };
 const RIM = { room: 1.06, board: 1.03, alpha: 0.8 };
 const PATCH = { radius: 2.5, light: -0.72 };
-const WAKE = { seconds: 0.95, ragged: 60, home: 0.4 };
-const BACKDROP = { board: 0.5, awake: 0.18, room: 0.5, won: 0.3, light: 0.9, tone: 0.35, zoom: 0.1, step: 0.13, soft: 1.6 };
+const WAKE = { seconds: 0.95, ragged: 60, gone: 0.3 };
+const BACKDROP = { board: 0.24, awake: 0.25, room: 0.5, won: 0.3, light: 0.9, tone: 0.35, zoom: 0.1, step: 0.13, soft: 1.6 };
 const DEPTH = { first: 0.4, layer: 0.15, last: 0.8 };
 const SHADE = { top: 104, bottom: 176, light: 0.24 };
-const OPENING = { tone: 0.5, ragged: 110, reach: 120, title: 330 };
-const EYES = [
-{ x: 0.2, y: 0.36, radius: 9 }, { x: 0.79, y: 0.31, radius: 7 }, { x: 0.34, y: 0.66, radius: 12 }, { x: 0.7, y: 0.6, radius: 15 },
-{ x: 0.13, y: 0.76, radius: 7 }, { x: 0.88, y: 0.79, radius: 10 }, { x: 0.52, y: 0.45, radius: 6 },
-];
-const AWARD = { zoom: 0.07, tone: 0.15 };
+const OPENING = { tone: 0.5, ragged: 110, title: 310, eyes: 10 };
+const AWARD = { zoom: 0.07, tone: 0.15, table: 0.62 };
 const STILL = { x: 0, y: 0 };
 const cornersOf = ({ width, height }) => [[0, 0], [width, 0], [width, height], [0, height]];
 const middleOf = ({ width, height }) => [width / 2, height / 2];
@@ -40,11 +37,11 @@ unit: k * camera.s,
 }
 const pixelIn = ({ at, unit }) => ([left, top]) => [at[0] + left * unit, at[1] + top * unit];
 const rimOf = (shape, grown, toPixel) => shape.map(([left, top]) => toPixel([left * grown, top * grown]));
+const isGoingHome = ({ flight }) => flight?.kind === 'out';
 function spreadOf({ state, calm }) {
 const layer = state.run?.layers.at(-1);
 if (!layer?.last || layer.room.over !== 'won') return 0;
-const { flight } = state;
-if (flight?.kind === 'out') return calm ? 0 : 1 - smooth(flight.elapsed / flight.seconds);
+if (isGoingHome(state)) return calm ? 0 : 1 - smooth(Math.min(1, state.flight.elapsed / WAKE.gone));
 return calm ? 1 : Math.min(1, layer.since / WAKE.seconds);
 }
 function depthOf({ state, passed }) {
@@ -62,12 +59,11 @@ const map = share ? mixMaps(own, awakeMap(size, sector), { share, pixel: middleO
 return carriedMap(map, { rest, now });
 }
 function wakeMap(view) {
-const { stage, state } = view;
+const { stage, state, spread } = view;
 const layer = state.run.layers.at(-1);
 const near = layerMap({ ...view, spread: 1 }, layer, placeOf(stage, layer.frame));
-if (state.flight?.kind !== 'out') return near;
-const share = smooth(Math.min(1, state.flight.elapsed / (state.flight.seconds * WAKE.home)));
-return mixMaps(near, awakeMap(stage.size, state.run.sector), { share, pixel: middleOf(stage.size) });
+if (!isGoingHome(state)) return near;
+return mixMaps(near, awakeMap(stage.size, state.run.sector), { share: 1 - spread, pixel: middleOf(stage.size) });
 }
 function frontInPixels(front, { at, unit }) {
 const { kind, head, ragged } = front;
@@ -119,14 +115,30 @@ const edge = { ...base, points: rimOf(layer.room.shape, RIM.room, cell.toPixel),
 const panes = [groundPane(cell), ...layer.room.claimed.map((part) => partPane(cell, part)), ...gainPanes(cell)];
 return rim ? [edge, ...panes] : panes;
 }
+function awardRing({ act, stage }) {
+const { width, height } = stage.size;
+const room = PIECES.find(({ id }) => id === act.room);
+return { at: placeOf(stage, room).at, head: act.spread * (Math.hypot(width, height) + WAKE.ragged) };
+}
+const isAward = ({ act }) => act?.name === 'award';
+const shineOf = (view) => (isAward(view) ? view.act.glory * smooth(view.act.spread) : 0);
+const mixLooks = (from, to, share) => Object.fromEntries(Object.keys(from).map((name) => [name, mix(from[name], to[name], share)]));
+function glassOf(view, { sector }, [left, top]) {
+const rest = isAwake(sector, view.state) ? AWAKE_GLASS : CALM_GLASS;
+if (!isAward(view) || ![sector, KERNEL_ZONE].includes(view.act.zone)) return rest;
+const { zone, glory } = view.act;
+const { at, head } = awardRing(view);
+const share = hold((head - Math.hypot(left - at[0], top - at[1])) / WAKE.ragged, 0, 1);
+return mixLooks(zone === sector ? CALM_GLASS : rest, mixLooks(rest, SHINING_GLASS, glory), share);
+}
 function piecePane(view, room, alpha) {
 const light = view.lightOf(room.id);
 const isOpen = view.state.board.open.includes(room.id);
 const now = placeOf(view.stage, room);
 return {
 zone: room.sector, map: boardMap(view.stage, room.sector), points: room.shape.map(pixelIn(now)),
-lit: Math.max(light, isOpen ? GLASS.open : GLASS.closed), tone: GLASS.tone, alpha: alpha * (isOpen ? 1 : mix(GLASS.thin, 1, light)),
-...(isAwake(room.sector, view.state) ? AWAKE_GLASS : CALM_GLASS),
+lit: Math.max(light, isOpen ? GLASS.open : GLASS.closed), alpha: alpha * (isOpen ? 1 : mix(GLASS.thin, 1, light)),
+...glassOf(view, room, now.at),
 };
 }
 function boardPanes(view) {
@@ -136,7 +148,7 @@ if (alpha <= 0 || !view.showsBoard) return [];
 const toPixel = pixelIn(placeOf(view.stage, BOARD_FRAME));
 const table = {
 zone: KERNEL_ZONE, map: boardMap(view.stage, KERNEL_ZONE), points: BOARD.map(toPixel), lit: 0, light: 1, tone: 0,
-alpha: alpha * GLASS.table,
+alpha: alpha * mix(GLASS.table, AWARD.table, shineOf(view)),
 };
 const edge = { ...table, points: rimOf(BOARD, RIM.board, toPixel), alpha: alpha * RIM.alpha };
 return [edge, table, ...PIECES.map((room) => piecePane(view, room, alpha))];
@@ -171,58 +183,59 @@ rest: screenMap(size, { shape: restShape, view: [restView, down], zoom }),
 restLight: restLight * (run ? BACKDROP.room + BACKDROP.won * view.won : BACKDROP.board), soft: run ? BACKDROP.soft : 0, shade: shadeOf(view),
 };
 }
+function wokenPane(view, pane) {
+const { spread, state } = view;
+const light = isGoingHome(state) ? { lit: spread, soft: mix(pane.soft, 0, spread) } : { lit: 1, soft: 0, front: wakeFront(view) };
+return { ...pane, ...light, map: wakeMap(view) };
+}
 function backdropPane(view, zone, alpha) {
 const pane = sleepingPane(view, zone, alpha);
-if (view.state.run) return view.spread > 0 ? { ...pane, lit: 1, soft: 0, map: wakeMap(view), front: wakeFront(view) } : pane;
+if (view.state.run) return view.spread > 0 ? wokenPane(view, pane) : pane;
 return isAwake(zone, view.state) ? { ...pane, lit: 1, light: BACKDROP.awake, tone: 1, soft: BACKDROP.soft } : pane;
 }
-function eyesOf({ width, height }) {
-const scale = wordScale({ width, height });
-return EYES.map(({ x, y, radius }) => [x * width, y * height, radius * scale]);
+function darkLook({ act: { dark }, stage: { size } }) {
+const { ragged } = OPENING;
+if (!dark || dark === 1) return { lit: 1 - dark };
+return { lit: 1, front: { kind: FRONTS.line, line: [0, -1, size.height], head: mix(size.height + ragged, -ragged, dark), ragged } };
 }
-function landingLook({ act: { pulse }, hero, stage: { size } }) {
-const front = {
-kind: FRONTS.ring, line: [...(hero ?? middleOf(size)), 0], head: pulse * Math.hypot(size.width, size.height), ragged: OPENING.ragged,
-};
-return { lit: 1 - pulse, front };
-}
-function fallingLook({ act: { dark, fall }, hero, stage: { size } }) {
-const { ragged, reach } = OPENING;
-if (!dark) return {};
-if (dark < 1) {
-return { front: { kind: FRONTS.line, line: [0, -1, size.height], head: mix(size.height + ragged, -ragged, dark), ragged } };
-}
-if (fall === null || !hero) return { lit: 0 };
-return { lit: 0, lantern: { at: [hero[0], mix(-reach, hero[1], fall)], radius: reach * wordScale(size), light: 1 } };
-}
-function openingPane(view) {
+function hallPane(view) {
 const { act, stage: { size } } = view;
 const pane = sleepingPane(view, act.zone, 1);
-return {
-...pane, lit: 1, light: act.light, tone: OPENING.tone, stare: act.stare, foes: eyesOf(size),
-shade: { ...pane.shade, top: OPENING.title * wordScale(size) }, ...(act.pulse === null ? fallingLook(view) : landingLook(view)),
-};
+const { shade } = pane;
+const top = isWide(size) ? shade.top : mix(OPENING.title * wordScale(size), shade.top, act.dark);
+return { ...pane, light: act.light, tone: OPENING.tone, shade: { ...shade, top }, ...darkLook(view) };
+}
+function openingPanes(view) {
+const { act: { light, dark, stare }, hero, stage, state } = view;
+const [{ frame, room }] = state.run.layers;
+const now = placeOf(stage, frame);
+const toPixel = pixelIn(now);
+const hall = hallPane(view);
+const { rim, patch } = shadeOnLight({ spread: light * (1 - dark), hero }, now);
+const eyes = OPENING.eyes * wordScale(stage.size);
+const foes = room.foes.map((foe) => [...toPixel([foe.x, foe.y]), eyes]);
+return [
+hall, { ...hall, points: rimOf(room.shape, RIM.room, toPixel), lit: 0, front: null, restLight: 0, alpha: rim },
+{ ...hall, points: room.shape.map(toPixel), lantern: patch, foes, stare },
+];
 }
 function awardPane(view) {
-const { act, stage } = view;
-const { size } = stage;
-const { spread, glory, zone } = act;
+const { act: { spread, glory, zone }, stage: { size } } = view;
 const pane = sleepingPane(view, zone, 1);
 if (!spread) return pane;
-const room = PIECES.find(({ id }) => id === act.room);
-const head = spread * (Math.hypot(size.width, size.height) + WAKE.ragged);
-const front = spread < 1 ? { kind: FRONTS.ring, line: [...placeOf(stage, room).at, 0], head, ragged: WAKE.ragged } : null;
+const { at, head } = awardRing(view);
+const front = spread < 1 ? { kind: FRONTS.ring, line: [...at, 0], head, ragged: WAKE.ragged } : null;
 const zoom = 1 + AWARD.zoom * glory;
 return {
 ...pane, lit: 1, front, light: mix(BACKDROP.awake, 1, glory), tone: mix(1, AWARD.tone, glory), soft: mix(BACKDROP.soft, 0, glory),
 map: screenMap(size, { shape: ZONES[zone].shape, view: ZONES[zone].view, zoom }),
 };
 }
-const ACT_PANES = { opening: openingPane, award: awardPane };
+const ACT_PANES = { opening: openingPanes, award: (view) => [awardPane(view)] };
 export function frameOf(view) {
 const { act, moods, veil, state } = view;
 const seen = { ...view, spread: spreadOf(view) };
-const backdrop = act ? [ACT_PANES[act.name](seen)] : moods.map(({ zone, alpha }) => backdropPane(seen, zone, alpha));
+const backdrop = act ? ACT_PANES[act.name](seen) : moods.map(({ zone, alpha }) => backdropPane(seen, zone, alpha));
 if (!veil) return backdrop;
 return [...backdrop, ...boardPanes(seen), ...(state.run?.layers ?? []).flatMap((layer) => layerPanes(seen, layer))];
 }

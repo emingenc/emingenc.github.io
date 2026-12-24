@@ -3,6 +3,7 @@ import { placeOn } from '../wall.js';
 import { along, angleOf, moved, turnWay, wayTo } from '../ways.js';
 export const BODY = { spine: 0.38, neck: 0.22, foot: 0.19 };
 export const BONES = { arm: 0.21, leg: 0.25 };
+export const GROWN = 1.2;
 const SEAT = { high: 0.44, sink: 0.2, back: 0.1 };
 const HEAD_AHEAD = 0.05;
 const WEIGHT = { aside: 0.07, sink: 0.02, lean: 0.09 };

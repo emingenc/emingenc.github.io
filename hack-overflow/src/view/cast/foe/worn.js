@@ -39,14 +39,14 @@ stroke(ctx, rim, BAND.line);
 ctx.restore();
 }
 export function drawNumber(ctx, rig) {
-const { label, foe, shift, bob, states, risen } = rig;
+const { label, foe, shift, bob, states, risen, drop } = rig;
 const alpha = risen * (1 - Math.max(0, states.lunge));
 if (!label || alpha <= 0) return;
 ctx.save();
 ctx.globalAlpha *= alpha;
 const [right, down] = pressPoint(rig, [shift[0], shift[1] + bob + NUMBER.high * states.size]);
 const scale = NUMBER.scale * states.size * Math.max(NUMBER.least, pressSize(rig));
-ctx.translate(foe.x + right, foe.y + down);
+ctx.translate(foe.x + right, foe.y + down - drop);
 ctx.scale(scale, scale);
 Object.assign(ctx, { font: `${NUMBER.font}px ${FONT}`, textAlign: 'center', textBaseline: 'middle', lineJoin: 'round' });
 ctx.strokeStyle = COLOURS.bg;

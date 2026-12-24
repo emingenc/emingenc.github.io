@@ -27,7 +27,8 @@ const coasts = !scene.kit.calm && flight?.kind === 'lock' && rest < LOCK_COAST;
 if (coasts) return flightCamera({ ...flight, elapsed: flight.seconds + rest }, size);
 return targetCamera(lockTarget(scene, state), size);
 }
-const viewOf = (layer) => (layer ? { view: 'layer', frame: layer.frame, shape: layer.room.shape } : { view: 'board' });
+const viewOf = (layer) => (
+layer ? { view: 'layer', frame: layer.frame, shape: layer.room.shape, ground: layer.room.twist.ground } : { view: 'board' });
 const CAMERAS = {
 room: (_, { run }, size) => targetCamera(viewOf(run.layers.at(-1)), size),
 flight: (scene, { flight }, size) => (scene.kit.calm ? targetCamera(flight.to, size) : flightCamera(flight, size)),

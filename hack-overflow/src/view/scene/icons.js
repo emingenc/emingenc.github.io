@@ -1,15 +1,18 @@
 import { drawFoeIcon } from '../cast/foe/index.js';
 import { smooth } from '../cast/springs.js';
+import { wordScale } from '../layout.js';
 import { COLOURS, sectorColour } from '../palette.js';
+import { traceCrown } from '../room/trace.js';
 import { circle, clamp, paint } from './pen.js';
 const FADE = { from: 1.3, gone: 2.6 };
-const GHOST = { size: 25, halo: 13, haloAlpha: 0.22, bob: 2.5, rate: 3 };
+const GHOST = { size: 29, halo: 15, haloAlpha: 0.22, bob: 2.5, rate: 3 };
 const BLINK = { period: 3.7, seconds: 0.14, open: 0.1 };
 const GLANCE = { period: 6.3, seconds: 1.3, ease: 0.25, lean: 0.2, shift: 2.5 };
 const PHASE = 1.73;
 const LOCK = { size: 12, lift: 1, hang: 0.94, swing: 0.17, rate: 2.6 };
 const HELD = { units: 1, up: 0.4 };
 const DOT = { radius: 4, alpha: 0.5 };
+const CROWN = { half: 8.5, low: 5, alpha: 0.9 };
 const EYES = { open: 1, aside: 0 };
 function glanceOf(clock) {
 const into = clock % GLANCE.period;
@@ -32,7 +35,8 @@ ctx.translate(aside * GLANCE.shift * pixel, top * pixel);
 ctx.rotate(aside * GLANCE.lean);
 circle(ctx, [0, 0], GHOST.halo * pixel * grow);
 paint(ctx, COLOURS.red, alpha * GHOST.haloAlpha);
-drawFoeIcon(ctx, { at: [0, 0], sector: room.sector, size, colour: COLOURS.red, alpha, eyes: { open, aside } });
+const look = { sector: room.sector, crown: room.boss, colour: COLOURS.red, eyes: { open, aside } };
+drawFoeIcon(ctx, { at: [0, 0], ...look, size, alpha });
 ctx.restore();
 }
 function drawLock(pen, { room, pixel, grow }) {
@@ -48,13 +52,14 @@ ctx.rotate(angle);
 pen.view.padlock([0, LOCK.hang * size], { size, colour: sectorColour(room.sector) });
 ctx.restore();
 }
-function drawDot({ ctx }, { pixel, alpha }) {
-circle(ctx, [0, 0], DOT.radius * pixel);
-paint(ctx, COLOURS.edge, alpha * DOT.alpha);
+function drawDot({ ctx }, { room, pixel, alpha }) {
+if (room.boss) traceCrown(ctx, [0, CROWN.low * pixel], CROWN.half * pixel);
+else circle(ctx, [0, 0], DOT.radius * pixel);
+paint(ctx, COLOURS.dim, alpha * (room.boss ? CROWN : DOT).alpha);
 }
 const ICONS = { ghost: drawGhost, padlock: drawLock, dot: drawDot };
 export function iconScale({ stage, zoom }, room) {
-return { pixel: 1 / (stage.camera.s * room.k), alpha: clamp((FADE.gone - zoom) / (FADE.gone - FADE.from)) };
+return { pixel: wordScale(stage.size) / (stage.camera.s * room.k), alpha: clamp((FADE.gone - zoom) / (FADE.gone - FADE.from)) };
 }
 function isVisited({ state }, room) {
 const { board, mode, flight } = state;
