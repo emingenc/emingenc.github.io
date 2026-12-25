@@ -58,7 +58,7 @@
         {
           "heading": "AI/ML",
           "items": [
-            "LLMs, Agents, RAG, Fine-tuning"
+            "LLMs, Agents, RAG"
           ]
         },
         {
@@ -96,20 +96,32 @@
       "link": "/blog",
       "linkText": "Visit blog"
     },
-    "help": {
-      "title": "COMMANDS",
-      "items": [
-        "/about   — who is Emin?",
-        "/repos   — open source projects",
-        "/contact — get in touch",
-        "/skills  — tech stack",
-        "/blog    — writing & posts",
-        "/new      — new session",
-        "/sessions — session history",
-        "/forget   — clear all sessions",
-        "/clear    — reset transcript"
-      ]
-    }
+    "help": [
+      {"head": "Discover"},
+      ["/about", "who is Emin?"],
+      ["/repos", "open source projects"],
+      ["/contact", "get in touch"],
+      ["/skills", "tech stack"],
+      ["/blog", "writing & posts"],
+      ["/g1", "G1 smart glasses (Even Realities)"],
+      ["/game", "play HACK://OVERFLOW"],
+      ["/ask", "pick a topic to explore"],
+      {"head": "Your machine"},
+      ["/device", "what your browser reports about this machine"],
+      ["/screen", "display specs"],
+      ["/network", "connection speed"],
+      ["/time", "clock & timezone"],
+      ["/status", "everything at a glance"],
+      {"head": "Fun"},
+      ["/lucky", "random fact about this site"],
+      {"head": "Session"},
+      ["/session", "uptime & stats"],
+      ["/new", "new session"],
+      ["/sessions", "saved history"],
+      ["/resume", "reopen a saved session"],
+      ["/forget", "clear all data (confirm)"],
+      ["/clear", "reset transcript"]
+    ]
   },
   "faq": [
     "------ GREETINGS ------",
@@ -126,7 +138,7 @@
         "yourself"
       ],
       "cites": "about:1,3 work:1 how:5",
-      "a": "I'm an AI agent representing <b>Emin Gench</b>, who is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta</a>. I run 100% locally in your browser — no servers, no API calls. Ask me about his career, projects, skills, or background."
+      "a": "I am the agent on <b>Emin Gench</b>'s site. He is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at <a href='https://cresta.com' target='_blank'>Cresta</a>. I answer questions about his work from his files, and I run in your browser."
     },
     {
       "q": "Hello / Hi",
@@ -146,7 +158,7 @@
         "hola",
         "hej"
       ],
-      "a": "Hello! I'm an AI agent running entirely in your browser. Type <b>/help</b> to see commands, or ask me about Emin's work and projects."
+      "a": "Hello. This agent answers questions about Emin's work from his own files, in your browser. Ask one, or type <b>/help</b> for the commands."
     },
     {
       "q": "How are you?",
@@ -160,7 +172,7 @@
         "how you doing",
         "hru"
       ],
-      "a": "Running at full speed in your browser — no cloud, no latency, 100% local! How can I help you learn about Emin today?"
+      "a": "I am a program, so there is nothing to report. What do you want to know about Emin's work?"
     },
     {
       "q": "Thanks",
@@ -232,7 +244,7 @@
         "chatbot",
         "are you ai"
       ],
-      "a": "Yes! I'm an AI agent running <b>100% on-device in your browser</b> with a question matcher (mdbr-leaf-mt, 23M parameters, 27 MB, on WASM) and an optional chat model (Bonsai, 1.7B parameters, 307 MB, on WebGPU). No cloud, no tracking, no API calls."
+      "a": "A program, and partly scripted. A question that this page knows gets a prepared answer from Emin's files, and a small model (mdbr-leaf-mt, 23M parameters) finds which one. The rest goes to a small chat model (Bonsai, 1.7B parameters, 307 MB), if you start it. That one writes its own words and can be wrong. Both models run in your browser."
     },
     {
       "q": "What's your name?",
@@ -243,7 +255,7 @@
         "do you have a name",
         "what should i call you"
       ],
-      "a": "I'm Emin Gench's portfolio AI agent — no personal name, but you can call me whatever you like! Try /about to learn about Emin."
+      "a": "I have no name. I am the agent on Emin Gench's site, and I answer questions about his work."
     },
     {
       "q": "What?",
@@ -287,7 +299,7 @@
         "what does he do at cresta"
       ],
       "cites": "work:1,3,6,7,8",
-      "a": "<b>Forward Deployed AI Engineer at Cresta</b> — builds and deploys AI systems with customers. Previously: Goodfintech (2023–26), Vivoo (2022–23), Novit AI (2020–22)."
+      "a": "<b>Forward Deployed AI Engineer at Cresta</b>: he builds and deploys AI agents for enterprise customers. Before that: Goodfintech (2023–26), Vivoo (2022–23), Novit AI (2020–22)."
     },
     {
       "q": "Emin's background?",
@@ -307,7 +319,8 @@
         "degree",
         "emin background story"
       ],
-      "a": "<b>BSc Aerospace Engineering</b> from Turkish Air Force Academy. <b>Self-taught developer.</b> Started as Data Analyst (2019), taught himself to code, worked up to FDE at Cresta. Former Air Defense Officer. Speaks English and Turkish."
+      "a": "<b>BSc Aerospace Engineering</b> from the Turkish Air Force Academy, and a former Air Defense Officer. He then made games as an indie developer, and worked at E-Kalite, Novit AI, Vivoo, Goodfintech and now Cresta.",
+      "cites": "about:4,5 work:1,6,7,8,9,10"
     },
     {
       "q": "Where is Emin?",
@@ -609,7 +622,7 @@
       ],
       "cites": "repos:3 work:1,2,3",
       "proof": "glasses:G1_voice_ai_assistant",
-      "a": "Yes. <b>G1 Voice AI</b> (25 stars) is his real-time voice assistant for smart glasses, and a hackathon winner. At <b>Cresta</b> he builds AI agents on a platform with autonomous AI voice agents."
+      "a": "Yes. <b>G1 Voice AI</b> (25 stars) is his real-time voice assistant for smart glasses. At <b>Cresta</b> he builds AI agents on a platform with autonomous AI voice agents."
     },
     {
       "q": "Has he automated testing?",
@@ -652,7 +665,8 @@
         "why software",
         "why tech"
       ],
-      "a": "Discovered programming while serving as an officer. <b>Self-taught</b> through online resources and open source. Engineering discipline + military training translated well to production AI — systematic thinking and calm under pressure."
+      "a": "His files do not say why. They show the path: an aerospace degree, air defense officer, indie game developer, then Python, computer vision and AI agents.",
+      "cites": "about:4,5 work:3,7,9,10"
     },
     {
       "q": "Open to work?",
@@ -715,7 +729,8 @@
         "cresta role",
         "fde meaning"
       ],
-      "a": "<b>Forward Deployed Engineer</b> — hybrid role: part engineer, part solution architect, part trusted advisor. Works directly with customers to deploy AI in production. Not behind a desk all day — in the field, making AI actually work."
+      "a": "A <b>Forward Deployed Engineer</b> builds the product with the customer, not only for them. At Cresta that means he owns delivery: scoping, architecture, prompt engineering, model evaluation and production monitoring. He writes the integrations that each customer's systems need. His files do not describe a single day.",
+      "cites": "work:1,3,4"
     },
     {
       "q": "CS degree?",
@@ -927,7 +942,8 @@
         "docker",
         "aws"
       ],
-      "a": "<b>AI/ML:</b> LLMs, Agents, RAG, Fine-tuning<br><b>Languages:</b> Python, TypeScript, Dart, C<br><b>Backend:</b> FastAPI, Next.js, PostgreSQL, Redis<br><b>Infra:</b> Docker, AWS, Linux, CI/CD"
+      "a": "<b>AI/ML:</b> LLMs, Agents, RAG<br><b>Languages:</b> Python, TypeScript, Dart, C<br><b>Backend:</b> FastAPI, Next.js, PostgreSQL, Redis<br><b>Infra:</b> Docker, AWS, Linux, CI/CD",
+      "cites": "skills:1,2,3,4 repos:5"
     },
     {
       "q": "Programming languages?",
@@ -956,7 +972,7 @@
         "web dev",
         "front-end"
       ],
-      "a": "Yes — <b>Next.js</b>, <b>Vue.js</b>, <b>Flutter</b>. This site is <b>Astro</b> + vanilla JS. Full-stack capable, not a UI specialist."
+      "a": "He has done both sides. Frontend: <b>Next.js</b>, <b>Vue.js</b>, <b>React</b> and <b>Flutter</b>. His profile names backend, not frontend, among the systems he builds."
     },
     {
       "q": "AI/ML skills?",
@@ -969,7 +985,8 @@
         "neural network",
         "artificial intelligence"
       ],
-      "a": "<b>His primary field.</b> LLMs, AI agents, RAG pipelines, fine-tuning, prompt engineering. Production AI at Cresta, open source AI projects on GitHub."
+      "a": "<b>AI agents:</b> LangGraph, LangChain, RAG, knowledge graphs, prompt engineering, model evaluation.<br><b>Computer vision:</b> YOLO, Detectron2, PyTorch, TensorRT.<br>Today he builds production AI agents at <b>Cresta</b>.",
+      "cites": "skills:1 work:1,3"
     },
     {
       "q": "DevOps?",
@@ -1014,7 +1031,7 @@
         "production",
         "focus area"
       ],
-      "a": "<b>Applied AI engineering.</b> Ships to production, not papers. Practical tools, real systems."
+      "a": "<b>Engineering.</b> His files list no paper and no patent. They hold systems that run in production, open-source projects and two blog posts."
     },
     {
       "q": "Databases?",
@@ -1239,7 +1256,7 @@
         "blog rss",
         "rss feed"
       ],
-      "a": "<a href='/blog/rss.xml'>/blog/rss.xml</a>"
+      "a": "<a href='/rss.xml'>/rss.xml</a>"
     },
     {
       "q": "Post frequency?",
@@ -1251,7 +1268,7 @@
         "new posts",
         "posting schedule"
       ],
-      "a": "No fixed schedule — writes when he ships or learns something worth sharing. Follow <a href='https://x.com/emingench' target='_blank'>X</a> or <a href='/blog/rss.xml'>RSS</a>."
+      "a": "There is no fixed schedule. Follow <a href='https://x.com/emingench' target='_blank'>X</a> or <a href='/rss.xml'>RSS</a>."
     },
     "------ CONTACT ------",
     {
@@ -1303,6 +1320,16 @@
       "a": "He is on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a> (emingench), <a href='https://x.com/emingench' target='_blank'>X</a> (@emingench) and <a href='https://github.com/emingenc' target='_blank'>GitHub</a> (emingenc)."
     },
     {
+      "q": "Why hire him?",
+      "topic": "what speaks for him",
+      "keywords": [
+        "why hire him",
+        "why should i hire him"
+      ],
+      "cites": "work:1,3,4,7 contact:4",
+      "a": "His files show three things. At <b>Cresta</b> he owns delivery from scoping and architecture through prompt engineering, model evaluation and production monitoring. He writes the integrations that each customer's stack needs. And at <b>Vivoo</b> he has measured results: 300% more throughput. They hold no word from a customer or a manager. On new work they say: Not taking new roles."
+    },
+    {
       "q": "Freelance?",
       "topic": "freelance work",
       "keywords": [
@@ -1321,7 +1348,7 @@
         "consultant"
       ],
       "cites": "contact:2,4 work:1",
-      "a": "Reach him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. He works full time at <b>Cresta</b>."
+      "a": "His files offer no freelance work. Ask him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. They say: Open to open-source and smart-glasses projects. Not taking new roles. He works at <b>Cresta</b> now, and his files name no price."
     },
     {
       "q": "What does it cost?",
@@ -1334,7 +1361,7 @@
         "how much would it cost"
       ],
       "cites": "contact:2,4 work:1",
-      "a": "There is no price in his files. He works full time at <b>Cresta</b>. Open to open-source and smart-glasses projects. Not taking new roles. Ask him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
+      "a": "There is no price in his files. Ask him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>. Open to open-source and smart-glasses projects. Not taking new roles. He works at <b>Cresta</b> now."
     },
     {
       "q": "Speaking?",
@@ -1429,7 +1456,7 @@
         "question matcher"
       ],
       "cites": "how",
-      "a": "<b>Two small models and a few tools, all in this tab, and no ChatGPT.</b><ol><li><b>Plan.</b> A question matcher compares your question with example phrases and picks a tool or a written answer.</li><li><b>Act.</b> The tool reads Emin's own files. Open the steps of an answer to see the lines.</li><li><b>Observe and evaluate.</b> Code checks each result. A sentence about Emin from the chat model shows only when his files cover it.</li></ol><p><b>0 servers, 0 API calls, no analytics on the home page.</b></p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion). Not the size, it's how you use it.</p><details><summary>Models, speed and tests</summary><p>The question matcher is mdbr-leaf-mt: 23M parameters, a 27 MB download, on WASM. The chat model is Bonsai: 1.7B parameters, a 307 MB download, optional, on WebGPU. Both run in your browser.</p><p>Reading a notes file takes about 1 ms (measured 2026-10-17). More than 2,000 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p></details>"
+      "a": "<b>Two small models and a few tools, all in this tab, and no ChatGPT.</b><ol><li><b>Plan.</b> A question matcher (mdbr-leaf-mt) compares your question with example phrases and picks a tool or a written answer.</li><li><b>Act.</b> The tool reads Emin's own files. Open the steps of an answer to see the lines.</li><li><b>Observe and evaluate.</b> Code checks each result. A sentence about Emin from the chat model (Bonsai) shows only when his files cover it.</li></ol><p><b>0 servers, 0 API calls, no analytics on the home page.</b></p><p>23M + 1.7B parameters, over 1,600× smaller than Kimi K3 (2.8 trillion).</p><details><summary>Models, speed and tests</summary><p>The question matcher is mdbr-leaf-mt: 23M parameters, a 27 MB download, on WASM. The chat model is Bonsai: 1.7B parameters, a 307 MB download, optional, on WebGPU. Both run in your browser.</p><p>Reading a notes file takes about 1 ms (measured 2026-10-17). More than 2,000 automated tests cover the router, the loop and the answers. The <a href='/static#how'>profile page</a> lists its steps.</p></details>"
     },
     {
       "q": "How built?",
@@ -1564,7 +1591,7 @@
         "your portfolio site",
         "emin website"
       ],
-      "a": "AI-native portfolio — a website that talks back. Demonstrates on-device AI, agent architecture, and full-stack engineering. Portfolio piece + AI experiment."
+      "a": "To show his work and to be a piece of it: a portfolio that you ask, with an agent that runs in your browser and has no server."
     },
     {
       "q": "Speed?",
@@ -1594,7 +1621,8 @@
         "about cresta"
       ],
       "proof": "support:cresta",
-      "a": "<a href='https://cresta.com' target='_blank'>Cresta</a> is the leading generative AI platform for customer experience — turning every conversation into a competitive advantage. Its platform gives frontline teams real-time AI coaching during live conversations, powers fully autonomous AI Voice and Chat Agents, analyzes millions of conversations with AI, and translates across 30+ languages in real time. Customers include Fortune 500 companies such as Intuit, Hilton and Alaska Airlines, and Cox. Founded by Stanford AI researchers, backed by Sequoia, a16z, and Greylock."
+      "a": "<a href='https://cresta.com' target='_blank'>Cresta</a> is a generative AI platform for customer experience. It has real-time AI coaching for frontline teams, autonomous AI voice and chat agents, and conversation intelligence across 30+ languages. Customers include Fortune 500 companies such as Intuit, Hilton and Alaska Airlines, and Cox. It was founded by Stanford AI researchers and is backed by Sequoia, a16z and Greylock.",
+      "cites": "work:2"
     },
     {
       "q": "Who are his customers?",
@@ -1608,7 +1636,7 @@
       ],
       "cites": "work:1,2,3",
       "proof": "support:cresta",
-      "a": "At <b>Cresta</b> he builds AI agents for customers including Intuit, Hilton, Cox and Alaska Airlines. His files name no other customers. That work has no public numbers or pictures, so here is a drawing of how such an agent works."
+      "a": "At <b>Cresta</b> he builds AI agents for customers including Intuit, Hilton, Cox and Alaska Airlines. His files name no other customers. That work has no public numbers or pictures."
     },
     {
       "q": "Join date?",
@@ -1663,7 +1691,8 @@
         "officer to engineer",
         "veteran transition"
       ],
-      "a": "Military skills -> tech: <b>discipline, systematic problem-solving, calm under pressure</b>. Air defense requires rapid decisions with complex systems — like debugging production at 2 AM."
+      "a": "He was an <b>Air Defense Officer</b> in the Turkish military, with a degree in aerospace engineering. His files do not say what he took from it into software.",
+      "cites": "about:4,5"
     },
     {
       "q": "Which branch?",
@@ -1753,7 +1782,7 @@
         "professional cert",
         "certificate"
       ],
-      "a": "No formal certs listed. Credentials: <b>shipped projects, open source, work experience</b> — better than certs in AI engineering."
+      "a": "His files list no certificate. They hold his degree, his jobs and his open-source projects."
     },
     "------ PRODUCT MGMT ------",
     {
@@ -1767,7 +1796,8 @@
         "how decide",
         "what to build"
       ],
-      "a": "<b>Impact × effort.</b> Ship highest-impact thing fastest. Customer impact is the primary signal as an FDE. Pragmatic — working software > perfect plans."
+      "a": "His files do not say how he sets priorities. The nearest thing they hold: at <b>Cresta</b> he owns delivery from scoping to production monitoring.",
+      "cites": "work:1,4"
     },
     {
       "q": "Deadlines?",
@@ -1779,7 +1809,8 @@
         "urgent",
         "crunch time"
       ],
-      "a": "Military background: stays calm, breaks problems into steps, communicates early if timeline is unrealistic. Ships highest-value work within constraints."
+      "a": "His files do not say how he handles deadlines. The nearest thing they hold is his post on agents: start with a written plan, ship behind a feature flag, watch the metrics.",
+      "cites": "writing:2"
     },
     {
       "q": "Agile?",
@@ -1792,7 +1823,8 @@
         "methodology",
         "development process"
       ],
-      "a": "<b>Lightweight agile</b> — short cycles, quick feedback, continuous deployment. No rigid process for its own sake."
+      "a": "His files name no process. His post on agents gives his own steps: a written plan first, then ship behind a feature flag, watch the metrics and iterate fast.",
+      "cites": "writing:2"
     },
     {
       "q": "Estimation?",
@@ -1804,7 +1836,8 @@
         "sprint planning",
         "estimation"
       ],
-      "a": "Breaks problems into small deliverables. Estimates from <b>actual past experience</b>, not gut feelings. AI projects are hard to estimate — communicates in ranges, updates as he learns."
+      "a": "His files do not say how he estimates. The nearest thing they hold: at <b>Cresta</b> he owns the scoping and the architecture of each delivery.",
+      "cites": "work:1,4"
     },
     "------ ENGINEERING ------",
     {
@@ -1818,8 +1851,8 @@
         "TDD",
         "test coverage"
       ],
-      "cites": "work:1,4 how:7",
-      "a": "At <b>Cresta</b> he owns model evaluation and production monitoring of the agents he ships. In code he <b>tests what matters</b>: critical paths, data integrity and edge cases that break production. This site is an example: more than <b>2,000 automated tests</b> cover its router, loop, answers and pages."
+      "cites": "work:1,4,9 how:7",
+      "a": "At <b>Cresta</b> he owns model evaluation and production monitoring of the agents he ships. At <b>E-Kalite</b> he automated data validation with Selenium, for 70% more QA efficiency. This site has more than <b>2,000 automated tests</b> for its router, loop, answers and pages."
     },
     {
       "q": "Code review?",
@@ -1831,7 +1864,8 @@
         "merge request",
         "code quality"
       ],
-      "a": "Reviews for <b>correctness, clarity, production safety.</b> Clear code > clever code. Good reviews teach as well as catch bugs. Systematic approach from military background."
+      "a": "His files do not say how he reviews code. The nearest things they hold: at <b>Novit AI</b> he led technical interviews and mentored 5+ new hires, and his post on the gauntlet loop says that nobody should review their own work.",
+      "cites": "work:8 writing:1"
     },
     {
       "q": "Monolith vs microservices?",
@@ -1843,7 +1877,8 @@
         "system design",
         "service architecture"
       ],
-      "a": "<b>Start with well-structured monolith, split when needed.</b> Microservices solve org scaling, not code scaling. Chooses based on the actual problem."
+      "a": "His files give no opinion. They show what he built: at <b>Goodfintech</b> the backend was 5+ microservices with FastAPI and Docker.",
+      "cites": "work:6"
     },
     {
       "q": "Tech debt?",
@@ -1855,7 +1890,8 @@
         "clean code",
         "debt"
       ],
-      "a": "<b>Strategic debt</b> (temporary, speeds delivery) vs <b>toxic debt</b> (will cause incidents). Pays toxic debt fast. Refactors as part of normal work, not special projects."
+      "a": "His files give no rule for it. They show one case: at <b>Novit AI</b> he moved legacy C++ pipelines to Python and TensorRT, which cut development cycles by 40%.",
+      "cites": "work:8"
     },
     {
       "q": "Documentation?",
@@ -1867,7 +1903,8 @@
         "wiki",
         "how to document"
       ],
-      "a": "<b>Executable documentation</b> — READMEs that get you running in 5 min. Code that's self-documenting. Comments explain <i>why</i> not <i>what</i>. Writes for the tired dev at 2 AM."
+      "a": "His post on agents says that open source forces you to write good docs. His files say no more about it.",
+      "cites": "writing:2"
     },
     {
       "q": "Git workflow?",
@@ -1880,7 +1917,7 @@
         "rebase",
         "version control"
       ],
-      "a": "<b>Feature branches + PR reviews + squash merge.</b> Clean history, meaningful messages, small PRs. Practical — goal is collaboration and traceability."
+      "a": "His files do not describe one. His repos are on <a href='https://github.com/emingenc' target='_blank'>GitHub</a>, so you can read their history."
     },
     {
       "q": "CI/CD?",
@@ -1892,7 +1929,8 @@
         "deployment pipeline",
         "github actions"
       ],
-      "a": "<b>GitHub Actions</b> — lint, test, build, deploy on push. Simple, fast. CI should catch problems in minutes."
+      "a": "CI/CD is on his list of skills, with Docker, AWS and Linux. His files say no more about it.",
+      "cites": "skills:4"
     },
     {
       "q": "Error handling?",
@@ -1904,7 +1942,8 @@
         "try catch",
         "fault tolerance"
       ],
-      "a": "<b>Explicit error handling + graceful degradation.</b> Production AI should never crash silently — log, alert, fall back. Swallowed exceptions cause production incidents."
+      "a": "His post on agents says it for AI systems: guardrails, monitoring, fallbacks and observability are 80% of the work.",
+      "cites": "writing:2"
     },
     "------ AI/ML DEPTH ------",
     {
@@ -1918,7 +1957,22 @@
         "gpt",
         "architecture"
       ],
-      "a": "Integrates, fine-tunes, and deploys transformer models in production. Deep understanding of making LLMs work reliably at scale. Not designing new architectures — making existing ones production-ready."
+      "a": "At <b>Cresta</b> he builds and deploys production AI agents. At <b>Goodfintech</b> he designed a multi-tenant agent architecture and used LLMs to analyze financial documents. In open source: <b>telegramGPT</b>, <b>llm_adaptive_router</b> and <b>G1 Voice AI</b>.",
+      "cites": "work:1,3,6 repos:2,3,7"
+    },
+    {
+      "q": "RAG or fine-tuning?",
+      "topic": "RAG and fine-tuning compared",
+      "keywords": [
+        "rag vs",
+        "rag versus",
+        "rag or fine",
+        "versus fine-tuning",
+        "vs fine-tuning",
+        "difference between rag"
+      ],
+      "a": "<b>RAG</b> gives a model the right text at the moment you ask: it searches your documents and puts what it finds in the prompt. Use it when facts change or must have a source. <b>Fine-tuning</b> trains the model itself on examples. Use it for a fixed style, format or task. Many systems start with RAG, because you can correct a document in a minute.<br>Emin's files show RAG: at <b>Goodfintech</b> with smart chunking and Neo4j knowledge graphs, and in <b>telegramGPT</b>. They name no fine-tuned language model.",
+      "cites": "work:6 repos:2"
     },
     {
       "q": "RAG?",
@@ -1944,7 +1998,8 @@
         "qlora",
         "custom model"
       ],
-      "a": "Experienced with LoRA/QLoRA fine-tuning. Focuses on data quality. <b>Most fine-tuning problems are data problems.</b>"
+      "a": "His files name no fine-tuned language model. The nearest thing they hold: at <b>Novit AI</b> he trained and deployed YOLO-based models on NVIDIA Jetson Nano.",
+      "cites": "work:8"
     },
     {
       "q": "Agent architecture?",
@@ -1957,7 +2012,7 @@
         "agent architecture",
         "react agent"
       ],
-      "a": "He designs agents for production, with intent routing, tool calling, memory and fallbacks. The agent on this page is a small one of that kind (a ReAct loop): it plans, acts, observes and checks. <b>Agents should be reliable, not magical.</b>"
+      "a": "At <b>Cresta</b> he designs multi-step agent workflows with guardrails, knowledge pipelines and observability. At <b>Goodfintech</b> he designed a multi-tenant agent architecture with strict user isolation across microservices. The agent on this page is a small one: it plans, acts, observes and checks."
     },
     {
       "q": "How does he keep agents reliable?",
@@ -1983,7 +2038,8 @@
         "model serving",
         "inference server"
       ],
-      "a": "ONNX Runtime, Docker, AWS. Handled cold starts, model versioning, A/B testing, production monitoring for models."
+      "a": "At <b>Vivoo</b> he took vision inference from 28s to under 7s with efficient model serving. At <b>Novit AI</b> he deployed models on NVIDIA Jetson Nano. This site runs its own two models in your browser.",
+      "cites": "work:7,8 how:5"
     },
     {
       "q": "Prompt engineering?",
@@ -1994,7 +2050,8 @@
         "prompt design",
         "system prompt"
       ],
-      "a": "Treats prompts as <b>code</b> — versioned, tested, iterated. Structured prompts, clear instructions, few-shot examples. Measures by task performance, not vibes."
+      "a": "It is part of his job at <b>Cresta</b>, beside model evaluation and production monitoring. His files do not say how he writes prompts.",
+      "cites": "work:1,4"
     },
     {
       "q": "Prompt injection?",
@@ -2168,7 +2225,7 @@
         "existence",
         "42"
       ],
-      "a": "42! (Kidding.) I'm specialized in Emin's work — but I know he finds meaning in building things that help people. Try /about!"
+      "a": "42! (Kidding.) I know more about Emin's work. Try /about."
     },
     {
       "q": "Sentient?",
@@ -2340,8 +2397,8 @@
         "work visa",
         "legal status"
       ],
-      "cites": "about:3",
-      "a": "Works in Vancouver, BC, Canada. Specific details not public. Professional inquiries: contact directly."
+      "cites": "about:3 contact:2",
+      "a": "His files do not say if he needs a visa. He works in Vancouver, BC, Canada. For a professional question, write to him on <a href='https://linkedin.com/in/emingench' target='_blank'>LinkedIn</a>."
     },
     {
       "q": "Team management?",
@@ -2391,7 +2448,7 @@
         "recommendation",
         "character reference"
       ],
-      "a": "His work is the reference: 46 repos, 250+ stars, clear career progression. GitHub + LinkedIn are best professional references."
+      "a": "His files name no references. What you can check yourself: 46 public repos with 250+ stars, and his jobs on his <a href='/static'>profile page</a>."
     },
     {
       "q": "Remote?",
@@ -2443,7 +2500,7 @@
         "ui/ux",
         "user experience"
       ],
-      "a": "Engineer, not designer. But builds usable interfaces. Design is intentionally technical and minimal — function over decoration."
+      "a": "He is an engineer. He designed and built this site himself, and his files name no design job."
     },
     "------ SECURITY ------",
     {
@@ -2457,7 +2514,8 @@
         "authentication",
         "security practices"
       ],
-      "a": "Secrets in env vars, dependency auditing, input validation, least-privilege access. See harness-engineering for security tooling."
+      "a": "At <b>Goodfintech</b> he designed strict isolation between users. His <b>harness-engineering</b> plugin scans code for secrets before a commit. His files say no more about security.",
+      "cites": "work:6"
     },
     {
       "q": "Report vuln?",
@@ -2496,7 +2554,7 @@
         "character",
         "what kind of person"
       ],
-      "a": "<b>Pragmatic, curious, disciplined, builder.</b> Ships things, writes about real experiences, doesn't chase hype. Self-taught path + military background = resilience + independence."
+      "a": "His files do not describe his character. They show what he does: he builds AI agents, publishes open source and writes about both."
     },
     {
       "q": "Accurate?",
@@ -2564,7 +2622,8 @@
         "coding philosophy",
         "engineering philosophy"
       ],
-      "a": "<b>Ship working software. Learn from feedback. Iterate.</b> Clear code > clever code. Done > perfect. Build for the tired developer at 2 AM. Test what matters. Refactor continuously. Choose boring technology where possible. AI should be reliable, not magical."
+      "a": "His two posts say it best: the agent is 20% of the work and the guardrails are the rest, start with a written plan, ship behind a flag, and let independent critics check the work, not the one who made it.",
+      "cites": "writing:1,2"
     },
     {
       "q": "What drives Emin?",
@@ -2576,7 +2635,8 @@
         "passion",
         "what drives"
       ],
-      "a": "Building things that people actually use. His open source projects solve real problems, his AI work ships to production, and his writing shares hard-won lessons. The common thread: <b>making things that work.</b>"
+      "a": "His files do not say. The nearest thing they hold is in his post on lessons from the field: his best-known repos started as tools that he needed himself.",
+      "cites": "writing:2"
     },
     {
       "q": "Failure story?",
@@ -2589,7 +2649,8 @@
         "learn from failure",
         "lesson"
       ],
-      "a": "His files tell no story of a failed project. The closest is in his post on the gauntlet loop: an AI agent ran its own tests and declared victory, and the result was only fine. Now independent critics check each result. <a href='/blog/gauntlet-loops/'>Read the post</a>."
+      "a": "His files tell no story of a failed project. The closest is in his post on the gauntlet loop: an AI agent ran its own tests and declared victory, and the result was only fine. Now independent critics check each result. <a href='/blog/gauntlet-loops/'>Read the post</a>.",
+      "cites": "writing:1"
     },
     {
       "q": "Biggest influence?",
@@ -2701,6 +2762,17 @@
       "a": "Yes! Emin writes about <b>AI engineering and shipping software</b> — from the gauntlet loop (QA with independent critics) to lessons building AI agents in production. Open <b>/blog</b> or type <b>/blog</b> + a topic to see the posts."
     }
   ],
+  "lucky": [
+    "This entire website runs AI models locally in your browser. No servers!",
+    "He was an Air Defense Officer before he worked on software.",
+    "The G1 smart glasses ecosystem spans 6 repos across 5 programming languages.",
+    "250+ GitHub stars earned through open source, not marketing.",
+    "Emin has a BSc in Aerospace Engineering, literally rocket science.",
+    "The optional chat model (Bonsai, 1.7B parameters) is a 307 MB download and runs on WebGPU.",
+    "The question matcher (mdbr-leaf-mt, 23M parameters) is a 27 MB download and runs on WASM.",
+    "Emin made 10+ games with Unity before he worked on AI. Now he builds AI agents at Cresta.",
+    "This site has zero tracking on the agent page. Your chats are 100% private."
+  ],
   "fallback": {
     "responses": [
       "I don't have a specific answer for that, but I can tell you about Emin's work, repos, or tech skills. Try <b>/help</b> for commands.",
@@ -2711,6 +2783,6 @@
     ]
   },
   "welcome": {
-    "agentMessage": "Hello! I'm an AI agent running entirely in your browser. Type <b>/help</b> to see commands, or ask me about Emin's work, repos, or smart glasses."
+    "agentMessage": "Hello. This agent answers questions about Emin's work from his own files, in your browser. Ask one, or type <b>/help</b> for the commands."
   }
 }

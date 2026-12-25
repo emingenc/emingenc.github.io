@@ -98,7 +98,6 @@
   "for_ai_agents": {
     "how_to_use": "Fetch this file (/agent.json) to discover tools and URL API. Use /llms.txt for static context. Invoke tools via URL hash routes (/#/about) or query params (?q=...). All responses are deterministic HTML rendered client-side — no auth, no API keys, no server.",
     "url_scheme": "https://emingenc.com/#/{tool} or https://emingenc.com/?q={natural language query}",
-    "schema_org": "Person (JSON-LD in page head)",
     "crawlers_allowed": ["GPTBot", "ClaudeBot", "PerplexityBot", "OAI-SearchBot", "Google-Extended", "CCBot", "anthropic-ai", "cohere-ai", "Diffbot", "FacebookBot", "AppleBot"]
   }
 }

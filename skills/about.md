@@ -1,6 +1,6 @@
 # About Emin Gench
 
-I am Emin Gench. I'm based in Vancouver, BC, and work as a Forward Deployed AI Engineer at Cresta.
+Emin Gench is based in Vancouver, BC, and works as a Forward Deployed AI Engineer at Cresta.
 
 ## Quick Facts
 - **Role:** Forward Deployed AI Engineer @ Cresta (2026–present)
@@ -11,18 +11,16 @@ I am Emin Gench. I'm based in Vancouver, BC, and work as a Forward Deployed AI E
 - **Focus:** AI agents, LLM systems, smart glasses, production AI
 
 ## Career Story
-Self-taught developer who transitioned from aerospace engineering to AI.
-Started as a Data Analyst, taught myself to code, and worked up through ML
-Engineering roles to Forward Deployed AI Engineer. My background gives me
-a unique perspective — I understand complex systems from first principles.
+Self-taught developer who moved from aerospace engineering to AI.
+He made games as an indie developer (2016–2020), then worked at E-Kalite
+(PharmaCircle), Novit AI, Vivoo, Goodfintech and now Cresta.
 
-## What I Do
-- Build and deploy AI systems that actually ship
+## What He Does
+- Builds and deploys AI systems that ship
 - Open source contributor (250+ total stars across projects)
 - Smart glasses ecosystem — built full stack from BLE driver to AI voice assistant
-- Write about AI engineering on my blog
+- Writes about AI engineering on his blog
 
 ## Fun Facts
 - Former Air Defense Officer in the Turkish military
 - Built the most popular G1 smart glasses SDK on GitHub (78 stars)
-- My Telegram AI bot guide has helped 52+ people build their own AI bots
