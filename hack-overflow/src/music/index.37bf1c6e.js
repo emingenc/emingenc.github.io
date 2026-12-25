@@ -1250,8 +1250,9 @@ return locks.filter((id) => solved.includes(id)).length / locks.length;
 const SCENE_OF_MODE = { board: 'map', room: 'room', lock: 'lock', ending: 'ending' };
 const SCENE_OF_TARGET = { board: 'map', layer: 'room', spot: 'lock' };
 function moodOf(state) {
-const { mode, run, board, flight } = state;
-const scene = mode === 'flight' ? SCENE_OF_TARGET[flight.to.view] : SCENE_OF_MODE[mode];
+const { mode, run, board, flight, ending } = state;
+const place = mode === 'flight' ? SCENE_OF_TARGET[flight.to.view] : SCENE_OF_MODE[mode];
+const scene = ending ? 'ending' : place;
 const zone = run?.sector ?? roomById(board.here).sector;
 const inPlay = scene === 'room' ? roomMood(state) : QUIET;
 return { zone, scene, ...inPlay, awake: awakeOf(board, zone) };

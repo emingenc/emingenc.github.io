@@ -1410,6 +1410,7 @@ const { hold, mix, smooth } = $need('src/view/cast/springs.js');
 const { isWide, wordScale } = $need('src/view/layout.js');
 const { aimOf } = $need('src/view/room/aim.js');
 const { layerShare } = $need('src/view/scene/board-blend.js');
+const { wideOf } = $need('src/view/stage.js');
 const { FRONTS, freshLight, frontOf } = $need('src/world/fronts.js');
 const { boardMap, carriedMap, mixMaps, roomMap, screenMap } = $need('src/world/sheet.js');
 const { ZONES, isAwake, roomsOf, spotOf } = $need('src/world/zones.js');
@@ -1436,12 +1437,13 @@ const STILL = { x: 0, y: 0 };
 const cornersOf = ({ width, height }) => [[0, 0], [width, 0], [width, height], [0, height]];
 const middleOf = ({ width, height }) => [width / 2, height / 2];
 function placeOf({ camera, size, shift }, { x: left, y: top, k }) {
+const wide = wideOf(camera);
 return {
-at: [(left - camera.x) * camera.s + size.width / 2 + shift.x, (top - camera.y) * camera.s + size.height / 2 + shift.y],
+wide, at: [(left - camera.x) * camera.s * wide + size.width / 2 + shift.x, (top - camera.y) * camera.s + size.height / 2 + shift.y],
 unit: k * camera.s,
 };
 }
-const pixelIn = ({ at, unit }) => ([left, top]) => [at[0] + left * unit, at[1] + top * unit];
+const pixelIn = ({ at, unit, wide = 1 }) => ([left, top]) => [at[0] + left * unit * wide, at[1] + top * unit];
 const rimOf = (shape, grown, toPixel) => shape.map(([left, top]) => toPixel([left * grown, top * grown]));
 const isGoingHome = ({ flight }) => flight?.kind === 'out';
 function spreadOf({ state, calm }) {
@@ -1657,30 +1659,37 @@ Object.assign($out, { zoneOf });
 'src/world/sheet.js': ($out, $need, $part, $here) => {
 Object.assign($out, { boardMap, screenMap, roomMap, carriedMap, mixMaps });
 const { KERNEL, ROOMS } = $need('src/core/levels.js');
+const { wideOf } = $need('src/view/stage.js');
 const { ZONES } = $need('src/world/zones.js');
 const SPARE = { board: 1.03, screen: 1.08 };
 const UNDER_ROOM = 0.56;
 const PIECES = [...ROOMS, KERNEL];
 const HALF = 0.5;
-const cornersOf = ({ x: midX, y: midY, k, shape }) => shape.map(([left, top]) => [midX + left * k, midY + top * k]);
+const cornersOf = ({ x: midX, y: midY, k, shape }, wide) => shape.map(([left, top]) => [(midX + left * k) * wide, midY + top * k]);
 const mix = (from, to, share) => from + (to - from) * share;
 function boxAround(points) {
 const [across, down] = [0, 1].map((axis) => points.map((point) => point[axis]));
 const [left, top] = [Math.min(...across), Math.min(...down)];
 return { left, top, width: Math.max(...across) - left, height: Math.max(...down) - top };
 }
-function sheetOnBoard({ shape, crop }, sector) {
-const box = boxAround(PIECES.filter((room) => room.sector === sector).flatMap(cornersOf));
+function sheetOnBoard(sector, wide) {
+const { shape, crop } = ZONES[sector];
+const box = boxAround(PIECES.filter((room) => room.sector === sector).flatMap((room) => cornersOf(room, wide)));
 const height = Math.max(box.height, box.width / shape) * SPARE.board;
 const width = height * shape;
 return { left: box.left - (width - box.width) * crop[0], top: box.top - (height - box.height) * crop[1], width, height };
 }
-const BOARD_SHEETS = ZONES.map(sheetOnBoard);
+const sheets = [];
+function sheetOf(sector, wide) {
+if (sheets[sector]?.wide !== wide) sheets[sector] = { ...sheetOnBoard(sector, wide), wide };
+return sheets[sector];
+}
 function boardMap({ camera, size, shift }, zone) {
-const { left, top, width, height } = BOARD_SHEETS[zone];
+const wide = wideOf(camera);
+const { left, top, width, height } = sheetOf(zone, wide);
 return [
 1 / (camera.s * width), 1 / (camera.s * height),
-(camera.x - (size.width * HALF + shift.x) / camera.s - left) / width,
+(camera.x * wide - (size.width * HALF + shift.x) / camera.s - left) / width,
 (camera.y - (size.height * HALF + shift.y) / camera.s - top) / height,
 ];
 }
@@ -1713,9 +1722,10 @@ return [perX, perY, view[0] - left * perX, view[1] - top * perY];
 }
 function carriedMap([perX, perY, fromX, fromY], { rest, now }) {
 const zoom = rest.unit / now.unit;
+const across = (zoom * (rest.wide ?? 1)) / (now.wide ?? 1);
 return [
-perX * zoom, perY * zoom,
-fromX + (rest.at[0] - now.at[0] * zoom) * perX, fromY + (rest.at[1] - now.at[1] * zoom) * perY,
+perX * across, perY * zoom,
+fromX + (rest.at[0] - now.at[0] * across) * perX, fromY + (rest.at[1] - now.at[1] * zoom) * perY,
 ];
 }
 const placeAt = ([perX, perY, fromX, fromY], [left, top]) => [left * perX + fromX, top * perY + fromY];
