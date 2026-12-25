@@ -7,10 +7,10 @@ Emin Gench is based in Vancouver, BC, and works as a Forward Deployed AI Enginee
 ## Career Timeline
 
 - **2026–present:** Forward Deployed AI Engineer at Cresta. Building and deploying AI systems directly with customers.
-- **2023–2026:** AI Engineer & Software Engineer at Goodfintech. Built ML systems and AI infrastructure.
-- **2022–2023:** ML Engineer & Software Engineer at Vivoo. Worked on machine learning pipelines.
-- **2020–2022:** ML Engineer & Software Engineer at Novit AI. Early career ML and software engineering.
-- **2019–2020:** Data Analyst & QA Engineer at Pharmacircle. Started career transition from military to tech.
+- **2023–2026:** AI Engineer at Goodfintech. Built ML systems and AI infrastructure.
+- **2022–2023:** Machine Learning Engineer at Vivoo. Worked on machine learning pipelines.
+- **2020–2022:** Full-stack AI Engineer at Novit AI. Early career ML and software engineering.
+- **2020:** Python Developer / Software QA at E-Kalite (PharmaCircle). Started career transition from military to tech.
 - **2015–2016:** Air Defense Officer, Turkish Air Defense School. Military service after academy.
 - **2011–2015:** BSc Aerospace Engineering, Turkish Air Force Academy.
 - **2008–2011:** Turkish Air Force Military High School.
