@@ -690,7 +690,7 @@ const LANDS_AT = 1.9;
 const GHOST = { at: 1.7, high: 1.3, tall: 2.6, wide: 5.6, radius: 0.85 };
 const BOSS = { at: 1.9, high: 1.75, tall: 3.9, wide: 7.2 };
 const LARGEST = 104;
-const FOOT = 12;
+const FOOT = { most: 12, share: 0.09 };
 const LINE = { width: 3, dim: 0.45 };
 const CUT = { seconds: 0.2, half: 0.95, width: 0.09, turn: 2.4, far: 0.14, back: 9 };
 const BLOW = { seconds: 0.7, hits: 0.16, stops: 1 };
@@ -818,7 +818,7 @@ ctx.restore();
 }
 function draw(duel, ctx, { width, height }) {
 const { place } = duel;
-const floor = height - FOOT;
+const floor = height - Math.min(FOOT.most, height * FOOT.share);
 const unit = Math.min(LARGEST, width / place.wide, floor / place.tall);
 drawFloor(ctx, { width, floor }, duel);
 ctx.save();
@@ -827,7 +827,7 @@ ctx.scale(unit, unit);
 ctx.translate(-(HERO_AT + place.at) / 2, -FLOOR);
 duel.ghost.draw({ ctx });
 drawCuts(ctx, duel);
-duel.body.draw({ ctx });
+if (!duel.isHaunted) duel.body.draw({ ctx });
 ctx.restore();
 }
 function empty(duel) {
@@ -852,9 +852,9 @@ if (duel.calm) step(duel, LONGEST);
 function settle(duel) {
 for (let time = 0; time < CALM.settle; time += LONGEST) step(duel, LONGEST);
 }
-function createDuel({ id, isTest = false, isSolved = false, calm = false, record }) {
+function createDuel({ id, isTest = false, isSolved = false, isHaunted = false, calm = false, record }) {
 const isBoss = isTest && (id === KERNEL.id || roomById(id).boss);
-const duel = startDuel({ id, isBoss, calm, record });
+const duel = { ...startDuel({ id, isBoss, calm, record }), isHaunted };
 if (isSolved) empty(duel);
 return {
 hear: (name) => hear(duel, name),
@@ -1139,6 +1139,7 @@ timers.later(FLIGHT_MS, () => land(flyers));
 'src/lock/screen/frame.js': ($out, $need, $part, $here) => {
 Object.assign($out, { buildFrame, tell, setActions });
 const { hasMouse, wordsFor } = $need('src/view/device.js');
+const { KEY_CLIPS } = $need('src/view/key.js');
 const { make, makeButton, mark } = $need('src/lock/screen/dom.js');
 const { watchEdge } = $need('src/lock/screen/edge.js');
 const { buildPlace } = $need('src/lock/screen/place.js');
@@ -1162,6 +1163,7 @@ const right = make(doc, 'div', { className: 'lock-right', children: [parts.tray,
 const columns = left.length > 0 ? [make(doc, 'div', { className: 'lock-left', children: left }), right] : [right];
 const attrs = { 'data-role': 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': name };
 const root = make(doc, 'section', { className: 'lock', attrs, children: [buildPlace(doc, id), buildBar(host, middle), ...columns] });
+for (const [part, clip] of Object.entries(KEY_CLIPS)) root.style.setProperty(`--${part}`, clip);
 mark(root, 'data-calm', host.calm);
 watchEdge(host.win, parts.tray, [parts.say, parts.body]);
 return { ...parts, doc, root, actions, fit: wordsFor(host.win) };
@@ -1189,22 +1191,23 @@ const { KERNEL, roomById } = $need('src/core/levels.js');
 const { ZONES } = $need('src/world/zones.js');
 const { make } = $need('src/lock/screen/dom.js');
 const FOLDER = new URL('../../../assets/world/', $here);
-const urlOf = (name) => new URL(`${name}.webp`, FOLDER).href;
+const paintingOf = (name) => new URL(`${name}.webp`, FOLDER).href;
 function buildLayer(doc, { name, look }) {
 const node = make(doc, 'i', { className: 'lock-painting', attrs: { 'data-look': look } });
-node.style.setProperty('background-image', `url("${urlOf(name)}")`);
+node.style.setProperty('background-image', `url("${paintingOf(name)}")`);
 return node;
 }
-const paintingUrl = () => urlOf(ZONES[KERNEL.sector].awake);
+const paintingUrl = () => paintingOf(ZONES[KERNEL.sector].awake);
 function buildPlace(doc, id) {
 const { awake, asleep } = ZONES[roomById(id).sector];
 const layers = [asleep ? { name: asleep, look: 'asleep' } : { name: awake, look: 'dark' }, { name: awake, look: 'awake' }];
 return make(doc, 'div', { className: 'lock-place', attrs: { 'aria-hidden': 'true' }, children: layers.map((layer) => buildLayer(doc, layer)) });
 }
-Object.assign($out, { paintingUrl });
+Object.assign($out, { paintingOf, paintingUrl });
 },
 'src/world/zones.js': ($out, $need, $part, $here) => {
 Object.assign($out, { spotOf, isAwake });
+const { ENDING } = $need('src/core/ending.js');
 const { KERNEL, ROOMS, SECTORS } = $need('src/core/levels.js');
 const WEATHER = { cards: 1, rain: 2, dust: 3 };
 const REST = { shape: 0.565, view: 0.5, light: 1 };
@@ -1298,7 +1301,7 @@ return spots[(layer + roomsOf(zone).indexOf(id)) % spots.length];
 }
 const roomsOf = (zone) => [...ROOMS, KERNEL].filter((room) => room.sector === zone).map((room) => room.id);
 function isAwake(zone, { board, record, ending }) {
-return zone === KERNEL.sector ? Boolean(ending || record.ended) : roomsOf(zone).every((id) => board.solved.includes(id));
+return zone === KERNEL.sector ? record.ended || ending?.elapsed >= ENDING.shine : roomsOf(zone).every((id) => board.solved.includes(id));
 }
 Object.assign($out, { ZONES, roomsOf });
 },
@@ -2154,12 +2157,13 @@ return [
 'src/lock/skill-page.js': ($out, $need, $part, $here) => {
 Object.assign($out, { createSkillPage });
 const { KERNEL } = $need('src/core/levels.js');
-const { hasResult, LIMITS } = $need('src/logic/result.js');
+const { ALONE, hasResult, levelOf, LIMITS } = $need('src/logic/result.js');
 const { skillRows } = $need('src/logic/skill-rows.js');
 const { buildUntested } = $need('src/lock/result-page.js');
 const { make, makeButton, mark } = $need('src/lock/screen/dom.js');
 const { buildFrame, setActions, tell } = $need('src/lock/screen/frame.js');
 const { familyColour } = $need('src/lock/screen/result.js');
+const { buildZone } = $need('src/lock/screen/zone.js');
 const NOTES = [
 'One column is one problem. Each bar in it is a star. A diamond is an echo.',
 'SKILL counts your first solve of each problem. A room shows its pattern by its colour. Only an echo asks you to find it.',
@@ -2185,22 +2189,24 @@ make(doc, 'span', { className: 'skill-pins', attrs: { 'aria-hidden': 'true' }, c
 make(doc, 'span', { className: 'skill-text', text: sentence }), ...advice,
 make(doc, 'span', { className: 'skill-next', text: next.text })];
 }
-function buildRow(doc, row, index) {
-const look = { className: 'skill-row', children: buildCells(doc, row) };
+function buildRow(doc, { row, index, record }) {
+const level = levelOf(row.state);
+const zone = { id: row.id, lock: row.lock, level, isFree: row.state === ALONE, record };
+const look = { className: 'skill-row zone', attrs: { 'data-level': level }, children: buildZone(doc, zone, buildCells(doc, row)) };
 if (row.next.goal) return makeButton(doc, `goal-${index}`, look);
 if (!row.next.slug) return make(doc, 'div', look);
-return make(doc, 'a', { ...look, attrs: { href: problemUrl(row.next.slug), target: '_blank', rel: 'noopener' } });
+return make(doc, 'a', { ...look, attrs: { ...look.attrs, href: problemUrl(row.next.slug), target: '_blank', rel: 'noopener' } });
 }
-function paint({ doc, body }, { rows, families }) {
+function paint({ doc, body }, { rows, families, record }) {
 const nodes = rows.map((row, index) => {
-const node = buildRow(doc, row, index);
+const node = buildRow(doc, { row, index, record });
 node.style.setProperty('--tint', familyColour(row.id));
 return node;
 });
 const foot = make(doc, 'div', { className: 'skill-foot', children: NOTES.map((text) => make(doc, 'p', { text })) });
 const button = makeButton(doc, 'reset-ask', { className: 'skill-reset-button', text: 'RESET PROGRESS' });
 const reset = make(doc, 'div', { className: 'skill-reset', children: [button] });
-body.replaceChildren(make(doc, 'div', { className: 'skill-rows', children: nodes }), buildUntested(doc, families), foot, reset);
+body.replaceChildren(make(doc, 'div', { className: 'skill-rows zones', children: nodes }), buildUntested(doc, families), foot, reset);
 }
 const buttonOf = ({ body, actions }, act) => (body.querySelector(`[data-act="${act}"]`) ?? actions.querySelector(`[data-act="${act}"]`));
 function ask(parts) {
@@ -2255,7 +2261,7 @@ function createSkillPage({ host, visit, calls, go }) {
 const title = make(host.win.document, 'h2', { className: 'lock-name', text: 'SKILL' });
 const parts = buildFrame(host, { name: 'Skill', middle: title, id: KERNEL.id });
 const { problems, families } = host.content;
-const view = { rows: skillRows({ record: visit.record, problems, families }), families, isWon: hasResult(visit.record) };
+const view = { rows: skillRows({ record: visit.record, problems, families }), families, record: visit.record, isWon: hasResult(visit.record) };
 const reset = createReset(parts, view, calls);
 parts.root.dataset.step = 'skill';
 return {
@@ -2271,6 +2277,44 @@ stop() {},
 };
 }
 },
+'src/lock/screen/zone.js': ($out, $need, $part, $here) => {
+Object.assign($out, { groundOf, buildZone });
+const { FAMILIES } = $need('src/core/families.js');
+const { ZONES } = $need('src/world/zones.js');
+const { createDuel } = $need('src/lock/duel.js');
+const { make } = $need('src/lock/screen/dom.js');
+const { paintingOf } = $need('src/lock/screen/place.js');
+const BODY = { width: 280, height: 260 };
+const SCENE = { wide: 2, hero: 0, ghost: 0.54 };
+const PERCENT = 100;
+const percent = (share) => `${share * PERCENT}%`;
+const placeOf = (familyId) => ZONES[FAMILIES.findIndex(({ id }) => id === familyId)];
+function groundOf(familyId, level) {
+const { awake, asleep, crop } = placeOf(familyId);
+return { url: paintingOf(level > 1 ? awake : asleep), crop };
+}
+function buildGround(doc, { id, level }) {
+const { url, crop } = groundOf(id, level);
+const node = make(doc, 'i', { className: 'zone-ground' });
+node.style.setProperty('background-image', `url("${url}")`);
+node.style.setProperty('background-position', crop.map(percent).join(' '));
+return node;
+}
+function drawBody(ctx, { lock, isFree, record }, size) {
+const duel = createDuel({ id: lock, isSolved: isFree, isHaunted: !isFree, calm: true, record });
+duel.settle();
+const width = size.width * SCENE.wide;
+ctx.save();
+ctx.translate(-width * (isFree ? SCENE.hero : SCENE.ghost), 0);
+duel.draw(ctx, { width, height: size.height });
+ctx.restore();
+}
+function buildZone(doc, topic, words) {
+const body = make(doc, 'canvas', { className: 'zone-body', attrs: { ...BODY, 'aria-hidden': 'true' } });
+drawBody(body.getContext('2d'), topic, BODY);
+return [buildGround(doc, topic), body, make(doc, 'span', { className: 'zone-words', children: words })];
+}
+},
 'src/lock/result-page.js': ($out, $need, $part, $here) => {
 Object.assign($out, { buildUntested, createResultPage });
 const { KERNEL } = $need('src/core/levels.js');
@@ -2278,16 +2322,16 @@ const { ALONE, LIMITS, reachOf, resultOf, UNTESTED } = $need('src/logic/result.j
 const { make, mark } = $need('src/lock/screen/dom.js');
 const { buildFrame, setActions, tell } = $need('src/lock/screen/frame.js');
 const { familyColour } = $need('src/lock/screen/result.js');
+const { buildZone } = $need('src/lock/screen/zone.js');
 const { createPicture } = $need('src/lock/share/index.js');
 const ALONE_RULE = 'ALONE = without help: right plan first, every line yours, all tests at the first run, in 3 of your last 4 problems, one of them an echo.';
-function buildTopic(doc, { id, name, state, sentence, test, next }, order) {
-const node = make(doc, 'li', { className: 'result-topic', children: [
+function buildTopic(doc, { id, lock, level, name, state, sentence, test, next }, record) {
+const words = [
 make(doc, 'b', { className: 'result-name', text: name }), make(doc, 'span', { className: 'result-state', text: state }),
-make(doc, 'span', { className: 'result-text', text: `${sentence} ${test}` }),
-make(doc, 'span', { className: 'skill-next', text: next })] });
+make(doc, 'span', { className: 'result-text', text: `${sentence} ${test}` }), make(doc, 'span', { className: 'skill-next', text: next })];
+const children = buildZone(doc, { id, lock, level, isFree: state === ALONE, record }, words);
+const node = make(doc, 'li', { className: 'result-topic zone', attrs: { 'data-level': level }, children });
 node.style.setProperty('--tint', familyColour(id));
-node.style.setProperty('--order', order);
-mark(node, 'data-alone', state === ALONE);
 return node;
 }
 function buildUntested(doc, families) {
@@ -2295,13 +2339,13 @@ const names = UNTESTED.map((name) => make(doc, 'li', { className: 'result-missin
 return make(doc, 'div', { className: 'result-untested', children: [
 make(doc, 'p', { text: `This game has ${reachOf(families)}. It says nothing about these:` }), make(doc, 'ul', { children: names })] });
 }
-function paint({ doc, body }, { result, families, picture }) {
-const topics = result.topics.map((topic, order) => buildTopic(doc, topic, order));
+function paint({ doc, body }, { result, families, picture, record }) {
+const topics = result.topics.map((topic) => buildTopic(doc, topic, record));
 const sums = `${result.locks} problems solved. ${result.stars} of ${result.most} stars. ${result.tests}. Last lock: ${result.last}`;
 const verdict = make(doc, 'p', { className: 'result-title', text: result.title.join(' ') });
 body.replaceChildren(
-picture.node, verdict, make(doc, 'p', { className: 'result-sums', text: sums }), make(doc, 'p', { className: 'result-rule', text: ALONE_RULE }),
-make(doc, 'ul', { className: 'result-topics', children: topics }),
+verdict, make(doc, 'ul', { className: 'result-topics zones', children: topics }),
+make(doc, 'p', { className: 'result-sums', text: sums }), make(doc, 'p', { className: 'result-rule', text: ALONE_RULE }), picture.node,
 buildUntested(doc, families), make(doc, 'div', { className: 'skill-foot', children: [make(doc, 'p', { text: LIMITS })] }));
 }
 function buildParts(host) {
@@ -2321,7 +2365,7 @@ parts.tray.focus({ preventScroll: true });
 function createResultPage({ host, visit: { record }, calls }) {
 const { problems, families } = host.content;
 const result = resultOf({ record, families, problems });
-const view = { result, families, picture: createPicture(host.win, { result, record }) };
+const view = { result, families, record, picture: createPicture(host.win, { result, record }) };
 const parts = buildParts(host);
 const leave = () => calls.left(null);
 const send = () => {
@@ -2346,18 +2390,24 @@ Object.assign($out, { createPicture });
 const { hasMouse } = $need('src/view/device.js');
 const { make } = $need('src/lock/screen/dom.js');
 const { paintingUrl } = $need('src/lock/screen/place.js');
+const { groundOf } = $need('src/lock/screen/zone.js');
 const { drawPicture, SIDE } = $need('src/lock/share/picture.js');
 const FILE = { name: 'hack-overflow.png', type: 'image/png' };
 const KEPT_MS = 60000;
 const addressOf = ({ location }) => `${location.origin}${location.pathname}`;
 const shortAddress = (win) => addressOf(win).replace(/^\w+:\/\//, '').replace(/\/(index\.html)?$/, '');
-function loadPainting(win) {
+function loadPainting(win, url) {
 return new Promise((resolve) => {
 const image = new win.Image();
 image.onload = () => resolve(image);
 image.onerror = () => resolve(null);
-image.src = paintingUrl();
+image.src = url;
 });
+}
+async function loadPlaces(win, { topics }) {
+const zones = topics.map(({ id, level }) => groundOf(id, level));
+const [machine, ...paintings] = await Promise.all([paintingUrl(), ...zones.map(({ url }) => url)].map((url) => loadPainting(win, url)));
+return { machine, grounds: zones.map(({ crop }, index) => ({ crop, painting: paintings[index] })) };
 }
 const toFile = (win, canvas) => new Promise((resolve) => {
 canvas.toBlob((blob) => resolve(blob && new win.File([blob], FILE.name, { type: FILE.type })), FILE.type);
@@ -2380,11 +2430,12 @@ function createPicture(win, { result, record }) {
 const title = result.title.join(' ');
 const label = `Picture of your result: ${title}`;
 const canvas = make(win.document, 'canvas', { className: 'result-picture', attrs: { width: SIDE, height: SIDE, role: 'img', 'aria-label': label } });
-const paint = (painting) => drawPicture(canvas.getContext('2d'), { result, record, painting, address: shortAddress(win) });
+const paint = (painting, grounds = []) => (
+drawPicture(canvas.getContext('2d'), { result, record, painting, grounds, address: shortAddress(win) }));
 let file = null;
 paint(null);
-const ready = loadPainting(win).then(async (painting) => {
-paint(painting);
+const ready = loadPlaces(win, result).then(async ({ machine, grounds }) => {
+paint(machine, grounds);
 file = await toFile(win, canvas);
 });
 const isShared = Boolean(win.navigator.share) && !hasMouse(win);
@@ -2401,7 +2452,7 @@ else save(win, file);
 'src/lock/share/picture.js': ($out, $need, $part, $here) => {
 Object.assign($out, { drawPicture });
 const { KERNEL } = $need('src/core/levels.js');
-const { ALONE, TOP_LEVEL } = $need('src/logic/result.js');
+const { ALONE } = $need('src/logic/result.js');
 const { COLOURS, FONT } = $need('src/view/palette.js');
 const { createDuel } = $need('src/lock/duel.js');
 const { familyColour } = $need('src/lock/screen/result.js');
@@ -2409,11 +2460,17 @@ const SIDE = 1080;
 const EDGE = 64;
 const WIDE = SIDE - 2 * EDGE;
 const SHADE = { words: 0.8, foot: 0.45, from: 0.62 };
-const HEAD = { game: { size: 48, y: 88 }, title: { size: 100, y: 190, high: 92 }, rule: { size: 35, y: 340 } };
-const ROW = { top: 424, high: 84, size: 54, bar: 12, gap: 14, apart: 10 };
-const FOOT = { top: 870, high: 52, size: 44, address: { size: 38, y: 1034 } };
+const HEAD = { game: { size: 48, y: 88 }, title: { size: 100, y: 190, high: 92 }, rule: { size: 35, y: 326, high: 34 } };
+const ZONE = { top: 414, high: 84, lean: 14, seam: 6, size: 52, line: 62, ground: 52, pad: 14, back: 'rgba(7,11,20,0.84)' };
+const DIM = { alone: 0, other: 0.45 };
+const FOOT = { top: 888, high: 50, size: 44, address: { size: 38, y: 1040 } };
 const HERO = { x: 658, y: 700, wide: 580, high: 320 };
-const RULE = 'ALONE = right plan, no help, first run, in 3 of the last 4 problems';
+const MIDDLE = [1 / 2, 1 / 2];
+const RULE = [
+'ALONE = right plan first, every line placed, no help, first run,',
+'in 3 of the last 4 problems, one with its pattern not named.',
+'The lines were given, not typed. This is not an interview rating.',
+];
 function write(ctx, text, { x, y, size, colour, isRight = false }) {
 ctx.font = `${size}px ${FONT}`;
 ctx.textAlign = isRight ? 'right' : 'left';
@@ -2421,13 +2478,17 @@ ctx.textBaseline = 'alphabetic';
 ctx.fillStyle = colour;
 ctx.fillText(text, x, y);
 }
+const writeRows = (ctx, rows, { y, high, ...look }) => rows.forEach((text, index) => write(ctx, text, { ...look, x: EDGE, y: y + index * high }));
+function drawPainting(ctx, painting, { top, high, crop: [across, down] }) {
+const { width, height } = painting;
+const scale = Math.max(SIDE / width, high / height);
+ctx.drawImage(painting, (SIDE - width * scale) * across, top + (high - height * scale) * down, width * scale, height * scale);
+}
 function drawPlace(ctx, painting) {
 ctx.fillStyle = COLOURS.bg;
 ctx.fillRect(0, 0, SIDE, SIDE);
 if (!painting) return;
-const { width, height } = painting;
-const scale = Math.max(SIDE / width, SIDE / height);
-ctx.drawImage(painting, (SIDE - width * scale) / 2, (SIDE - height * scale) / 2, width * scale, height * scale);
+drawPainting(ctx, painting, { top: 0, high: SIDE, crop: MIDDLE });
 const shade = ctx.createLinearGradient(0, 0, 0, SIDE);
 shade.addColorStop(0, `rgba(7,11,20,${SHADE.words})`);
 shade.addColorStop(SHADE.from, `rgba(7,11,20,${SHADE.words})`);
@@ -2435,19 +2496,43 @@ shade.addColorStop(1, `rgba(7,11,20,${SHADE.foot})`);
 ctx.fillStyle = shade;
 ctx.fillRect(0, 0, SIDE, SIDE);
 }
-function drawSteps(ctx, { level, top, tint }) {
-const wide = (WIDE - (TOP_LEVEL - 1) * ROW.apart) / TOP_LEVEL;
-for (let step = 0; step < TOP_LEVEL; step += 1) {
-ctx.fillStyle = step < level ? tint : COLOURS.edge;
-ctx.fillRect(EDGE + step * (wide + ROW.apart), top, wide, ROW.bar);
+function traceZone(ctx, index) {
+const top = ZONE.top + index * ZONE.high;
+const [left, right] = index % 2 ? [ZONE.lean, 0] : [0, ZONE.lean];
+const end = top + ZONE.high - ZONE.seam;
+ctx.beginPath();
+ctx.moveTo(0, top + left);
+ctx.lineTo(SIDE, top + right);
+ctx.lineTo(SIDE, end + right);
+ctx.lineTo(0, end + left);
+ctx.closePath();
 }
+function drawGround(ctx, { ground, isAlone }, index) {
+const box = { top: ZONE.top + index * ZONE.high, high: ZONE.high + ZONE.lean };
+ctx.save();
+traceZone(ctx, index);
+ctx.clip();
+ctx.fillStyle = COLOURS.edge;
+ctx.fillRect(0, box.top, SIDE, box.high);
+if (ground?.painting) drawPainting(ctx, ground.painting, { ...box, crop: ground.crop });
+ctx.fillStyle = `rgba(7,11,20,${isAlone ? DIM.alone : DIM.other})`;
+ctx.fillRect(0, box.top, SIDE, box.high);
+ctx.restore();
 }
-function drawTopic(ctx, { id, name, state, level }, index) {
+function writeSign(ctx, text, look) {
+ctx.font = `${look.size}px ${FONT}`;
+const wide = ctx.measureText(text).width + 2 * ZONE.pad;
+ctx.fillStyle = ZONE.back;
+ctx.fillRect(look.isRight ? look.x + ZONE.pad - wide : look.x - ZONE.pad, look.y + ZONE.pad - ZONE.ground, wide, ZONE.ground);
+write(ctx, text, look);
+}
+function drawTopic(ctx, { topic: { id, name, state }, ground }, index) {
 const tint = familyColour(id);
-const line = { y: ROW.top + index * ROW.high, size: ROW.size };
-write(ctx, name, { ...line, x: EDGE, colour: tint });
-write(ctx, state, { ...line, x: SIDE - EDGE, colour: state === ALONE ? tint : COLOURS.ink, isRight: true });
-drawSteps(ctx, { level, top: line.y + ROW.gap, tint });
+const isAlone = state === ALONE;
+const line = { y: ZONE.top + index * ZONE.high + ZONE.line, size: ZONE.size };
+drawGround(ctx, { ground, isAlone }, index);
+writeSign(ctx, name, { ...line, x: EDGE, colour: tint });
+writeSign(ctx, state, { ...line, x: SIDE - EDGE, colour: isAlone ? tint : COLOURS.ink, isRight: true });
 }
 function drawHero(ctx, record) {
 const duel = createDuel({ id: KERNEL.id, isSolved: true, calm: true, record });
@@ -2458,19 +2543,19 @@ duel.draw(ctx, { width: HERO.wide, height: HERO.high });
 ctx.restore();
 }
 const footOf = ({ locks, stars, most, tests, reach }) => [`${locks} problems, ${stars} of ${most} stars`, tests, `the game has ${reach}`];
-function drawHead(ctx, { title }) {
-const { game, rule, title: { high, ...row } } = HEAD;
+function drawHead(ctx, result) {
+const { game, rule, title } = HEAD;
 write(ctx, 'HACK://OVERFLOW', { x: EDGE, ...game, colour: COLOURS.ink });
 write(ctx, 'my LeetCode result', { x: SIDE - EDGE, ...game, colour: COLOURS.pale, isRight: true });
-title.forEach((text, index) => write(ctx, text, { ...row, x: EDGE, y: row.y + index * high, colour: COLOURS.teal }));
-write(ctx, RULE, { x: EDGE, ...rule, colour: COLOURS.pale });
+writeRows(ctx, result.title, { ...title, colour: COLOURS.teal });
+writeRows(ctx, RULE, { ...rule, colour: COLOURS.pale });
 }
-function drawPicture(ctx, { result, record, painting, address }) {
+function drawPicture(ctx, { result, record, painting, grounds, address }) {
 drawPlace(ctx, painting);
 drawHead(ctx, result);
-result.topics.forEach((topic, index) => drawTopic(ctx, topic, index));
+result.topics.forEach((topic, index) => drawTopic(ctx, { topic, ground: grounds[index] }, index));
 drawHero(ctx, record);
-footOf(result).forEach((text, index) => write(ctx, text, { x: EDGE, y: FOOT.top + index * FOOT.high, size: FOOT.size, colour: COLOURS.ink }));
+writeRows(ctx, footOf(result), { y: FOOT.top, high: FOOT.high, size: FOOT.size, colour: COLOURS.ink });
 write(ctx, address, { x: EDGE, ...FOOT.address, colour: COLOURS.teal });
 }
 Object.assign($out, { SIDE });
@@ -2505,15 +2590,15 @@ if (test.misses === 0) return { isFirstTry: true, words: 'Skill test passed at t
 return { isFirstTry: false, words: `Skill test passed after ${test.misses} ${test.misses === 1 ? 'miss' : 'misses'}.` };
 }
 function titleOf(alone, all) {
-if (alone === 0) return ['LEETCODE TOPICS I SOLVE', 'WITHOUT HELP: NONE YET'];
-return [`I SOLVE ${alone} OF ${all} LEETCODE`, 'TOPICS WITHOUT HELP'];
+if (alone === 0) return ['LEETCODE TOPICS FROM', 'GIVEN LINES: NONE YET'];
+return [`I SOLVE ${alone} OF ${all} LEETCODE`, 'TOPICS FROM GIVEN LINES'];
 }
 function resultOf(world) {
 const { record, families } = world;
 const rows = skillRows(world);
 const checks = families.map(({ locks }) => testOf(record, locks.find(isGated)));
 const topics = families.map(({ id, name }, index) => ({
-id, name, state: rows[index].state, level: levelOf(rows[index].state), sentence: rows[index].sentence, test: checks[index].words,
+id, name, lock: rows[index].lock, state: rows[index].state, level: levelOf(rows[index].state), sentence: rows[index].sentence, test: checks[index].words,
 next: rows[index].next.text,
 }));
 const ids = families.flatMap(({ locks }) => locks);
@@ -2629,7 +2714,7 @@ const opened = count(family.locks, (id) => isSolved(world.record, id));
 const again = againStep(family, world);
 const words = { tip: null, ...stateWords(looks, { familyId: family.id, again, opened }) };
 const pins = looks.map((look) => ({ stars: countStars(look), isEcho: look.isEcho }));
-return { id: family.id, name: family.name, ...words, pins, next: nextStep(words.state, family, world) };
+return { id: family.id, name: family.name, lock: family.locks[0], ...words, pins, next: nextStep(words.state, family, world) };
 });
 }
 },

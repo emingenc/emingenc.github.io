@@ -69,9 +69,6 @@ background:#1d3350;
 border-color:#2f5a86;
 background:#12203a;
 }
-.shell-keep:hover .shell-face {
-background:#5ff7d6;
-}
 }
 .shell-map,.shell-sound,.shell-corner {
 position:fixed;
@@ -102,9 +99,6 @@ padding:12px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) 12px
 .shell-sound[aria-pressed='false'] {
 color:#4a6485;
 text-decoration:line-through;
-}
-.shell-keep {
-color:#070b14;
 }
 .shell-power {
 position:fixed;
@@ -194,13 +188,6 @@ bottom:calc(76px + var(--safe-bottom));
 }
 .shell-again .shell-face {
 border-color:#19f0c4;
-}
-.shell-keep .shell-face {
-border-color:#19f0c4;
-background:#19f0c4;
-}
-.shell-keep:active .shell-face {
-background:#9dff8a;
 }
 #live {
 position:absolute;

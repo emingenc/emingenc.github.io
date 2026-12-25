@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="HACK://OVERFLOW: dash from wall to wall, cut dark rooms down to size and burst the ghosts inside. Each LeetCode problem you solve opens more of the board.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O7mvzFMZ8McwhD24ZKSSW5lwQBc0fKrRT1mXRrbJcfw=' https://www.googletagmanager.com; style-src 'self' 'sha256-ta06xCL60YxSQTxNGg2h9w8zSlMiuzYBhBgtn9x5md0='; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O7mvzFMZ8McwhD24ZKSSW5lwQBc0fKrRT1mXRrbJcfw=' https://www.googletagmanager.com; style-src 'self' 'sha256-S8sL1izJX687rC62HAcYsGhkoKeSne2SEDl/p11Ba44='; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="data:,">
 <title>HACK://OVERFLOW</title>
@@ -146,9 +146,6 @@ background:#1d3350;
 border-color:#2f5a86;
 background:#12203a;
 }
-.shell-keep:hover .shell-face {
-background:#5ff7d6;
-}
 }
 .shell-map,.shell-sound,.shell-corner {
 position:fixed;
@@ -179,9 +176,6 @@ padding:12px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) 12px
 .shell-sound[aria-pressed='false'] {
 color:#4a6485;
 text-decoration:line-through;
-}
-.shell-keep {
-color:#070b14;
 }
 .shell-power {
 position:fixed;
@@ -272,13 +266,6 @@ bottom:calc(76px + var(--safe-bottom));
 .shell-again .shell-face {
 border-color:#19f0c4;
 }
-.shell-keep .shell-face {
-border-color:#19f0c4;
-background:#19f0c4;
-}
-.shell-keep:active .shell-face {
-background:#9dff8a;
-}
 #live {
 position:absolute;
 width:1px;
@@ -346,6 +333,6 @@ box-shadow:0 0 22px 4px var(--power);
 <main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Press a place to go there. Arrow keys aim, Space dashes."></canvas></main>
 <div id="live" aria-live="polite" role="status"></div>
 <div id="start" role="status" hidden><p></p><button type="button" class="shell-button" hidden><span class="shell-face">TRY AGAIN</span></button></div>
-<script type="module" src="src/main.js?v=c1656ffd"></script>
+<script type="module" src="src/main.js?v=cc46b6ac"></script>
 </body>
 </html>
