@@ -115,6 +115,7 @@ ending: ({ losses }) => ['game_end', { losses }],
 const REACTIONS = {
 sound: (app, { on }) => {
 app.kit.sound.setMuted(!on);
+app.kit.sound.setSoft(app.game.state.record.audible === null);
 app.locks.screen?.setMuted(!on);
 startMusic(app);
 },
@@ -122,7 +123,7 @@ startMusic(app);
 'rooms-opened': (app, { rooms }) => openZones(app, rooms),
 'room-enter': (app, { room }) => {
 bringRule(app, room);
-if (app.game.state.record.audible) app.music.load();
+if (app.game.state.isAudible) app.music.load();
 },
 };
 const KEYS = {
@@ -137,13 +138,13 @@ else if (game.state.mode === 'lock') game.lockLeft();
 else game.toBoard();
 }
 function toggleSound({ game }) {
-game.setSound(!game.state.record.audible);
+game.setSound(!game.state.isAudible);
 }
 function startMusic(app) {
 const { game, music, bring } = app;
 const { state } = game;
-const isWanted = () => !app.stopped && state.record.audible && state.mode !== 'lock';
-if (state.record.audible) bring({ part: 'music', load: music.load, isWanted, use() {} });
+const isWanted = () => !app.stopped && state.isAudible && state.mode !== 'lock';
+if (state.isAudible) bring({ part: 'music', load: music.load, isWanted, use() {} });
 }
 function movesScene(app) {
 const waited = app.wait > 0;
@@ -191,7 +192,7 @@ movesScene(app);
 act(app);
 });
 return {
-map: onward(goBack), sound: thenCanvas(toggleSound), power: onward(KEYS.power), keep: () => app.game.toBoard(),
+map: onward(goBack), sound: thenCanvas(toggleSound), power: onward(KEYS.power),
 skill: onward(({ game }) => game.openSkill()), echo: onward(({ game }) => game.openEcho()), note: thenCanvas(() => {}),
 };
 }
@@ -218,6 +219,7 @@ return kept;
 return {
 keep: andSave(game.keepWork),
 solved: andSave(game.lockSolved),
+practised: andSave(game.practised),
 left: (goal) => {
 screen.close();
 game.lockLeft(goal);
@@ -234,7 +236,7 @@ app.bring({
 part: 'lock',
 load: app.locks.load,
 isWanted: () => !app.stopped && state.mode === 'lock' && state.lock === lock,
-use: (screen) => screen.open({ kind, id, record, isFirst: newcomer, isMuted: !record.audible }, lockCalls(app, screen)),
+use: (screen) => screen.open({ kind, id, record, isFirst: newcomer, isMuted: !state.isAudible }, lockCalls(app, screen)),
 exit: [{ act: 'leave', text: 'MAP', call: () => goBack(app) }],
 });
 }
@@ -359,6 +361,7 @@ showWorld(app);
 await runLoop(app);
 app.locks.load();
 startMusic(app);
+if (app.game.state.record.audible === null) app.music.load();
 const { open, solved } = app.game.state.board;
 openZones(app, open.filter((id) => !solved.includes(id)));
 if (!app.isRestart) startAnalytics(app);
@@ -445,6 +448,7 @@ pixelOf: (point) => live.app.kit.stage.pixelOf(live.app.game.state.inputFrame, p
 Object.assign($out, { cameraOn, createStage });
 const MAX_RATIO = 2;
 const START_CAMERA = { x: 0, y: 0, s: 40 };
+const wideOf = ({ wide = 1 }) => wide;
 function cameraOn(ctx, size) {
 const stage = {
 ctx, size,
@@ -476,13 +480,13 @@ canvas.style.height = `${height}px`;
 }
 function pixelOf({ camera, size }, frame, point) {
 return [
-(frame.x + point[0] * frame.k - camera.x) * camera.s + size.width / 2,
+(frame.x + point[0] * frame.k - camera.x) * camera.s * wideOf(camera) + size.width / 2,
 (frame.y + point[1] * frame.k - camera.y) * camera.s + size.height / 2,
 ];
 }
 function pointIn({ camera, size }, frame, [px, py]) {
 return [
-((px - size.width / 2) / camera.s + camera.x - frame.x) / frame.k,
+((px - size.width / 2) / (camera.s * wideOf(camera)) + camera.x - frame.x) / frame.k,
 ((py - size.height / 2) / camera.s + camera.y - frame.y) / frame.k,
 ];
 }
@@ -491,18 +495,20 @@ const { ratio } = stage.size;
 const scale = frame.k * stage.camera.s;
 const [left, top] = pixelOf(stage, frame, [0, 0]);
 const { shift, ctx } = stage;
-ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * (left + shift.x), ratio * (top + shift.y));
+ctx.setTransform(ratio * scale * wideOf(stage.camera), 0, 0, ratio * scale, ratio * (left + shift.x), ratio * (top + shift.y));
 return scale;
 }
 function usePixels({ ctx, size }) {
 ctx.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
 }
+Object.assign($out, { wideOf });
 },
 'src/view/sound.js': ($out, $need, $part, $here) => {
 Object.assign($out, { createSound });
 const LIMIT = { threshold: -10, knee: 8, ratio: 12, attack: 0.002, release: 0.12 };
 const TONE = { seconds: 0.1, type: 'square', volume: 0.18, delay: 0, lowpass: 0 };
 const NOISE = { seconds: 0.12, volume: 0.2, highpass: 200, lowpass: 9000, delay: 0 };
+const SOFT = 0.5;
 const ATTACK = 0.004;
 const HOLD = 0.35;
 const SILENT = 0.0008;
@@ -515,8 +521,9 @@ const SCALE = Object.freeze('0 2 4 7 9 12 14 16 19 21 24 26 28 31'.split(' ').ma
 function openOutput(context) {
 const limiter = context.createDynamicsCompressor();
 for (const [name, value] of Object.entries(LIMIT)) limiter[name].value = value;
-limiter.connect(context.destination);
-return limiter;
+const master = context.createGain();
+chain(limiter, master, context.destination);
+return { out: limiter, master };
 }
 function holdAndFade(gain, { volume, start, seconds }) {
 gain.setValueAtTime(volume, start + seconds * HOLD);
@@ -579,7 +586,7 @@ function openAudio(win) {
 if (!win.AudioContext) return null;
 try {
 const context = new win.AudioContext();
-return { context, out: openOutput(context), buffer: null };
+return { context, ...openOutput(context), buffer: null };
 } catch {
 return null;
 }
@@ -609,6 +616,7 @@ playNoise(audio, shaped);
 }
 function createAudio(win) {
 let audio = null;
+let level = 1;
 const goOn = () => {
 if (audio && audio.context.state !== 'running') audio.context.resume();
 };
@@ -616,7 +624,12 @@ return {
 rig: () => audio,
 wake() {
 audio ??= openAudio(win);
+if (audio) audio.master.gain.value = level;
 goOn();
+},
+setLevel(next) {
+level = next;
+if (audio) audio.master.gain.value = level;
 },
 rest: () => audio?.context.suspend(),
 goOn,
@@ -632,6 +645,7 @@ setMuted(value) {
 muted = value;
 },
 isMuted: () => muted,
+setSoft: (isSoft) => audio.setLevel(isSoft ? SOFT : 1),
 note: frequencyOf,
 buzz(milliseconds) {
 if (!muted && win.navigator?.vibrate) win.navigator.vibrate(milliseconds);
@@ -671,6 +685,7 @@ lock: 'Lock screen. Tap the plan that is right and fast.',
 echo: 'Echo. Which pattern?',
 card: 'Your best solve.',
 skill: 'Skill.',
+result: 'Your result.',
 };
 const LIVE_TEXTS = {
 'room-enter': (_, { run }) => `Room entered. ${plural(ghostsIn(liveLayer(run)), 'ghost', 'ghosts')}.`,
@@ -687,18 +702,6 @@ loss: () => 'Layer lost. It starts again.',
 refused: ({ room }) => `Locked. Open ${room === KERNEL.id ? 'all 24 rooms' : 'the room beside it'} first.`,
 ending: () => 'Kernel overflowed. All 24 locks are open.',
 };
-function addEndingCard(page, calls) {
-const { doc, root } = page;
-const card = add(doc, root, { tag: 'div', class: 'ending', 'data-role': 'ending', role: 'dialog', 'aria-label': 'Ending' });
-const panel = add(doc, card, { tag: 'div', class: 'ending-panel' });
-add(doc, panel, { tag: 'h2', text: 'KERNEL OVERFLOWED' });
-add(doc, panel, { tag: 'p', text: 'All 24 locks are open. The map is yours.' });
-const row = add(doc, panel, { tag: 'div', class: 'ending-row' });
-const keep = addButton(page, row, { act: 'keep', text: 'KEEP PLAYING', call: calls.keep });
-addButton(page, row, { act: 'ending-skill', text: 'SKILL', call: calls.skill });
-card.hidden = true;
-return { card, keep };
-}
 function addCorner(page, calls) {
 const corner = add(page.doc, page.root, { tag: 'div', class: 'shell-corner' });
 const skill = addButton(page, corner, { act: 'skill', text: 'SKILL', call: calls.skill });
@@ -744,20 +747,13 @@ setFlag(button, 'data-pulse', isShown);
 button.setAttribute('aria-label', powerText(name));
 button.querySelector('.shell-face').textContent = powerOf(name).words.title;
 }
-function showCard({ card, keep }, shown) {
-if (card.hidden !== shown) return;
-card.hidden = !shown;
-if (shown) keep.focus();
-}
-function syncShell({ map, sound, corner, ending, power }, state) {
+function syncShell({ map, sound, corner, power }, state) {
 const inRoom = state.mode === 'room' || state.flight?.kind === 'deeper';
 map.hidden = !inRoom || state.newcomer;
-sound.hidden = state.mode === 'lock' || state.mode === 'ending';
-sound.setAttribute('aria-pressed', String(state.record.audible === true));
-setFlag(sound, 'data-new', state.record.audible === null);
+sound.hidden = state.mode === 'lock';
+sound.setAttribute('aria-pressed', String(state.isAudible));
 syncCorner(corner, state);
 power(state);
-showCard(ending, state.mode === 'ending' && Boolean(state.ending?.card));
 }
 function liveTextOf(event, state) {
 return Object.hasOwn(LIVE_TEXTS, event.type) ? LIVE_TEXTS[event.type](event, state) : null;
@@ -805,7 +801,6 @@ map: addButton(page, page.root, { act: 'map', text: 'MAP', call: calls.map }),
 sound: addButton(page, page.root, { act: 'sound', text: 'SOUND', call: calls.sound }),
 corner: addCorner(page, calls),
 power: createPowerButton(page, calls),
-ending: addEndingCard(page, calls),
 };
 nodes.map.hidden = true;
 nodes.sound.hidden = true;
@@ -1119,6 +1114,7 @@ const foes = placeFoes(ground, line, seeded(hashText(`${roomId}:${index}:${line.
 const { shape, start } = ground;
 return {
 id: roomId, index, shape, start, foes, need: line.need, ...twistsOf(line), spiders: spidersOf(ground, line), ease,
+free: Boolean(line.free),
 };
 }
 Object.assign($out, { SECTORS, ROOMS, KERNEL, lacksTwist, keyOfLetter });
@@ -1700,12 +1696,14 @@ Object.assign($out, { hurt });
 const { spend } = $need('src/core/room/powers.js');
 const { RULES } = $need('src/core/room/rules.js');
 function hurt(room, blow) {
-const saved = room.charge > 0 && room.power.guards(room, blow);
-if (saved) spend(room, blow);
-else room.hearts -= 1;
+const { free = false } = room.spec;
+const guarded = !free && room.charge > 0 && room.power.guards(room, blow);
+const saved = free || guarded;
+if (guarded) spend(room, blow);
+if (!saved) room.hearts -= 1;
 room.chain = 0;
 room.grace = RULES.grace;
-room.events.push({ type: 'hit', ...blow, saved, paths: room.dash?.paths ?? null });
+room.events.push({ type: 'hit', ...blow, saved, free, paths: room.dash?.paths ?? null });
 room.dash = null;
 room.landed = room.time;
 room.queued = null;
@@ -1958,7 +1956,7 @@ const ARCHIVE = [
 {
 id: 'lc217', sector: 0, from: [],
 layers: [
-{ shape: '*', foes: '.', speed: 2.4, seed: 0, need: 0.19 },
+{ shape: '*', foes: '.', speed: 2.4, seed: 0, need: 0.19, free: true },
 { shape: 'penta', foes: '..', speed: 2.7, seed: 2, need: 0.18 },
 ],
 },
@@ -2145,7 +2143,7 @@ const { createHud } = $need('src/view/scene/hud.js');
 const { darken, dimBoard, drawLayers, drawStage } = $need('src/view/scene/layers.js');
 const { createLegend } = $need('src/view/scene/legend.js');
 const { boxOf } = $need('src/view/scene/pen.js');
-const { cameraOf, createSafeAreas, passedOf, restOf, zoomOf } = $need('src/view/scene/screen.js');
+const { boardViewOf, cameraOf, createSafeAreas, passedOf, restOf } = $need('src/view/scene/screen.js');
 const { createWords, drawGhostLine } = $need('src/view/scene/words.js');
 const BOARD_OUT = 3;
 function step(scene, seconds, state) {
@@ -2173,7 +2171,7 @@ const { stage, calm } = scene.kit;
 return {
 stage, calm, state, ctx: stage.ctx, view: scene.view, say: scene.say, effects: scene.kit.effects,
 time: calm ? 0 : scene.time, refused: scene.refused, kernel: scene.kernel, group: scene.group,
-zoom: zoomOf(scene), passed: (outer, inner) => passedOf(scene, outer, inner), edges: edgesOf(scene), roomBox: null,
+...boardViewOf(scene), passed: (outer, inner) => passedOf(scene, outer, inner), edges: edgesOf(scene), roomBox: null,
 restOf: (layer) => restOf(scene, layer), lightOf: (id) => scene.board.lightOf(id, state),
 };
 }
@@ -2469,11 +2467,25 @@ const FONT = 'VT323, ui-monospace, monospace';
 Object.assign($out, { COLOURS, KEY_COLOURS, powerColour, FONT });
 },
 'src/view/scene/pen.js': ($out, $need, $part, $here) => {
-Object.assign($out, { write, drawLarge, boxOf });
+Object.assign($out, { evenly, write, drawLarge, boxOf });
 const { wordScale } = $need('src/view/layout.js');
 const { FONT } = $need('src/view/palette.js');
+const { wideOf } = $need('src/view/stage.js');
 const { TURN, line, paint, traceCircle, traceLine, traceShape } = $need('src/view/room/trace.js');
 const clamp = (value) => Math.max(0, Math.min(1, value));
+function evenly({ ctx, stage }, at, draw) {
+const wide = wideOf(stage.camera);
+if (wide === 1) {
+draw();
+return;
+}
+ctx.save();
+ctx.translate(...at);
+ctx.scale(1 / wide, 1);
+ctx.translate(-at[0], -at[1]);
+draw();
+ctx.restore();
+}
 function write(ctx, text, { at, size, colour, align = 'left' }) {
 ctx.font = `${size}px ${FONT}`;
 ctx.textAlign = align;
@@ -2575,8 +2587,8 @@ Math.min(WORDS.most, 1 + Math.max(0, Math.min(width, height) - WORDS.short) / WO
 );
 const isWide = ({ width, height }) => width / height >= WIDE;
 function groundOf(size, rows) {
-if (isWide(size)) return WIDE_GROUND;
 const scale = wordScale(size);
+if (isWide(size)) return { above: WIDE_GROUND.above * scale, below: WIDE_GROUND.below };
 return { above: HIGH.topLine * scale, below: BUTTON_ROW + (HIGH.title + rows * HIGH.row) * scale };
 }
 Object.assign($out, { BUTTON_ROW, TOP_LINE, wordScale, isWide });
@@ -2788,9 +2800,10 @@ return spring.value;
 Object.assign($out, { hold, mix, mixPoint, nearestTurn, createSpring });
 },
 'src/view/scene/screen.js': ($out, $need, $part, $here) => {
-Object.assign($out, { createSafeAreas, cameraOf, restOf, zoomOf, passedOf });
+Object.assign($out, { createSafeAreas, cameraOf, restOf, boardViewOf, passedOf });
 const { roomById } = $need('src/core/levels.js');
 const { LOCK_COAST, boardCamera, flightCamera, inSafeArea, targetCamera, viewSize } = $need('src/view/camera.js');
+const { wideOf } = $need('src/view/stage.js');
 const { clamp } = $need('src/view/scene/pen.js');
 const SIDES = ['top', 'right', 'bottom', 'left'];
 function readSafe({ win, root }) {
@@ -2835,9 +2848,10 @@ function restOf(scene, layer) {
 const safe = scene.safe();
 return inSafeArea(targetCamera(viewOf(layer), viewSize(scene.kit.stage.size, safe)), safe);
 }
-function zoomOf(scene) {
+function boardViewOf(scene) {
 const { stage } = scene.kit;
-return stage.camera.s / boardCamera(viewSize(stage.size, scene.safe())).s;
+const rest = boardCamera(viewSize(stage.size, scene.safe()));
+return { zoom: stage.camera.s / rest.s, boardWide: wideOf(rest) };
 }
 function passedOf(scene, outer, inner) {
 const { stage } = scene.kit;
@@ -2849,13 +2863,29 @@ return clamp(Math.log(stage.camera.s / from) / Math.log(to / from));
 'src/view/camera.js': ($out, $need, $part, $here) => {
 Object.assign($out, { boardCamera, layerCamera, extent, spotCamera, targetCamera, flightCamera, viewSize, inSafeArea });
 const { hold } = $need('src/view/cast/springs.js');
-const { groundOf, isWide } = $need('src/view/layout.js');
+const { BUTTON_ROW, TOP_LINE, groundOf, isWide, wordScale } = $need('src/view/layout.js');
 const BOARD_VIEW = { width: 10.7, height: 14.5, reserved: 96, lift: 10 };
+const WIDE_VIEW = { width: 10.5, height: 14.5, column: 332, least: 1.1, most: 1.75 };
 const LAYER_VIEW = { padX: 1.6, padY: 1.7, lift: 4 };
 const SPOT_SPAN = 3.4;
 const FLAT_ZOOM = 0.02;
 const EASE = { gain: 4, power: 3 };
-function boardCamera({ width, height }) {
+function wideCamera(size) {
+const { width, height } = size;
+const scale = wordScale(size);
+const [top, column] = [TOP_LINE * scale, WIDE_VIEW.column * scale];
+const zoom = (height - top - BUTTON_ROW) / WIDE_VIEW.height;
+const across = WIDE_VIEW.width * zoom;
+const wide = Math.min(WIDE_VIEW.most, (width - column) / across);
+if (wide < WIDE_VIEW.least) return null;
+const left = Math.max((width - across * wide) / 2, column);
+const middle = left + (across * wide) / 2;
+return { x: (width / 2 - middle) / (zoom * wide), y: (BUTTON_ROW - top) / 2 / zoom, s: zoom, wide };
+}
+function boardCamera(size) {
+return wideCamera(size) ?? plainCamera(size);
+}
+function plainCamera({ width, height }) {
 const { width: across, height: down, reserved, lift } = BOARD_VIEW;
 const scale = Math.min(width / across, (height - reserved) / down);
 return { x: 0, y: -lift / scale, s: scale };
@@ -2903,11 +2933,18 @@ const { gain, power } = EASE;
 if (progress < 1 / 2) return gain * progress ** power;
 return 1 - (2 - 2 * progress) ** power / 2;
 }
-function between(from, to, eased) {
+function axisBetween(from, to, eased) {
 const scale = from.s * (to.s / from.s) ** eased;
 const flat = Math.abs(to.s / from.s - 1) < FLAT_ZOOM;
 const rest = flat ? 1 - eased : (1 / scale - 1 / to.s) / (1 / from.s - 1 / to.s);
-return { x: to.x + (from.x - to.x) * rest, y: to.y + (from.y - to.y) * rest, s: scale };
+return { at: to.at + (from.at - to.at) * rest, s: scale };
+}
+const acrossOf = ({ x, s, wide = 1 }) => ({ at: x, s: s * wide });
+const downOf = ({ y, s }) => ({ at: y, s });
+function between(from, to, eased) {
+const across = axisBetween(acrossOf(from), acrossOf(to), eased);
+const down = axisBetween(downOf(from), downOf(to), eased);
+return { x: across.at, y: down.at, s: down.s, wide: across.s / down.s };
 }
 const EDGE = 10;
 function viewSize(size, safe) {
@@ -2920,7 +2957,7 @@ height: size.height - safe.top - safe.bottom,
 function inSafeArea(camera, safe) {
 return {
 ...camera,
-x: camera.x - (safe.left - safe.right) / 2 / camera.s,
+x: camera.x - (safe.left - safe.right) / 2 / (camera.s * (camera.wide ?? 1)),
 y: camera.y - (safe.top - safe.bottom) / 2 / camera.s,
 };
 }
@@ -4589,7 +4626,7 @@ live: isLive,
 behindHero: isLive ? () => drawEffects(pen) : null,
 flying: mode === 'flight',
 aim: state.aim,
-lock: layer.last && !run.kernel && !board.solved.includes(run.id),
+lock: layer.last && run.locked && !board.solved.includes(run.id),
 time,
 };
 }
@@ -4686,7 +4723,7 @@ const { smooth } = $need('src/view/cast/springs.js');
 const { COLOURS, FONT, sectorColour } = $need('src/view/palette.js');
 const { boardness, countLayout, drawCount } = $need('src/view/scene/hud-count.js');
 const { drawFoes, foeRow } = $need('src/view/scene/hud-foes.js');
-const { drawHearts, heartsOf } = $need('src/view/scene/hud-hearts.js');
+const { drawHearts, heartRow, heartsOf } = $need('src/view/scene/hud-hearts.js');
 const { HUD_SECONDS, createHudMotion } = $need('src/view/scene/hud-motion.js');
 const { clamp, drawLarge, line, outline, paint, write } = $need('src/view/scene/pen.js');
 const WORDMARK = 'HACK://OVERFLOW';
@@ -4694,7 +4731,7 @@ const ROW = { top: 34, left: 20, right: 20 };
 const SLIDE = { rise: 80 };
 const SHEETS = { below: 22, gap: 15, wide: 6, high: 3.5, live: 1.3, line: 1.5 };
 const PULSE = { swell: 1, reach: 2.6, width: 1.5 };
-const WORDS = { size: 16, beside: 8, heart: 25, inset: 12, comes: 6, goes: 4 };
+const WORDS = { size: 16, beside: 8, under: 16, inset: 12, comes: 6, goes: 4 };
 const ARRIVED = 0.02;
 const MARK = { size: 30, above: 34, least: 78, clear: 10, wide: 0.8, line: 62 };
 const RESTART = {
@@ -4759,7 +4796,7 @@ fadedWords(ctx, text, { shown, at: [middle - aside + (depth * SHEETS.gap) / 2 + 
 function drawHealed(pen, motion) {
 if (!motion.layer.healed || !canSay(pen, motion)) return;
 const { ctx, edges } = pen;
-const at = [edges.left + WORDS.inset, edges.top + ROW.top + WORDS.heart];
+const at = [edges.left + WORDS.inset, edges.top + ROW.top + heartRow(pen.stage).size + WORDS.under];
 const shown = shownFor(motion, HUD_SECONDS.healedWords);
 fadedWords(ctx, `${heartsOf(motion.layer)} LIVES AGAIN`, { shown, at, align: 'left' });
 }
@@ -4861,6 +4898,7 @@ refill: 0.4, layerWords: 2.6, healedWords: 2.6,
 };
 const DOT_SPRING = { rate: 16, damping: 0.65 };
 const ROLL_END = HUD_SECONDS.roll + HUD_SECONDS.nextDigit;
+const heartsShown = ({ spec, room }) => (spec.free ? 0 : room.hearts);
 const aliveIn = (room) => new Set(room.foes.map((foe) => foe.id));
 const waitingIn = (room) => new Set(room.stock.map((foe) => foe.id));
 function showsRow({ mode, flight }) {
@@ -4868,7 +4906,7 @@ return mode === 'room' || (mode === 'flight' && flight.kind === 'deeper');
 }
 function adopt(row, layer) {
 const { room } = layer;
-Object.assign(row, { layer, room, hearts: room.hearts, alive: aliveIn(room), waiting: waitingIn(room), live: layer.index, since: 0 });
+Object.assign(row, { layer, room, hearts: heartsShown(layer), alive: aliveIn(room), waiting: waitingIn(room), live: layer.index, since: 0 });
 row.falls.clear();
 row.fills.clear();
 row.pops.clear();
@@ -4906,7 +4944,7 @@ function watchRoom(row, run) {
 if (run !== row.run) return startRun(row, run);
 const layer = run.layers.at(-1);
 if (layer.room !== row.room) return startRoom(row, layer);
-if (layer.room.hearts !== row.hearts) loseHearts(row, layer.room.hearts);
+if (heartsShown(layer) !== row.hearts) loseHearts(row, heartsShown(layer));
 return burstFoes(row, layer.room);
 }
 function watchRow(row, state) {
@@ -5051,7 +5089,7 @@ const { smooth } = $need('src/view/cast/springs.js');
 const { wordScale } = $need('src/view/layout.js');
 const { COLOURS, sectorColour } = $need('src/view/palette.js');
 const { traceCrown } = $need('src/view/room/trace.js');
-const { circle, clamp, paint } = $need('src/view/scene/pen.js');
+const { circle, clamp, evenly, paint } = $need('src/view/scene/pen.js');
 const FADE = { from: 1.3, gone: 2.6 };
 const GHOST = { size: 29, halo: 15, haloAlpha: 0.22, bob: 2.5, rate: 3 };
 const BLINK = { period: 3.7, seconds: 0.14, open: 0.1 };
@@ -5131,18 +5169,24 @@ return { size: Math.max(rest, HELD.units), lift: Math.max(lift, up), alpha: 1 };
 function drawIcon(pen, room, { kind, grow = 1, shown = 1 }) {
 const { pixel, alpha } = iconScale(pen, room);
 if ((kind !== 'padlock' && alpha * shown <= 0) || grow <= 0) return;
-ICONS[kind](pen, { room, pixel, alpha: alpha * shown, grow });
+evenly(pen, [0, 0], () => ICONS[kind](pen, { room, pixel, alpha: alpha * shown, grow }));
 }
 },
 'src/view/scene/hud-hearts.js': ($out, $need, $part, $here) => {
-Object.assign($out, { drawHearts });
+Object.assign($out, { heartRow, drawHearts });
 const { RULES } = $need('src/core/room.js');
 const { createRamp } = $need('src/view/cast/ink.js');
 const { hold, mix, smooth } = $need('src/view/cast/springs.js');
+const { isWide } = $need('src/view/layout.js');
 const { COLOURS } = $need('src/view/palette.js');
 const { HUD_SECONDS } = $need('src/view/scene/hud-motion.js');
 const { line, paint } = $need('src/view/scene/pen.js');
-const HEARTS = { left: 26, gap: 27, size: 9, emptyAlpha: 0.4, emptyWidth: 2 };
+const HEARTS = { left: 26, gap: 27, size: 9, large: 1.6, emptyAlpha: 0.4, emptyWidth: 2 };
+const partOf = ({ size }) => (isWide(size) ? HEARTS.large : 1);
+function heartRow(stage) {
+const part = partOf(stage);
+return { part, left: HEARTS.left * part, gap: HEARTS.gap * part, size: HEARTS.size * part };
+}
 const HEART = { tip: 0.9, dip: 0.45, wide: 1.7, shoulder: 0.2, lobe: 0.9, crown: 1.3 };
 const CRACK = [
 { x: 0, y: -0.45 }, { x: 0.36, y: -0.15 }, { x: -0.28, y: 0.2 }, { x: 0.24, y: 0.55 }, { x: 0, y: 0.95 },
@@ -5232,19 +5276,32 @@ const beats = motion.hearts === 1 && !motion.calm;
 const scale = age === undefined ? 1 + (beats ? BEAT.grow * beatAt(motion.time) : 0) : fillScale(age / HUD_SECONDS.fill);
 return fillHeart(ctx, at, { size: HEARTS.size * scale, colour: COLOURS.red });
 }
-function drawHearts({ ctx, edges }, motion, top) {
-const { layer } = motion;
-for (let index = 0; index < heartsOf(layer); index += 1) {
-const at = [edges.left + HEARTS.left + index * HEARTS.gap, edges.top + top];
-if (index < layer.room.hearts) {
+function enlarge(ctx, [left, top], part) {
+ctx.translate(left, top);
+ctx.scale(part, part);
+ctx.translate(-left, -top);
+}
+function drawHeart(ctx, at, { index, motion }) {
+if (index < motion.layer.room.hearts) {
 drawFull(ctx, at, { index, motion });
-continue;
+return;
 }
 emptyHeart(ctx, at);
 if (motion.falls.has(index)) drawFall(ctx, at, motion.falls.get(index));
 }
+function drawHearts({ ctx, edges, stage }, motion, top) {
+const { layer } = motion;
+if (layer.spec.free) return;
+const { part, left, gap } = heartRow(stage);
+for (let index = 0; index < heartsOf(layer); index += 1) {
+const at = [edges.left + left + index * gap, edges.top + top];
+ctx.save();
+if (part !== 1) enlarge(ctx, at, part);
+drawHeart(ctx, at, { index, motion });
+ctx.restore();
 }
-Object.assign($out, { HEARTS, heartsOf });
+}
+Object.assign($out, { heartsOf });
 },
 'src/view/scene/hud-foes.js': ($out, $need, $part, $here) => {
 Object.assign($out, { foeRow, drawFoes });
@@ -5252,7 +5309,7 @@ const { roomById } = $need('src/core/levels.js');
 const { drawFoeIcon } = $need('src/view/cast/foe/index.js');
 const { hold, mix, smooth } = $need('src/view/cast/springs.js');
 const { COLOURS, foeColour } = $need('src/view/palette.js');
-const { HEARTS, heartsOf } = $need('src/view/scene/hud-hearts.js');
+const { heartRow, heartsOf } = $need('src/view/scene/hud-hearts.js');
 const { HUD_SECONDS } = $need('src/view/scene/hud-motion.js');
 const { line } = $need('src/view/scene/pen.js');
 const FOES = { gap: 22, alive: 25, gone: 18, goneAlpha: 0.22, clear: 14, wide: 20.7, air: 1.3 };
@@ -5261,10 +5318,11 @@ const BOSS_GROUND = BOSS.aside + (FOES.alive * (BOSS.size - 1)) / 2;
 const WAIT = { hollow: 0.68, shut: { open: 0, aside: 0 } };
 const POP = { grow: 1.35, top: 0.25, white: 0.45, end: 0.7 };
 const SPARKS = { count: 7, from: 10, to: 24, long: 6, width: 2, turn: 0.3, start: 0.2 };
-function foeRow({ edges }, layer, right) {
+function foeRow({ edges, stage }, layer, right) {
 const { foes } = layer.spec;
 const steps = foes.length - 1;
-const hearts = edges.left + HEARTS.left + (heartsOf(layer) - 1) * HEARTS.gap + HEARTS.size;
+const row = heartRow(stage);
+const hearts = edges.left + row.left + (heartsOf(layer) - 1) * row.gap + row.size;
 const left = hearts + FOES.clear + (foes[0]?.boss ? BOSS_GROUND : 0);
 const end = right - FOES.clear;
 const gap = Math.min(FOES.gap, (end - left - FOES.alive) / Math.max(1, steps));
@@ -5476,7 +5534,7 @@ function listenForStars({ board, kit: { sound } }) {
 board.chime((place) => sound.tone(sound.note(STAR.from + place * STAR.step, STAR.base), STAR.tone));
 }
 function onLockCleared(scene, { kind, id }, state) {
-if (kind === 'echo') return;
+if (kind === 'echo' || kind === 'final') return;
 listenForStars(scene);
 if (kind !== 'lock') return;
 scene.cleared = id;
@@ -5549,7 +5607,8 @@ const { createWall, placeOn } = $need('src/view/cast/wall.js');
 const { COLOURS } = $need('src/view/palette.js');
 const { TURN } = $need('src/view/room/trace.js');
 const { BLEND, layerShare } = $need('src/view/scene/board-blend.js');
-const { circle, clamp, line, paint, segment } = $need('src/view/scene/pen.js');
+const { wideOf } = $need('src/view/stage.js');
+const { circle, clamp, evenly, line, paint, segment } = $need('src/view/scene/pen.js');
 const HERO = { size: 0.62, kernel: 0.46, body: 0.65 };
 const BOX = { half: 0.34, tall: 1.36, across: 4, up: 6 };
 const CLEAR = { icon: 0.45, kernel: 1.64 };
@@ -5587,9 +5646,15 @@ const tipped = Math.abs(lean) * SEARCH.perLean + bend * SEARCH.perBend;
 return Math.abs(at[0] - (room.x - SEARCH.beside)) + tipped - (at[1] - room.y);
 }
 const onBoard = ({ x, y, k }, point) => [x + point[0] * k, y + point[1] * k];
-const boardShape = (room) => room.shape.map((corner) => onBoard(room, corner));
-function findStand(room) {
-const shape = boardShape(room);
+const widened = ([left, top], wide) => [left * wide, top];
+const seenShape = (room, wide) => room.shape.map((corner) => widened(onBoard(room, corner), wide));
+const seenRoom = (room, wide) => ({ ...room, x: room.x * wide });
+const standOnBoard = (stand, wide) => ({
+...stand, at: widened(stand.at, 1 / wide), foot: widened(stand.foot, 1 / wide), feet: stand.feet.map((foot) => widened(foot, 1 / wide)),
+});
+function findStand(given, wide) {
+const room = seenRoom(given, wide);
+const shape = seenShape(given, wide);
 const wall = createWall(rimOf(shape));
 const keep = { at: [room.x, room.y], radius: room.kernel ? CLEAR.kernel : CLEAR.icon };
 const size = room.kernel ? HERO.kernel : HERO.size;
@@ -5600,23 +5665,26 @@ const cost = costOf(stand, room);
 const isBetter = Math.abs(stand.lean) <= SEARCH.lean && (!best || cost < best.cost);
 if (isBetter && boxFits(shape, stand, keep)) best = { ...stand, cost };
 }
-return best;
+return standOnBoard(best, wide);
 }
 const STANDS = new Map();
-function mapStandOf(room) {
-if (!STANDS.has(room.id)) STANDS.set(room.id, findStand(room));
-return STANDS.get(room.id);
+function mapStandOf(room, wide = 1) {
+const key = `${room.id} ${wide}`;
+if (!STANDS.has(key)) STANDS.set(key, findStand(room, wide));
+return STANDS.get(key);
 }
-function middleOf(room) {
-const { at, up, size } = mapStandOf(room);
-return [at[0] + up[0] * HERO.body * size, at[1] + up[1] * HERO.body * size];
+function middleOf(room, wide = 1) {
+const { at, up, size } = mapStandOf(room, wide);
+return [at[0] + (up[0] * HERO.body * size) / wide, at[1] + up[1] * HERO.body * size];
 }
 function bodyIn(memory, room) {
-if (memory.body?.id !== room.id) {
-const { foot, size } = mapStandOf(room);
-const scaled = (corner) => [(corner[0] - foot[0]) / size, (corner[1] - foot[1]) / size];
-const ground = { shape: boardShape(room).map(scaled), feet: [0, 0] };
-memory.body = { id: room.id, hero: createMapHero(memory.calm, ground) };
+const { wide } = memory;
+if (memory.body?.id !== room.id || memory.body.wide !== wide) {
+const { foot, size } = mapStandOf(room, wide);
+const [left, top] = widened(foot, wide);
+const scaled = (corner) => [(corner[0] - left) / size, (corner[1] - top) / size];
+const ground = { shape: seenShape(room, wide).map(scaled), feet: [0, 0] };
+memory.body = { id: room.id, wide, hero: createMapHero(memory.calm, ground) };
 }
 return memory.body.hero;
 }
@@ -5644,15 +5712,18 @@ const { flight } = state;
 if (calm || !memory.room || !goesToRoom(state) || staysHere(memory, state)) return null;
 return flight.elapsed < (state.run ? FLASH.until : LEAP.seconds) ? flight.elapsed : null;
 }
-function drawStreak({ ctx }, [from, to], done) {
+function drawStreak(pen, [from, to], done) {
+const { ctx } = pen;
 const head = mixPoint(from, to, smooth(done / LEAP.head));
 const tail = mixPoint(from, to, smooth((done - LEAP.tail) / (1 - LEAP.tail)));
 ctx.lineCap = 'round';
 segment(ctx, tail, head);
+evenly(pen, head, () => {
 line(ctx, { colour: COLOURS.teal, width: LEAP.width * (1 - done * done), alpha: LEAP.glow });
 line(ctx, { colour: COLOURS.ink, width: LEAP.core });
 circle(ctx, head, LEAP.spot * (1 - done * done));
 paint(ctx, COLOURS.ink);
+});
 ctx.lineCap = 'butt';
 }
 function outsideWall(from, { frame, room }) {
@@ -5680,12 +5751,12 @@ paint(ctx, COLOURS.teal);
 }
 function leap(memory, pen, elapsed) {
 const { run, board } = pen.state;
-const from = middleOf(roomById(memory.room));
+const from = middleOf(roomById(memory.room), memory.wide);
 const wall = run ? outsideWall(from, run.layers[0]) : null;
 if (run && !wall) return;
-const to = wall ? wall.at : middleOf(roomById(board.here));
+const to = wall ? wall.at : middleOf(roomById(board.here), memory.wide);
 if (elapsed < LEAP.seconds) drawStreak(pen, [from, to], elapsed / LEAP.seconds);
-if (wall) drawFlash(pen, wall, (elapsed - FLASH.from) / (FLASH.until - FLASH.from));
+if (wall) evenly(pen, wall.at, () => drawFlash(pen, wall, (elapsed - FLASH.from) / (FLASH.until - FLASH.from)));
 }
 const restPose = ({ foot, size, lean }) => ({ at: foot, size, lean, turn: 0, landed: 1 });
 function arcPose(stand, from, age) {
@@ -5701,7 +5772,7 @@ function ageOf({ seconds, blend }, { flight, board }) {
 return flight ? flight.elapsed - (seconds - blend) : blend + board.arrived;
 }
 function poseOf(memory, { state }) {
-const stand = mapStandOf(roomById(state.board.here));
+const stand = mapStandOf(roomById(state.board.here), memory.wide);
 const age = memory.from ? ageOf(memory.from, state) : Infinity;
 return age < ARC.seconds + LAND.seconds ? arcPose(stand, memory.from, Math.max(0, age)) : restPose(stand);
 }
@@ -5753,10 +5824,10 @@ paintIt({ ...pen, ctx });
 function drawBody(memory, pen) {
 const body = bodyIn(memory, roomById(pen.state.board.here));
 const pose = poseOf(memory, pen);
-fadeBody(pen, shownOf(memory, pen), (into) => paintBody(into, body, pose));
+fadeBody(pen, shownOf(memory, pen), (into) => evenly(into, pose.at, () => paintBody(into, body, pose)));
 }
 function createBoardHero(calm) {
-const memory = { calm, room: null, from: null, body: null, lived: 0 };
+const memory = { calm, wide: 1, room: null, from: null, body: null, lived: 0 };
 return {
 step(seconds, pen) {
 remember(memory, pen);
@@ -5768,6 +5839,7 @@ bodyIn(memory, roomById(pen.state.board.here)).step(seconds);
 },
 cheer: () => memory.body?.hero.cheer(),
 draw(pen) {
+memory.wide = pen.boardWide ?? 1;
 if (pen.state.run) remember(memory, pen);
 const elapsed = leapOf(memory, pen);
 if (elapsed !== null) leap(memory, pen, elapsed);
@@ -6896,9 +6968,10 @@ const { bornOf, drawReveal, paintDark, paintSolved, useRoomFrame } = $need('src/
 const { createRing } = $need('src/view/scene/board-ring.js');
 const { createStars } = $need('src/view/scene/board-stars.js');
 const { drawEndingLight } = $need('src/view/scene/map-ending.js');
-const { line, outline, paint } = $need('src/view/scene/pen.js');
+const { evenly, line, outline, paint } = $need('src/view/scene/pen.js');
 const { drawWaves } = $need('src/view/scene/waves.js');
 const PIECES = [...ROOMS, KERNEL];
+const ORIGIN = [0, 0];
 const TABLE = { colour: '#050a13', rim: 0.06 };
 const UNSEEN = new Set(['room', 'lock']);
 function statusOf(pen, room) {
@@ -6912,7 +6985,7 @@ useRoomFrame(pen, room);
 if (opening.shut() === room.id) {
 paintDark(pen, room, { born: 1, pending: true, shut: true });
 paintSolved(pen, room, opening.light());
-opening.draw(pen);
+evenly(pen, ORIGIN, () => opening.draw(pen));
 } else if (pen.state.board.solved.includes(room.id)) paintSolved(pen, room);
 else paintDark(pen, room, statusOf(pen, room));
 }
@@ -6920,7 +6993,7 @@ function paintTable(pen) {
 pen.stage.useFrame(BOARD_FRAME);
 outline(pen.ctx, BOARD);
 if (!pen.stage.world) paint(pen.ctx, TABLE.colour);
-line(pen.ctx, { colour: COLOURS.edge, width: TABLE.rim });
+evenly(pen, ORIGIN, () => line(pen.ctx, { colour: COLOURS.edge, width: TABLE.rim }));
 }
 function solvedIn(opening, { board }) {
 const shut = opening.clicked() ? null : opening.shut();
@@ -7041,7 +7114,7 @@ Object.assign($out, { createStars });
 const { roomById } = $need('src/core/levels.js');
 const { COLOURS } = $need('src/view/palette.js');
 const { iconScale } = $need('src/view/scene/icons.js');
-const { clamp, outline, paint, TURN } = $need('src/view/scene/pen.js');
+const { clamp, evenly, outline, paint, TURN } = $need('src/view/scene/pen.js');
 const PARTS = ['plan', 'breach', 'lines'];
 const DIM = '#5b7fae';
 const ROW = { wide: 10, gap: 3, lift: 8 };
@@ -7085,11 +7158,13 @@ const room = roomById(id);
 const { pixel, alpha } = iconScale(pen, room);
 if (id === shut || alpha <= 0) continue;
 stage.useFrame(room);
+evenly(pen, [0, 0], () => {
 ctx.save();
 ctx.scale(pixel, pixel);
 ctx.translate(0, -ROW.lift);
 drawRow(pen, memory, { id, alpha });
 ctx.restore();
+});
 }
 }
 function stepStars(memory, seconds, { state: { board, mode }, shut }) {
@@ -7117,7 +7192,7 @@ const { roomById } = $need('src/core/levels.js');
 const { mix, smooth } = $need('src/view/cast/springs.js');
 const { wordScale } = $need('src/view/layout.js');
 const { COLOURS } = $need('src/view/palette.js');
-const { circle, clamp, line } = $need('src/view/scene/pen.js');
+const { circle, clamp, evenly, line } = $need('src/view/scene/pen.js');
 const SELECT = { radius: 26, wide: 16, width: 3, under: 7, travel: 0.14 };
 function pointOf(ring) {
 const done = smooth(ring.age / SELECT.travel);
@@ -7131,14 +7206,17 @@ ring.fresh = !ring.to;
 ring.from = ring.to && room ? pointOf(ring) : [room?.x, room?.y];
 Object.assign(ring, { to: room, age: 0 });
 }
-function drawRing({ ctx, stage, calm }, ring) {
+function drawRing(pen, ring) {
+const { ctx, stage, calm } = pen;
 const pixel = wordScale(stage.size) / stage.camera.s;
 const left = calm || !ring.fresh ? 0 : 1 - clamp(ring.age / SELECT.travel);
 const at = calm ? [ring.to.x, ring.to.y] : pointOf(ring);
-circle(ctx, at, (SELECT.radius + SELECT.wide * left) * pixel);
 const alpha = 1 - left;
+evenly(pen, at, () => {
+circle(ctx, at, (SELECT.radius + SELECT.wide * left) * pixel);
 line(ctx, { colour: COLOURS.bg, width: SELECT.under * pixel, alpha });
 line(ctx, { colour: COLOURS.ink, width: SELECT.width * pixel, alpha });
+});
 }
 function createRing() {
 const ring = { to: null, from: [0, 0], age: 0, fresh: true };
@@ -7160,8 +7238,10 @@ const { smooth } = $need('src/view/cast/springs.js');
 const { circuitSeed } = $need('src/view/circuits.js');
 const { COLOURS, sectorColour } = $need('src/view/palette.js');
 const { drawIcon, iconScale } = $need('src/view/scene/icons.js');
-const { TURN, clamp, line, outline, paint, segment } = $need('src/view/scene/pen.js');
+const { wideOf } = $need('src/view/stage.js');
+const { TURN, clamp, evenly, line, outline, paint, segment } = $need('src/view/scene/pen.js');
 const PIECES = [...ROOMS, KERNEL];
+const ORIGIN = [0, 0];
 const TONES = { closed: '#070d18', open: '#0a1626', wall: '#2a4568' };
 const WALL = 0.14;
 const SOLVED = { alpha: 0.24, glow: 0.62, flow: 4, gap: 0.5 };
@@ -7172,11 +7252,9 @@ const REVEAL = { from: 0.12, seconds: 0.4, part: 0.8, hold: 0.6, fade: 1.6, widt
 const KERNEL_OUTLINE = { wait: 0.3, seconds: 0.9 };
 const REFUSED = { rate: 46, decay: 9, reach: 0.11, tilt: 0.55, mark: 0.6, width: 0.2, size: 11 };
 const around = (shape) => shape.reduce((sum, corner, i) => sum + distance(corner, shape[(i + 1) % shape.length]), 0);
-function ringOf(shape) {
-const inner = shape.map((corner) => [corner[0] * GLOW.inset, corner[1] * GLOW.inset]);
-return { inner, length: around(inner) };
-}
-const RINGS = new Map(PIECES.map((room) => [room.id, ringOf(room.shape)]));
+const RINGS = new Map(PIECES.map(({ id, shape }) => [id, shape.map((corner) => corner.map((at) => at * GLOW.inset))]));
+const lengthOf = ({ stage }, shape) => around(shape.map(([left, top]) => [left * wideOf(stage.camera), top]));
+const drawLines = (pen, looks) => evenly(pen, ORIGIN, () => looks.forEach((look) => line(pen.ctx, look)));
 function birthOf({ state, calm }, room) {
 const { news, arrived } = state.board;
 const place = news.indexOf(room.id);
@@ -7215,7 +7293,7 @@ alpha: SOLVED.alpha * part, glow: SOLVED.glow * part, flow: room.id === here && 
 });
 }
 outline(pen.ctx, room.shape);
-line(pen.ctx, { colour: COLOURS.bg, width: SOLVED.gap, alpha: part });
+drawLines(pen, [{ colour: COLOURS.bg, width: SOLVED.gap, alpha: part }]);
 }
 function breathOf({ time }) {
 if (!time) return 1;
@@ -7223,17 +7301,19 @@ return 1 - (1 - GLOW.low) * (1 - Math.sin((time / GLOW.period) * TURN)) / 2;
 }
 function paintOutline(pen, room, born) {
 const { ctx } = pen;
-const { inner, length } = RINGS.get(room.id);
+const inner = RINGS.get(room.id);
+const length = lengthOf(pen, inner);
 const colour = sectorColour(room.sector);
 const light = breathOf(pen);
 outline(ctx, inner);
 ctx.setLineDash([length * born, length]);
-line(ctx, { colour, width: GLOW.soft, alpha: GLOW.softAlpha * light });
-line(ctx, { colour, width: GLOW.width, alpha: light });
-line(ctx, { colour: COLOURS.ink, width: GLOW.core, alpha: light });
+drawLines(pen, [
+{ colour, width: GLOW.soft, alpha: GLOW.softAlpha * light }, { colour, width: GLOW.width, alpha: light },
+{ colour: COLOURS.ink, width: GLOW.core, alpha: light },
+]);
 if (born < 1) {
 ctx.setLineDash([0, length * Math.max(0, born - GLOW.tip), length * Math.min(born, GLOW.tip), length]);
-line(ctx, { colour: COLOURS.ink, width: GLOW.tipWidth });
+drawLines(pen, [{ colour: COLOURS.ink, width: GLOW.tipWidth }]);
 }
 ctx.setLineDash([]);
 }
@@ -7241,13 +7321,15 @@ function paintNo(pen, room, refused) {
 const { ctx } = pen;
 const fade = pen.calm ? 1 : 1 - refused.age / REFUSED.mark;
 outline(ctx, room.shape);
-line(ctx, { colour: COLOURS.red, width: REFUSED.width, alpha: fade });
+drawLines(pen, [{ colour: COLOURS.red, width: REFUSED.width, alpha: fade }]);
 const { pixel, alpha } = iconScale(pen, room);
+evenly(pen, ORIGIN, () => {
 ctx.save();
 ctx.globalAlpha = alpha * clamp(fade * 2);
 ctx.rotate(noOf(pen, room) * REFUSED.tilt);
 pen.view.padlock([0, 0], { size: REFUSED.size * pixel, colour: COLOURS.red });
 ctx.restore();
+});
 }
 function paintGround(pen, room, born) {
 const { ctx } = pen;
@@ -7256,7 +7338,7 @@ if (!pen.stage.world) {
 paint(ctx, TONES.closed);
 if (born > 0) paint(ctx, TONES.open, born);
 }
-line(ctx, { colour: TONES.wall, width: WALL });
+drawLines(pen, [{ colour: TONES.wall, width: WALL }]);
 }
 function paintDot(pen, room, born) {
 const refused = refusedAt(pen, room);
@@ -7281,8 +7363,8 @@ const walls = room.from.filter((from) => board.solved.includes(from))
 .map((from) => sharedWall(room.index, roomById(from).index));
 return walls.find(Boolean) ?? null;
 }
-function drawReveal({ ctx, state, calm }, id) {
-const { board } = state;
+function drawReveal(pen, id) {
+const { ctx, calm, state: { board } } = pen;
 const wall = doorOf(board, id);
 const since = board.arrived - REVEAL.from;
 if (calm || !wall || since <= 0) return;
@@ -7292,7 +7374,7 @@ if (alpha <= 0) return;
 const middle = [(wall[0][0] + wall[1][0]) / 2, (wall[0][1] + wall[1][1]) / 2];
 const towards = (corner) => [middle[0] + (corner[0] - middle[0]) * grown, middle[1] + (corner[1] - middle[1]) * grown];
 segment(ctx, towards(wall[0]), towards(wall[1]));
-line(ctx, { colour: COLOURS.ink, width: REVEAL.width, alpha });
+drawLines(pen, [{ colour: COLOURS.ink, width: REVEAL.width, alpha }]);
 }
 },
 'src/view/circuits.js': ($out, $need, $part, $here) => {
@@ -7380,7 +7462,8 @@ const { drawChip } = $need('src/view/cast/chip.js');
 const { hold, smooth } = $need('src/view/cast/springs.js');
 const { COLOURS, sectorColour } = $need('src/view/palette.js');
 const { bornOf } = $need('src/view/scene/board-pieces.js');
-const { TURN, circle, paint } = $need('src/view/scene/pen.js');
+const { drawIcon } = $need('src/view/scene/icons.js');
+const { TURN, circle, evenly, paint } = $need('src/view/scene/pen.js');
 const LAMPS = { ring: 1.42, lit: 0.1, dark: 0.06, halo: 0.2, haloAlpha: 0.25, grow: 0.3, top: -Math.PI / 2 };
 const CHIP_SCALE = 0.98;
 const OPENING = { wait: 0.12, seconds: 0.25 };
@@ -7416,6 +7499,10 @@ return calm ? 1 : smooth(hold((since - OPENING.wait) / OPENING.seconds, 0, 1));
 };
 }
 function drawKernel(pen, light) {
+evenly(pen, [KERNEL.x, KERNEL.y], () => drawMiddle(pen, light));
+if (pen.state.board.pending.includes(KERNEL.id)) drawIcon(pen, KERNEL, { kind: 'padlock' });
+}
+function drawMiddle(pen, light) {
 const lit = ROOMS.map((room) => (pen.solved.includes(room.id) ? sectorColour(room.sector) : null));
 const place = ROOMS.findIndex((room) => room.id === pen.fresh?.id);
 const fresh = place < 0 ? null : { place, done: pen.fresh.done };
@@ -8710,7 +8797,7 @@ if (path.head) marks.addBeam(room, { from: path.from, to: path.head, ...look });
 function hearSaved(scene, event) {
 const { effects, sound, layer } = scene;
 const at = [event.x, event.y];
-const colour = powerColour(layer.room.spec.power);
+const colour = event.free ? COLOURS.ink : powerColour(layer.room.spec.power);
 markStopped(scene, event.paths, { left: SAVED.beam, colour });
 effects.freeze(SAVED.freeze);
 effects.kick(blowWay(layer.room, event), SAVED.kick);
@@ -9363,14 +9450,16 @@ Object.assign($out, { newRecord, RECORD_KEY });
 'src/game/record/repair.js': ($out, $need, $part, $here) => {
 Object.assign($out, { newRecord, repairRecord });
 const { ECHOES } = $need('src/core/families.js');
+const { GATED, poolOf } = $need('src/core/gate.js');
 const { wonPowers } = $need('src/core/growth.js');
-const { ROOMS } = $need('src/core/levels.js');
+const { KERNEL, ROOMS } = $need('src/core/levels.js');
 const { RUNG } = $need('src/core/skill.js');
 const { countOf, isObject, isText, keptEntries, listOf } = $need('src/game/record/values.js');
 const LOCKS = new Set(ROOMS.map(({ id }) => id));
 const PROBLEMS = new Set([...LOCKS, ...ECHOES]);
+const DOORS = new Set([...LOCKS, KERNEL.id]);
 function newRecord() {
-return { version: 2, mix: 0, locks: {}, cleared: {}, told: [], audible: null, ended: false, looks: {}, open: {}, echo: null, worn: null };
+return { version: 2, mix: 0, locks: {}, cleared: {}, told: [], audible: null, ended: false, looks: {}, open: {}, tests: {}, echo: null, worn: null };
 }
 function repairLook(value) {
 if (!isObject(value)) return null;
@@ -9394,22 +9483,32 @@ fixed: listOf(value.fixed).filter(Number.isInteger),
 struck: listOf(value.struck).filter(isText),
 };
 }
+function repairTest(value) {
+if (!PROBLEMS.has(value?.problem)) return null;
+return {
+problem: value.problem, misses: countOf(value.misses), owes: value.owes === true,
+plan: typeof value.plan === 'boolean' ? value.plan : null, tries: countOf(value.tries), isPassed: value.isPassed === true,
+};
+}
+const isOwnTest = ([id, { problem }]) => poolOf(id).includes(problem);
 function repairRecord(data) {
 const stored = isObject(data) ? data : {};
 const looks = keptEntries(stored.looks, PROBLEMS, repairLook);
 const isWaiting = ECHOES.includes(stored.echo) && !looks[stored.echo]?.n;
 const locks = keptEntries(stored.locks, LOCKS, repairLock);
+const tests = Object.fromEntries(Object.entries(keptEntries(stored.tests, GATED, repairTest)).filter(isOwnTest));
 return {
 ...newRecord(),
 mix: countOf(stored.mix),
 locks,
 worn: wonPowers({ locks }).includes(stored.worn) ? stored.worn : null,
-cleared: keptEntries(stored.cleared, LOCKS, (value) => (value === true ? true : null)),
+cleared: keptEntries(stored.cleared, DOORS, (value) => (value === true ? true : null)),
 told: listOf(stored.told).filter(isText),
 audible: typeof stored.audible === 'boolean' ? stored.audible : null,
-ended: stored.ended === true,
+ended: stored.ended === true || Boolean(tests[KERNEL.id]?.isPassed),
 looks,
-open: keptEntries(stored.open, PROBLEMS, repairPlates),
+open: keptEntries(stored.open, new Set([...PROBLEMS, KERNEL.id]), repairPlates),
+tests,
 echo: isWaiting ? stored.echo : null,
 };
 }
@@ -9430,7 +9529,8 @@ return Object.fromEntries(entries);
 Object.assign($out, { isObject, isText, listOf, countOf });
 },
 'src/core/skill.js': ($out, $need, $part, $here) => {
-Object.assign($out, { starsOf, rungNow });
+Object.assign($out, { starsOf, lookOfLock, rungNow });
+const { ROOMS } = $need('src/core/levels.js');
 const RUNG = { oneLine: 1, hardLines: 2, allLines: 3 };
 const newLook = (rung) => ({ n: 0, rung, plan: null, tries: 0, help: 0 });
 const NO_STARS = { plan: false, breach: false, lines: false };
@@ -9441,17 +9541,27 @@ return { plan: look.plan === true, breach: isFirstBreach(look), lines: look.rung
 }
 const countStars = (look) => Object.values(starsOf(look)).filter(Boolean).length;
 const betterLook = (held, next) => (countStars(next) >= countStars(held) ? next : held);
-function nextRung(rung, look) {
-if (look.help > 0) return Math.max(RUNG.oneLine, rung - 1);
-return isFirstBreach(look) ? Math.min(RUNG.allLines, rung + 1) : rung;
+const FIRST_SECTOR = new Set(ROOMS.filter(({ sector }) => sector === 0).map(({ id }) => id));
+const SLOW_STEP = 1 / 2;
+function nextLevel(level, { id, look }) {
+if (look.help > 0) return Math.max(RUNG.oneLine, Math.floor(level) - 1);
+if (!isFirstBreach(look)) return level;
+return Math.min(RUNG.allLines, level + (FIRST_SECTOR.has(id) ? SLOW_STEP : 1));
 }
-function rungNow({ locks, looks }) {
-const solved = Object.keys(locks);
-const closed = solved.filter((id) => looks[id]?.n > 0).sort((one, two) => looks[one].n - looks[two].n);
-const start = closed.length < solved.length ? RUNG.hardLines : RUNG.oneLine;
-return closed.reduce((rung, id) => nextRung(rung, looks[id]), start);
+const LOCKS = new Set(ROOMS.map(({ id }) => id));
+const isBorrowed = (id, problem) => problem !== id && LOCKS.has(problem);
+function lookOfLock({ looks, tests = {} }, id) {
+const problem = tests[id]?.problem ?? id;
+return looks[isBorrowed(id, problem) ? id : problem];
 }
-Object.assign($out, { RUNG, newLook, countStars, betterLook });
+function rungNow(record) {
+const solved = Object.keys(record.locks).map((id) => ({ id, look: lookOfLock(record, id) }));
+const closed = solved.filter(({ look }) => look?.n > 0)
+.sort((one, two) => one.look.n - two.look.n);
+const start = solved.every(({ look }) => look) ? RUNG.oneLine : RUNG.hardLines;
+return Math.floor(closed.reduce(nextLevel, start));
+}
+Object.assign($out, { RUNG, newLook, countStars, betterLook, isBorrowed });
 },
 'src/core/growth.js': ($out, $need, $part, $here) => {
 Object.assign($out, { wornPower, nextPower });
@@ -9471,6 +9581,72 @@ return won[(won.indexOf(wornPower(record)) + 1) % won.length];
 }
 Object.assign($out, { giftOf, wonPowers, growthOf });
 },
+'src/core/gate.js': ($out, $need, $part, $here) => {
+Object.assign($out, { poolOf, testNow, practised, practiceProblem });
+const { FAMILIES, MEDIUM_LOCKS, RESERVED_ECHOES, TEST_ECHOES } = $need('src/core/families.js');
+const { KERNEL, ROOMS } = $need('src/core/levels.js');
+const { hashText, seeded } = $need('src/core/random.js');
+const { RUNG } = $need('src/core/skill.js');
+const GATE = { breaches: 3, testRung: RUNG.allLines, practiceRung: RUNG.hardLines };
+const GATED = new Set([...ROOMS.filter(({ boss }) => boss).map(({ id }) => id), KERNEL.id]);
+const isGated = (id) => GATED.has(id);
+const finalWaits = ({ ended, tests }) => !ended && !tests[KERNEL.id]?.isPassed;
+const hasLock = (record, { id, kernel }) => (kernel ? finalWaits(record) : !Object.hasOwn(record.locks, id));
+const newTest = (problem) => ({ problem, misses: 0, owes: false, plan: null, tries: 0, isPassed: false });
+const isUsedUp = ({ plan, tries }) => plan === false || tries >= GATE.breaches;
+const missed = (test) => ({ ...test, misses: test.misses + 1, owes: true, plan: null, tries: 0 });
+const breachesLeft = ({ tries }) => Math.max(0, GATE.breaches - tries);
+const drawOf = ({ mix }, ...parts) => seeded(hashText([...parts, mix].join(':')))();
+const pick = (items, draw) => items[Math.floor(draw * items.length)];
+const familyOf = (problem) => FAMILIES.find(({ locks, echoes }) => locks.includes(problem) || echoes.includes(problem));
+const mediumLocksOf = ({ locks }) => locks.filter((lock) => MEDIUM_LOCKS.includes(lock));
+function poolOf(id) {
+if (id === KERNEL.id) return TEST_ECHOES;
+const family = familyOf(id);
+return [id, ...family.echoes.filter((echo) => TEST_ECHOES.includes(echo)), ...mediumLocksOf(family)];
+}
+const isReserved = (problem) => RESERVED_ECHOES.includes(problem);
+const isSolved = ({ locks }, id) => Object.hasOwn(locks, id);
+const isClosed = ({ looks }, problem) => looks[problem]?.n > 0;
+const isFresh = ({ looks, echo }, problem) => !looks[problem] && problem !== echo;
+function lastLockGroups(record) {
+const pool = TEST_ECHOES.filter((one) => !isReserved(one) || isClosed(record, one));
+const [fresh, closed] = [isFresh, isClosed].map((test) => pool.filter((one) => test(record, one)));
+return [fresh, closed, pool];
+}
+function bossGroups(record, id) {
+const family = familyOf(id);
+const own = [id, ...family.echoes].filter((one) => !isReserved(one) && !isClosed(record, one) && one !== record.echo);
+const lent = mediumLocksOf(family);
+return [own.filter((one) => isFresh(record, one)), own, lent.filter((lock) => isSolved(record, lock)), lent];
+}
+function otherProblem(record, id, { misses, problem }) {
+const groups = id === KERNEL.id ? lastLockGroups(record) : bossGroups(record, id);
+const others = groups.map((group) => group.filter((one) => one !== problem));
+return pick(others.find(({ length }) => length > 0), drawOf(record, id, misses));
+}
+const firstProblem = (record, id) => (id === KERNEL.id ? otherProblem(record, id, { misses: 0, problem: null }) : id);
+function testNow(record, id) {
+const held = record.tests[id];
+if (!held) return newTest(firstProblem(record, id));
+return isUsedUp(held) ? missed(held) : held;
+}
+function practised(record, id) {
+const held = record.tests[id];
+return held?.owes ? { ...held, owes: false, problem: otherProblem(record, id, held) } : held;
+}
+function practiceProblem(record, id, test) {
+const { problem, misses } = test;
+const next = otherProblem(record, id, test);
+const others = familyOf(problem).locks.filter((lock) => !GATED.has(lock) && lock !== next).reverse();
+const solved = others.filter((lock) => isSolved(record, lock));
+const pool = (solved.length > 0 ? solved : others).slice(0, 2);
+return pool[Math.max(0, misses - 1) % pool.length];
+}
+const isOfBoss = ({ tests = {} }, problem) => (
+Object.entries(tests).some(([id, test]) => id !== KERNEL.id && test.problem === problem));
+Object.assign($out, { GATE, GATED, isGated, finalWaits, hasLock, missed, breachesLeft, isOfBoss });
+},
 'src/core/families.js': ($out, $need, $part, $here) => {
 const { ROOMS } = $need('src/core/levels.js');
 const PATTERNS = [
@@ -9483,7 +9659,11 @@ const PATTERNS = [
 const locksOf = (sector) => ROOMS.filter((room) => room.sector === sector).map(({ id }) => id);
 const FAMILIES = PATTERNS.map((pattern, sector) => ({ ...pattern, locks: locksOf(sector) }));
 const ECHOES = FAMILIES.flatMap(({ echoes }) => echoes);
-Object.assign($out, { FAMILIES, ECHOES });
+const EASY_ECHOES = ['lc205', 'lc283', 'lc1047', 'lc69'];
+const TEST_ECHOES = ECHOES.filter((id) => !EASY_ECHOES.includes(id));
+const RESERVED_ECHOES = FAMILIES.map(({ echoes: [first] }) => first);
+const MEDIUM_LOCKS = ['lc128', 'lc167', 'lc11', 'lc739', 'lc74', 'lc153', 'lc3', 'lc424'];
+Object.assign($out, { FAMILIES, ECHOES, TEST_ECHOES, RESERVED_ECHOES, MEDIUM_LOCKS });
 },
 'src/game/record/old-saves.js': ($out, $need, $part, $here) => {
 Object.assign($out, { oldSave });
@@ -9519,7 +9699,7 @@ return Object.keys(locks).length ? { locks } : null;
 }
 },
 'src/game/record/merge.js': ($out, $need, $part, $here) => {
-Object.assign($out, { mergeRecords });
+Object.assign($out, { worseTest, mergeRecords });
 const { betterLook } = $need('src/core/skill.js');
 const PLANS = [false, true, null];
 function soundChoice(held, stored, base) {
@@ -9553,15 +9733,32 @@ tries: added(one.tries, other.tries, base?.tries),
 help: added(one.help, other.help, base?.help),
 };
 }
+const isSameTry = (one, other) => ['problem', 'misses', 'owes'].every((name) => one[name] === other[name]);
+function laterTest(one, other) {
+if (one.isPassed !== other.isPassed) return one.isPassed ? one : other;
+if (one.misses !== other.misses) return one.misses > other.misses ? one : other;
+return other.owes || one.owes === other.owes ? one : other;
+}
+function joinTests(one, other, base) {
+if (one.isPassed || other.isPassed || !isSameTry(one, other)) return laterTest(one, other);
+const before = base && isSameTry(one, base) ? base.tries : 0;
+return { ...one, plan: worsePlan(one, other), tries: added(one.tries, other.tries, before) };
+}
+function worseTest(held, next) {
+if (!held || !isSameTry(held, next)) return held ? laterTest(next, held) : next;
+return { ...next, plan: worsePlan(held, next), tries: Math.max(held.tries, next.tries) };
+}
 function mergeRecords(held, stored, base) {
 const part = (name) => ({ held: held[name], stored: stored[name], base: base[name] });
 const locks = joined(part('locks'), joinLocks);
 const looks = joined(part('looks'), joinLooks);
+const tests = joined(part('tests'), joinTests);
 const isUnsolved = (id) => !looks[id]?.n;
+const linesOf = (one, other) => kept(one.open, (id) => !tests[id] || (!tests[id].isPassed && tests[id] !== other.tests[id]));
 return {
-...held, locks, looks,
+...held, locks, looks, tests,
 cleared: kept({ ...stored.cleared, ...held.cleared }, (id) => !locks[id]),
-open: kept({ ...stored.open, ...held.open }, isUnsolved),
+open: kept({ ...linesOf(stored, held), ...linesOf(held, stored) }, isUnsolved),
 told: [...new Set([...held.told, ...stored.told])],
 ended: held.ended || stored.ended,
 audible: soundChoice(held.audible, stored.audible, base.audible),
@@ -9577,13 +9774,13 @@ const { roomById } = $need('src/core/levels.js');
 const { aimAt, refreshAim, turnAim } = $need('src/game/flow/aim.js');
 const { confirmBoard, pressAhead, pressBoard, turnBoard } = $need('src/game/flow/board-input.js');
 const { frameOfRoom, newBoard, recordChanged, stepBoard, syncBoard } = $need('src/game/flow/board-state.js');
-const { closeEnding, stepEnding } = $need('src/game/flow/ending.js');
+const { openResult, stepEnding } = $need('src/game/flow/ending.js');
 const { spotTarget, stepFlight } = $need('src/game/flow/flights.js');
 const { goOn } = $need('src/game/flow/goals.js');
 const { bannerOf, callOf, ghostOf, hintOf, legendOf } = $need('src/game/flow/hints.js');
 const { growLayers, liveLayer } = $need('src/game/flow/layers.js');
 const { leaveLock } = $need('src/game/flow/leave.js');
-const { callEcho, keepWork, openEcho, openLock, openSkill, solveLock } = $need('src/game/flow/lock.js');
+const { callEcho, endPractice, keepWork, openEcho, openLock, openSkill, solveLock } = $need('src/game/flow/lock.js');
 const { FIRST_ROOM } = $need('src/game/flow/numbers.js');
 const { bringOldGifts, buttonPower, growthOnMap, pressPower, stepGift } = $need('src/game/flow/powers.js');
 const { confirmRoom, dressLate, enterRoom, leaveByMap, pressRoom, restartRoom, stepRun } = $need('src/game/flow/room-run.js');
@@ -9591,12 +9788,14 @@ const { giveTip } = $need('src/game/flow/tips.js');
 const PRESS = { room: pressRoom, board: pressBoard, flight: pressAhead };
 const TURN = { room: turnAim, board: turnBoard };
 const CONFIRM = { room: confirmRoom, board: confirmBoard };
-const TO_BOARD = { room: leaveByMap, ending: closeEnding };
+const TO_BOARD = { room: leaveByMap, ending: openResult };
 const STEP = { flight: stepFlight, room: stepRun, ending: stepEnding };
 function newState(record) {
 return {
 mode: 'board', record, board: newBoard(record),
 run: null, flight: null, lock: null, aim: null, ending: null,
+hasPlayed: false,
+get isAudible() { return this.record.audible ?? this.hasPlayed; },
 get newcomer() { return this.board.solved.length === 0; },
 get inputFrame() { return this.mode === 'room' ? liveLayer(this.run).frame : BOARD_FRAME; },
 get hint() { return hintOf(this); },
@@ -9636,7 +9835,14 @@ goOn(flow, seconds);
 stepGift(flow);
 refreshAim(state);
 }
+function startSound(flow) {
+const { state } = flow;
+if (state.mode !== 'room' || state.hasPlayed) return;
+state.hasPlayed = true;
+if (state.record.audible === null) flow.send('sound', { on: true });
+}
 function act(flow, actions, point) {
+startSound(flow);
 actions[flow.state.mode]?.(flow, point);
 refreshAim(flow.state);
 }
@@ -9648,7 +9854,7 @@ recordChanged(flow);
 function newFlow({ record, calm = false }) {
 const events = [];
 const send = (type, fields) => events.push({ type, ...fields });
-const way = { arrive: null, lockSpot: null, outcome: null, goal: null, left: new Map() };
+const way = { arrive: null, lockSpot: null, outcome: null, goal: null, left: new Map(), losses: 0 };
 return { state: newState(record), calm, events, send, ...way };
 }
 const lockCalls = (flow) => ({
@@ -9656,6 +9862,7 @@ openEcho: () => openEcho(flow),
 openSkill: () => openSkill(flow),
 keepWork: (work) => keepWork(flow, work),
 lockSolved: (work) => solveLock(flow, work),
+practised: () => endPractice(flow),
 lockLeft: (goal) => leaveLock(flow, goal),
 });
 function createGame(setup) {
@@ -9724,6 +9931,7 @@ prize: 'ITS LOCK HOLDS A POWER',
 refused: 'LOCKED. OPEN THE ROOM BESIDE IT FIRST.',
 allRooms: 'LOCKED. OPEN ALL 24 ROOMS FIRST.',
 kernel: 'THE KERNEL IS OPEN',
+lastLock: 'THE LAST LOCK WAITS',
 glow: 'TAP A GLOWING ROOM',
 };
 const TIPS = {
@@ -9739,7 +9947,7 @@ if (twist.goal) return twist.goal;
 return foes.some(({ key }) => key !== undefined) ? WORDS.colours : WORDS.goal;
 }
 function lockComes({ board, run }) {
-if (!run || run.replay || run.kernel || board.solved.includes(run.id)) return false;
+if (!run?.locked || board.solved.includes(run.id)) return false;
 const { last, room } = liveLayer(run);
 return last && room.over === 'won';
 }
@@ -9748,13 +9956,14 @@ if (!lockComes(state)) return null;
 if (giftOf(state.run.id)) return WORDS.prize;
 return isNew(state.board) ? WORDS.lock : null;
 }
-const isTaught = (layer) => Boolean(layer.room.twist.goal && lessonNow(layer));
+const wordsOver = (layer) => layer.note?.words ?? lessonNow(layer);
+const isTaught = (layer, newcomer) => Boolean(newcomer ? wordsOver(layer) : layer.room.twist.goal && lessonNow(layer));
 function roomHint(state) {
 const { newcomer, board, run } = state;
 const toLock = lockWords(state);
 if (toLock) return toLock;
 const layer = liveLayer(run);
-if (run.replay || !isNew(board) || layer.room.over === 'won' || isTaught(layer)) return null;
+if (run.replay || !isNew(board) || layer.room.over === 'won' || isTaught(layer, newcomer)) return null;
 if (!newcomer || !inFirstLayer(run)) return goalOf(layer.room);
 return run.cuts ? WORDS.squeeze : WORDS.tap;
 }
@@ -9764,7 +9973,7 @@ return `ECHO SOLVED\n${family}: ${['NO STAR', '1 STAR'][stars] ?? `${stars} STAR
 function newsOf({ board, record }) {
 if (board.refused) return board.refused.room === KERNEL.id ? WORDS.allRooms : WORDS.refused;
 if (board.echoSolved) return echoWords(board.echoSolved);
-if (board.solved.length === ROOMS.length && !record.ended) return WORDS.kernel;
+if (board.solved.length === ROOMS.length && !record.ended) return board.pending.includes(KERNEL.id) ? WORDS.lastLock : WORDS.kernel;
 return isNew(board) ? WORDS.glow : null;
 }
 function callOf(state) {
@@ -9785,8 +9994,7 @@ mode === 'room' && newcomer && inFirstLayer(run) && liveLayer(run).cutFor >= TIT
 );
 function bannerOf({ mode, run }) {
 if (mode !== 'room') return null;
-const layer = liveLayer(run);
-return layer.note?.words ?? lessonNow(layer);
+return wordsOver(liveLayer(run));
 }
 function stepHelp(run, seconds) {
 const layer = liveLayer(run);
@@ -9818,7 +10026,7 @@ const REFUSED_SECONDS = 2.5;
 const WAVE_SECONDS = 1.6;
 const NOTE_SECONDS = 2.4;
 const LESSON_SECONDS = 5;
-const GHOST_IDLE = 5;
+const GHOST_IDLE = 3;
 const GHOST_LINE = { goals: 24, clear: 1.6, held: 0.9, reach: 0.7 };
 const FEW_LOCKS = 3;
 const KEY_DEGREES = 6;
@@ -9861,8 +10069,13 @@ const struckWords = ({ room }, { by, who }) => (
 const savedWords = ({ spec: { power } }) => (
 { title: `${powerOf(power).words.title}: NO LIFE LOST`, line: 'THE NEXT HIT COSTS A LIFE', colour: powerColour(power) }
 );
+const freeWords = (_, { by, who }) => ({ title: BLOWS[by][who], line: 'TAP BESIDE IT. THE LINE SHOWS WHERE.', colour: 'ink' });
+function wordsAbout(blow) {
+if (blow.free) return freeWords;
+return blow.saved ? savedWords : struckWords;
+}
 function noteHit(layer, blow) {
-say(layer, { words: (blow.saved ? savedWords : struckWords)(layer, blow) });
+say(layer, { words: wordsAbout(blow)(layer, blow) });
 }
 const usedWords = ({ title }) => ({ title: `${title} IS USED UP`, line: 'ONE USE IN EACH LAYER' });
 function notePower(layer, name) {
@@ -9912,7 +10125,7 @@ spider: (room) => (room.spiders.every((spider) => canCutAway(room, spider)) ? nu
 };
 function rulesHere({ id, kernel }, { index, rules }) {
 if (kernel) return index ? rules.slice(0, 1) : ['last', rules[0]];
-return id === FIRST_ROOM && index ? ['aim', 'danger', ...rules] : rules;
+return id === FIRST_ROOM && index ? ['danger', 'aim', ...rules] : rules;
 }
 const wordsOf = (rule) => LESSONS[rule] ?? twistOf(rule).words;
 const keyOf = ({ id, rule }, name) => (name === rule ? id : `${id}:${name}`);
@@ -9927,7 +10140,8 @@ return rulesHere(run, spec)
 }
 const rulesNow = ({ lessons, room }) => lessons.filter(({ rule }) => SUBJECTS[rule]?.(room) ?? true);
 function lessonAt({ taught, spec }, here) {
-return here[Math.floor(taught / LESSON_SECONDS)] ?? here.find(({ rule }) => rule === spec.twist) ?? here.at(-1);
+const now = here[Math.floor(taught / LESSON_SECONDS)];
+return now || spec.id === FIRST_ROOM ? now : here.find(({ rule }) => rule === spec.twist) ?? here.at(-1);
 }
 const adviceOf = ({ room, spec }, { rule }) => (rule === spec.twist ? room.twist.advice(room) : null);
 const lineOf = (layer, { rule, words }) => adviceOf(layer, { rule }) ?? LINES[rule]?.(layer.room) ?? words.line;
@@ -9943,7 +10157,7 @@ return lesson && { ...lesson.words, line: lineOf(layer, lesson) };
 const teachesTwist = (layer) => Boolean(layer.spec.twist) && shownLesson(layer)?.rule === layer.spec.twist;
 function retireRule(layer) {
 const here = rulesNow(layer);
-if (here.length && layer.taught >= here.length * LESSON_SECONDS) layer.read = lessonAt(layer, here).rule;
+if (here.length && layer.taught >= here.length * LESSON_SECONDS) layer.read = lessonAt(layer, here)?.rule;
 }
 Object.assign($out, { teachesTwist });
 },
@@ -10092,6 +10306,7 @@ Object.assign($out, { growthOnMap });
 },
 'src/game/flow/board-state.js': ($out, $need, $part, $here) => {
 Object.assign($out, { syncBoard, newBoard, recordChanged, sectorSolved, nextSector, useKeys, ringAtHome, stepBoard });
+const { finalWaits } = $need('src/core/gate.js');
 const { KERNEL, ROOMS, openRooms, roomById } = $need('src/core/levels.js');
 const { starsOf } = $need('src/core/skill.js');
 const { isSolved } = $need('src/game/record.js');
@@ -10108,6 +10323,7 @@ const ids = ROOMS.map((room) => room.id);
 board.solved = ids.filter((id) => isSolved(record, id));
 board.open = openRooms(board.solved);
 board.pending = ids.filter((id) => record.cleared[id] && !isSolved(record, id));
+if (record.cleared[KERNEL.id] && finalWaits(record)) board.pending.push(KERNEL.id);
 board.stars = Object.fromEntries(board.solved.map((id) => [id, starsOf(record.locks[id].best)]));
 board.echo = echoState(record);
 board.hasSkill = board.solved.length > 0 || Object.values(record.looks).some(({ n }) => n > 0);
@@ -10218,6 +10434,7 @@ return { sector, words: `${lead} ${SECTORS[sector].place}\n${leftIn(sector, boar
 },
 'src/game/flow/room-run.js': ($out, $need, $part, $here) => {
 Object.assign($out, { dressLate, restartRoom, enterRoom, pressRoom, confirmRoom, leaveByMap, stepRun });
+const { hasLock } = $need('src/core/gate.js');
 const { centerOf } = $need('src/core/geometry.js');
 const { growthOf } = $need('src/core/growth.js');
 const { startDash, stepRoom } = $need('src/core/room.js');
@@ -10231,7 +10448,7 @@ const { deeperFrame, dressLayer, liveLayer, newLayer, restartLayer, resumeRun } 
 const { lessonsOf } = $need('src/game/flow/lessons.js');
 const { flyToLock } = $need('src/game/flow/lock.js');
 const { dropCutNote, noteCut, noteHit } = $need('src/game/flow/notes.js');
-const { PADLOCK_RISE, PAUSE, RESTART_PRESS } = $need('src/game/flow/numbers.js');
+const { GHOST_IDLE, PADLOCK_RISE, PAUSE, RESTART_PRESS } = $need('src/game/flow/numbers.js');
 const HEARTS_TOLD = 'hearts';
 function teach({ run, record }) {
 const layer = liveLayer(run);
@@ -10261,7 +10478,8 @@ startAnew(flow);
 }
 function newRun(record, room) {
 const { id, sector, depth, kernel = false } = room;
-const run = { id, sector, kernel, replay: isSolved(record, id), ...growthOf(record), losses: 0, cuts: 0, depth, layers: [] };
+const look = { id, sector, kernel, replay: isSolved(record, id), locked: hasLock(record, room) };
+const run = { ...look, ...growthOf(record), losses: 0, cuts: 0, depth, layers: [] };
 run.layers.push(newLayer(run, 0, frameOfRoom(room)));
 return run;
 }
@@ -10302,7 +10520,7 @@ const isWon = ({ last, room }) => last && room.over === 'won';
 function leaveRun(flow) {
 const { run } = flow.state;
 const layer = liveLayer(run);
-const beaten = run.kernel && isWon(layer);
+const beaten = run.kernel && !run.locked && isWon(layer);
 flyHome(flow, layerTarget(layer), beaten ? { losses: run.losses } : {});
 }
 function leaveByMap(flow) {
@@ -10320,7 +10538,7 @@ recordChanged(flow);
 function clearRoom(flow) {
 const { run, record } = flow.state;
 flow.send('room-clear', { room: run.id, cuts: run.cuts, losses: run.losses });
-if (run.replay || run.kernel) return;
+if (!run.locked) return;
 record.cleared[run.id] = true;
 recordChanged(flow);
 }
@@ -10344,6 +10562,7 @@ if (isNew(flow.state.board) && !layer.room.over) noteCut(layer, cut);
 }
 function onHit(_, layer, blow) {
 noteHit(layer, blow);
+if (blow.free) layer.idle = GHOST_IDLE;
 }
 function onBurst(_, layer, { x, y, boss }) {
 if (layer.sealed !== layer.room) layer.hole = [x, y];
@@ -10379,8 +10598,9 @@ function moveOn(flow, layer) {
 const { run } = flow.state;
 if (layer.room.over === 'lost') startAnew(flow);
 else if (!layer.last) goDeeper(flow, layer);
-else if (run.replay || run.kernel) leaveRun(flow);
+else if (!run.locked) leaveRun(flow);
 else if (layer.since > PADLOCK_RISE) {
+flow.losses = run.losses;
 flyToLock(flow, run.id, { from: layerTarget(layer), to: spotTarget(layer.frame, layer.hole) });
 }
 }
@@ -10396,12 +10616,14 @@ if (!layer.wait) moveOn(flow, layer);
 }
 },
 'src/game/flow/lock.js': ($out, $need, $part, $here) => {
-Object.assign($out, { openLock, openEcho, openSkill, flyToLock, keepWork, callEcho, solveLock });
+Object.assign($out, { openScreen, openLock, endPractice, openEcho, openSkill, flyToLock, keepWork, callEcho, solveLock });
 const { nextEcho } = $need('src/core/echo.js');
 const { FAMILIES } = $need('src/core/families.js');
-const { RUNG, betterLook, countStars, newLook, rungNow } = $need('src/core/skill.js');
+const { GATE, finalWaits, isGated, missed, practised, testNow } = $need('src/core/gate.js');
+const { KERNEL } = $need('src/core/levels.js');
+const { RUNG, betterLook, countStars, isBorrowed, newLook, rungNow } = $need('src/core/skill.js');
 const { isSolved } = $need('src/game/record.js');
-const { worseLook } = $need('src/game/record/merge.js');
+const { worseLook, worseTest } = $need('src/game/record/merge.js');
 const { NO_STARS, recordChanged } = $need('src/game/flow/board-state.js');
 const { startFlight } = $need('src/game/flow/flights.js');
 const { takeGift } = $need('src/game/flow/powers.js');
@@ -10413,36 +10635,71 @@ state.board.tip = null;
 state.board.echoSolved = null;
 flow.send('lock-open', lock);
 }
-function openWork(flow, { kind, id, rung }) {
-const { looks } = flow.state.record;
-if (!looks[id]) {
+function startLook({ looks }, id, rung) {
+if (looks[id]) return false;
 looks[id] = newLook(rung);
-recordChanged(flow);
+return true;
 }
+function openWork(flow, { kind, id, rung }) {
+if (startLook(flow.state.record, id, rung)) recordChanged(flow);
 openScreen(flow, { kind, id });
+}
+function takeTest(record, id, next) {
+const held = record.tests[id];
+if (next === held) return false;
+record.tests[id] = next;
+delete record.open[id];
+if (!isBorrowed(id, next.problem)) startLook(record, next.problem, GATE.testRung);
+return true;
+}
+function openTest(flow, id) {
+const { record } = flow.state;
+if (takeTest(record, id, testNow(record, id))) recordChanged(flow);
+openScreen(flow, { kind: 'lock', id });
 }
 function openLock(flow, id) {
 const { record } = flow.state;
 if (isSolved(record, id)) openScreen(flow, { kind: 'card', id });
+else if (isGated(id)) openTest(flow, id);
 else openWork(flow, { kind: 'lock', id, rung: rungNow(record) });
+}
+function endPractice(flow) {
+const { mode, lock, record } = flow.state;
+if (mode !== 'lock' || !record.tests[lock.id]) return;
+if (takeTest(record, lock.id, practised(record, lock.id))) recordChanged(flow);
 }
 function openEcho(flow) {
 const { mode, record } = flow.state;
 if (mode === 'board' && record.echo) openWork(flow, { kind: 'echo', id: record.echo, rung: RUNG.allLines });
 }
 function openSkill(flow) {
-if (['board', 'ending'].includes(flow.state.mode)) openScreen(flow, { kind: 'skill', id: null });
+if (flow.state.mode === 'board') openScreen(flow, { kind: 'skill', id: null });
 }
 function flyToLock(flow, id, leg) {
 flow.lockSpot = leg.to;
 startFlight(flow, { kind: 'lock', ...leg }, (arrived) => openLock(arrived, id));
 }
 const isClosed = (record, id) => record.looks[id]?.n > 0;
-function keepWork(flow, { look, open }) {
+function keepLook(record, id, look) {
+if (!isClosed(record, id)) record.looks[id] = worseLook(record.looks[id], look);
+}
+function keepTest(record, id, { look, open, test: { isMissed, ...test } }) {
+if (!isBorrowed(id, test.problem)) keepLook(record, test.problem, look);
+const now = worseTest(record.tests[id], test);
+record.open[id] = open;
+if (isMissed) takeTest(record, id, missed(now));
+else record.tests[id] = now;
+}
+const isDone = (record, id) => (id === KERNEL.id ? !finalWaits(record) : isSolved(record, id) || isClosed(record, id));
+function keepWork(flow, work) {
 const { mode, lock, record } = flow.state;
-if (mode !== 'lock' || !['lock', 'echo'].includes(lock.kind) || isClosed(record, lock.id)) return;
-record.looks[lock.id] = worseLook(record.looks[lock.id], look);
-record.open[lock.id] = open;
+if (mode !== 'lock' || !['lock', 'echo'].includes(lock.kind) || isDone(record, lock.id)) return;
+if (work.test) {
+keepTest(record, lock.id, work);
+} else {
+keepLook(record, lock.id, work.look);
+record.open[lock.id] = work.open;
+}
 recordChanged(flow);
 }
 function callEcho(record) {
@@ -10455,6 +10712,10 @@ const last = Math.max(0, ...Object.values(record.looks).map(({ n }) => n));
 record.looks[id] = { ...worseLook(record.looks[id], look), n: last + 1 };
 delete record.open[id];
 return record.looks[id];
+}
+function keepSolve(record, problem, look) {
+if (record.echo === problem) record.echo = null;
+return isClosed(record, problem) ? look : closeLook(record, problem, look);
 }
 const MARK_SECONDS = 5;
 function markEcho(state, id, look) {
@@ -10472,22 +10733,34 @@ return { kept, clears: 1, outcome: {} };
 }
 function solveRoom({ record, board }, { id }, look) {
 const isFirst = !isSolved(record, id);
-const kept = isFirst ? closeLook(record, id, look) : look;
+const test = record.tests[id];
+const problem = test?.problem ?? id;
+const kept = isFirst && !isBorrowed(id, problem) ? keepSolve(record, problem, look) : look;
+delete record.open[id];
 const gift = isFirst ? takeGift(record, id) : null;
 const { clears, best } = record.locks[id] ?? { clears: 0, best: null };
 record.locks[id] = { clears: clears + 1, best: betterLook(best, kept) };
 delete record.cleared[id];
+if (test) test.isPassed = true;
 const outcome = { solved: isFirst ? id : null, gift, openBefore: board.open, earned: { id, before: board.stars[id] ?? NO_STARS } };
 return { kept, clears: clears + 1, outcome };
 }
-const SOLVES = { lock: solveRoom, card: solveRoom, echo: solveEcho };
+function solveFinal({ record }, { losses }, look) {
+const test = record.tests[KERNEL.id];
+test.isPassed = true;
+delete record.cleared[KERNEL.id];
+delete record.open[KERNEL.id];
+return { kept: keepSolve(record, test.problem, look), clears: 1, outcome: { losses } };
+}
+const SOLVES = { lock: solveRoom, card: solveRoom, echo: solveEcho, final: solveFinal };
 function solveLock(flow, { look }) {
 const { state } = flow;
 const { mode, lock, record } = state;
 if (mode !== 'lock' || !SOLVES[lock.kind]) return null;
-const { kept, clears, outcome } = SOLVES[lock.kind](state, lock, look);
+const kind = lock.id === KERNEL.id ? 'final' : lock.kind;
+const { kept, clears, outcome } = SOLVES[kind](state, { id: lock.id, losses: flow.losses }, look);
 flow.outcome = { ...outcome, echo: callEcho(record) };
-flow.send('lock-cleared', { kind: lock.kind, id: lock.id, stars: countStars(kept), clears });
+flow.send('lock-cleared', { kind, id: lock.id, stars: countStars(kept), clears });
 recordChanged(flow);
 return kept;
 }
@@ -10526,14 +10799,17 @@ Object.assign($out, { boardTarget, layerTarget, spotTarget });
 'src/core/echo.js': ($out, $need, $part, $here) => {
 Object.assign($out, { nextEcho });
 const { ECHOES, FAMILIES } = $need('src/core/families.js');
+const { isOfBoss } = $need('src/core/gate.js');
 const { seeded } = $need('src/core/random.js');
+const { lookOfLock } = $need('src/core/skill.js');
 const LOCKS_BETWEEN = 2;
 const FAMILIES_NEEDED = 2;
 const LOCKS = FAMILIES.flatMap(({ locks }) => locks);
 const isSolved = (record, id) => Object.hasOwn(record.locks, id);
-const placeOf = (record, id) => record.looks[id]?.n ?? 0;
+const placeOf = (record, id) => lookOfLock(record, id)?.n ?? 0;
+const echoPlace = (record, id) => (isOfBoss(record, id) ? 0 : record.looks[id]?.n ?? 0);
 function isDue(record) {
-const lastEcho = Math.max(...ECHOES.map((id) => placeOf(record, id)));
+const lastEcho = Math.max(...ECHOES.map((id) => echoPlace(record, id)));
 const since = LOCKS.filter((id) => isSolved(record, id) && placeOf(record, id) >= lastEcho);
 return since.length >= LOCKS_BETWEEN || LOCKS.every((id) => isSolved(record, id));
 }
@@ -10596,16 +10872,19 @@ if (outcome.solved) board.news = newRooms(board.open, outcome.openBefore);
 'src/game/flow/ending.js': ($out, $need, $part, $here) => {
 Object.assign($out, { startEnding, stepEnding, closeEnding });
 const { recordChanged } = $need('src/game/flow/board-state.js');
+const { openScreen } = $need('src/game/flow/lock.js');
 const { ENDING_SECONDS } = $need('src/game/flow/numbers.js');
+const openResult = (flow) => openScreen(flow, { kind: 'result', id: null });
 function startEnding(flow, losses) {
 flow.state.mode = 'ending';
-flow.state.ending = { elapsed: 0, card: flow.calm };
+flow.state.ending = { elapsed: 0 };
 flow.send('ending', { losses });
+if (flow.calm) openResult(flow);
 }
 function stepEnding(flow, seconds) {
 const { ending } = flow.state;
 ending.elapsed += seconds;
-if (ending.elapsed >= ENDING_SECONDS) ending.card = true;
+if (ending.elapsed >= ENDING_SECONDS) openResult(flow);
 }
 function closeEnding(flow) {
 flow.state.mode = 'board';
@@ -10613,6 +10892,7 @@ flow.state.ending = null;
 flow.state.record.ended = true;
 recordChanged(flow);
 }
+Object.assign($out, { openResult });
 },
 'src/game/flow/aim.js': ($out, $need, $part, $here) => {
 Object.assign($out, { aimAt, refreshAim, turnAim });
@@ -10656,10 +10936,6 @@ const AT_A_ROOM = ['lock', 'card'];
 function uncover(flow, outcome) {
 const { state } = flow;
 state.lock = null;
-if (state.ending && !flow.goal) {
-state.mode = 'ending';
-return;
-}
 if (state.ending) closeEnding(flow);
 arriveHome(flow, outcome);
 }
@@ -10900,7 +11176,7 @@ const analytics = createAnalytics();
 Object.assign($out, { ANALYTICS_ID, analytics });
 },
 },
-parts: {"src/lock/boot.js":"src/lock/boot.1f5c8cb4.js","src/world/index.js":"src/world/index.34a50f70.js","src/twists/index.js":"src/twists/index.34d184ca.js","src/twists/zones/archive.js":"src/twists/zones/archive.4f972712.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.e6bc9b1a.js","src/music/index.js":"src/music/index.8ec027c3.js","src/analytics-client.js":"src/analytics-client.0115aa14.js"},
+parts: {"src/lock/boot.js":"src/lock/boot.46af22d0.js","src/world/index.js":"src/world/index.06b0a708.js","src/twists/index.js":"src/twists/index.34d184ca.js","src/twists/zones/archive.js":"src/twists/zones/archive.4f972712.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.e6bc9b1a.js","src/music/index.js":"src/music/index.37bf1c6e.js","src/analytics-client.js":"src/analytics-client.6dd8f162.js"},
 root: new URL('../', import.meta.url).href,
 });
 need('src/main.js');

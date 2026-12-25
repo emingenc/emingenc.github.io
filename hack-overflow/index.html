@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="HACK://OVERFLOW: dash from wall to wall, cut dark rooms down to size and burst the ghosts inside. Each LeetCode problem you solve opens more of the board.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O7mvzFMZ8McwhD24ZKSSW5lwQBc0fKrRT1mXRrbJcfw=' https://www.googletagmanager.com; style-src 'self' 'sha256-nS4GWuCnP7cga26S6uhE7Hf/ncy2P4Qbttlgid5RgzQ='; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O7mvzFMZ8McwhD24ZKSSW5lwQBc0fKrRT1mXRrbJcfw=' https://www.googletagmanager.com; style-src 'self' 'sha256-ta06xCL60YxSQTxNGg2h9w8zSlMiuzYBhBgtn9x5md0='; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="data:,">
 <title>HACK://OVERFLOW</title>
@@ -180,13 +180,6 @@ padding:12px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) 12px
 color:#4a6485;
 text-decoration:line-through;
 }
-.shell-sound[data-new] {
-color:#19f0c4;
-text-decoration-color:#ff5a6c;
-}
-.shell-sound[data-new] .shell-face {
-border-color:#19f0c4;
-}
 .shell-keep {
 color:#070b14;
 }
@@ -315,64 +308,6 @@ text-wrap:balance;
 #start[hidden],#start [hidden] {
 display:none;
 }
-.ending {
-position:fixed;
-inset:0;
-z-index:2;
-display:flex;
-align-items:flex-end;
-justify-content:center;
-padding:calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
-box-sizing:border-box;
-overflow:auto;
-background:rgba(4,7,14,0.5);
-}
-.ending-panel {
-box-sizing:border-box;
-width:100%;
-max-width:420px;
-padding:6px 12px 10px;
-border:2px solid #19f0c4;
-border-radius:8px;
-background:rgba(7,11,20,0.92);
-text-align:center;
-}
-.ending h2 {
-margin:0;
-color:#19f0c4;
-font-size:min(46px,12vw);
-font-weight:normal;
-line-height:1;
-}
-.ending-row {
-display:flex;
-flex-wrap:wrap;
-justify-content:center;
-gap:10px;
-}
-.ending p {
-margin:0 0 8px;
-font-size:20px;
-line-height:1.1;
-text-wrap:balance;
-}
-@media (min-aspect-ratio:6/5) {
-.ending {
-align-items:center;
-justify-content:flex-end;
-}
-.ending-panel {
-max-width:clamp(216px,calc(50vw - 36.9vh + 23px),560px);
-padding:clamp(6px,3vh,30px) 14px clamp(10px,3.4vh,34px);
-}
-.ending h2 {
-font-size:clamp(34px,min(5vw,9vh),76px);
-}
-.ending p {
-margin:clamp(2px,1.4vh,14px) 0 clamp(8px,2.6vh,26px);
-font-size:clamp(18px,min(2.4vw,4.4vh),34px);
-}
-}
 #app [hidden] {
 display:none;
 }
@@ -382,24 +317,6 @@ transition:transform 120ms ease-out;
 }
 .shell-button:active .shell-face {
 transition-duration:0ms;
-}
-.ending {
-animation:line-in 160ms ease-out both;
-}
-.ending-panel {
-animation:panel-rise 180ms 120ms ease-out both;
-}
-.ending h2,.ending p,.ending-row {
-animation:line-in 140ms ease-out both;
-}
-.ending h2 {
-animation-delay:230ms;
-}
-.ending p {
-animation-delay:330ms;
-}
-.ending-row {
-animation-delay:430ms;
 }
 .shell-echo[data-pulse] .shell-face {
 animation:echo-beat 1.6s ease-in-out infinite;
@@ -423,23 +340,12 @@ box-shadow:0 0 10px 0 rgba(25,240,196,0.55);
 box-shadow:0 0 22px 4px var(--power);
 }
 }
-@keyframes panel-rise {
-from {
-opacity:0;
-transform:translateY(14px);
-}
-}
-@keyframes line-in {
-from {
-opacity:0;
-}
-}
 </style>
 </head>
 <body>
 <main id="app"><canvas id="stage" tabindex="0" role="application" aria-label="Game. Press a place to go there. Arrow keys aim, Space dashes."></canvas></main>
 <div id="live" aria-live="polite" role="status"></div>
 <div id="start" role="status" hidden><p></p><button type="button" class="shell-button" hidden><span class="shell-face">TRY AGAIN</span></button></div>
-<script type="module" src="src/main.js?v=82f52d5c"></script>
+<script type="module" src="src/main.js?v=c1656ffd"></script>
 </body>
 </html>
