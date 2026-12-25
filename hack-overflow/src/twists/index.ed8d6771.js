@@ -543,26 +543,26 @@ const { EXPRESS } = $need('src/powers/express.js');
 const { HALVE } = $need('src/powers/halve.js');
 const { PAIR } = $need('src/powers/pair.js');
 const { TWIN_CUT } = $need('src/powers/twin.js');
-const { UNDO } = $need('src/powers/undo.js');
+const { SHIELD } = $need('src/powers/undo.js');
 const { atLanding } = $need('src/powers/view/at-landing.js');
 const { createPowerCard } = $need('src/powers/view/card.js');
 const { EXPRESS_VIEW } = $need('src/powers/view/express.js');
 const { HALVE_VIEW } = $need('src/powers/view/halve.js');
 const { PAIR_VIEW } = $need('src/powers/view/pair.js');
 const { TWIN_CUT_VIEW } = $need('src/powers/view/twin.js');
-const { UNDO_VIEW } = $need('src/powers/view/undo.js');
+const { SHIELD_VIEW } = $need('src/powers/view/undo.js');
 function bootPowers() {
-usePowers({ pair: PAIR, twin: TWIN_CUT, undo: UNDO, halve: HALVE, express: EXPRESS });
+usePowers({ pair: PAIR, twin: TWIN_CUT, undo: SHIELD, halve: HALVE, express: EXPRESS });
 usePowerViews({
-pair: atLanding(PAIR_VIEW), twin: atLanding(TWIN_CUT_VIEW), undo: UNDO_VIEW, halve: atLanding(HALVE_VIEW), express: EXPRESS_VIEW,
+pair: atLanding(PAIR_VIEW), twin: atLanding(TWIN_CUT_VIEW), undo: SHIELD_VIEW, halve: atLanding(HALVE_VIEW), express: EXPRESS_VIEW,
 });
 usePowerCard(createPowerCard);
 }
 },
 'src/powers/view/undo.js': ($out, $need, $part, $here) => {
 const { playNotes } = $need('src/powers/view/use.js');
-const UNDO_VIEW = { hear: playNotes };
-Object.assign($out, { UNDO_VIEW });
+const SHIELD_VIEW = { hear: playNotes };
+Object.assign($out, { SHIELD_VIEW });
 },
 'src/powers/view/use.js': ($out, $need, $part, $here) => {
 Object.assign($out, { playNotes, playUse });
@@ -1248,12 +1248,12 @@ return { spec, targets, times };
 const PAIR_ROOM = { ...upFrom({ x: 1.2 }), foes: [{ x: 2.4, y: -0.3 }, { x: -1.6, y: 0.2 }], need: 0.36 };
 const TWIN_ROOM = { ...upFrom({ x: -1.6 }), foes: [{ x: 0, y: 0 }], need: 0.32 };
 const BESIDE = { x: 1.5 };
-const UNDO_ROOM = {
+const SHIELD_ROOM = {
 ...upFrom({ x: 0 }), targets: [[0, -WALL], [BESIDE.x, -WALL]], foes: [{ x: 0, y: -0.3 }], need: 0.05, times: TWO_DASHES,
 };
 const HALVE_ROOM = { ...upFrom({ x: 0 }), foes: [{ x: -2.2, y: -0.9 }, { x: -1.5, y: 1 }, { x: 1.8, y: 0 }], need: 0.1 };
 const EXPRESS_ROOM = { ...upFrom({ x: 0 }), foes: [{ x: 0, y: 0.7 }, { x: 0, y: -1.1 }], need: 0.05 };
-const ROOMS = { pair: PAIR_ROOM, twin: TWIN_ROOM, undo: UNDO_ROOM, halve: HALVE_ROOM, express: EXPRESS_ROOM };
+const ROOMS = { pair: PAIR_ROOM, twin: TWIN_ROOM, undo: SHIELD_ROOM, halve: HALVE_ROOM, express: EXPRESS_ROOM };
 const TAKES = Object.fromEntries(Object.entries(ROOMS).map(([power, parts]) => [power, takeOf(power, parts)]));
 Object.assign($out, { SHAPE, TAKES });
 },
@@ -1274,10 +1274,10 @@ Object.assign($out, { atLanding });
 'src/powers/undo.js': ($out, $need, $part, $here) => {
 const { NONE } = $need('src/core/room/powers.js');
 const { wordsOf } = $need('src/powers/words.js');
-const UNDO = {
-...NONE, sleeps: () => false, guards: () => true, words: wordsOf('UNDO', 'A HIT COSTS NO LIFE'),
+const SHIELD = {
+...NONE, sleeps: () => false, guards: () => true, words: wordsOf('SHIELD', 'A HIT COSTS NO LIFE'),
 };
-Object.assign($out, { UNDO });
+Object.assign($out, { SHIELD });
 },
 'src/twists/view/signs.js': ($out, $need, $part, $here) => {
 Object.assign($out, { rimmed, drawDashes, drawArrow, chevronAt, boxAlong, drawPlate, swingIn, createMemory });

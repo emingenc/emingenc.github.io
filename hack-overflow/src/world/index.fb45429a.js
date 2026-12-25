@@ -97,10 +97,10 @@ world.pace.step(seconds);
 world.shown = world.acts.step(seconds, state.mode);
 return world.shown;
 }
-function hear(world, { type, sector }, { board }) {
+function hear(world, { type, sector, beat }, { board }) {
 if (world.calm) return;
 if (type === 'sector-complete') world.acts.award(sector, board.here);
-if (type === 'ending') world.acts.award(KERNEL.sector, KERNEL.id);
+if (beat === 'shine') world.acts.award(KERNEL.sector, KERNEL.id);
 if (type === 'power-won') world.acts.yieldAward();
 }
 function stop({ own, acts }) {
@@ -140,6 +140,7 @@ stop: () => stop(world),
 },
 'src/world/zones.js': ($out, $need, $part, $here) => {
 Object.assign($out, { spotOf, isAwake });
+const { ENDING } = $need('src/core/ending.js');
 const { KERNEL, ROOMS, SECTORS } = $need('src/core/levels.js');
 const WEATHER = { cards: 1, rain: 2, dust: 3 };
 const REST = { shape: 0.565, view: 0.5, light: 1 };
@@ -233,7 +234,7 @@ return spots[(layer + roomsOf(zone).indexOf(id)) % spots.length];
 }
 const roomsOf = (zone) => [...ROOMS, KERNEL].filter((room) => room.sector === zone).map((room) => room.id);
 function isAwake(zone, { board, record, ending }) {
-return zone === KERNEL.sector ? Boolean(ending || record.ended) : roomsOf(zone).every((id) => board.solved.includes(id));
+return zone === KERNEL.sector ? record.ended || ending?.elapsed >= ENDING.shine : roomsOf(zone).every((id) => board.solved.includes(id));
 }
 Object.assign($out, { ZONES, roomsOf });
 },

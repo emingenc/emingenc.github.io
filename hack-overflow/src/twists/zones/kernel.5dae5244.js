@@ -2021,6 +2021,7 @@ const { pressedOn } = $need('src/twists/spots.js');
 const DRAWER = { width: 3.2, margin: 0.4, least: 1.8, mouth: 1.8 };
 const ON_DRAWER = 0.05;
 const FACE = 1.7;
+const FRONT = 1.1;
 const ROUNDING = 1e-9;
 const sameOnRim = (length, one, other) => {
 const gap = Math.abs(one - other) % length;
@@ -2087,6 +2088,11 @@ else setFree(room, foe);
 const drawersOf = (room) => room.own.drawers.map(({ key, from, to, middle, normal, mouth }) => (
 { key, from, to, middle, normal, mouth, called: key === room.own.called, left: livingOf(room, key) }
 ));
+function over({ shape, own }) {
+const top = Math.min(...shape.map(([, down]) => down));
+const fronts = own.drawers.flatMap(({ from, to, normal }) => [from, to].map(([, down]) => top - down + normal[1] * FRONT));
+return Math.max(0, ...fronts);
+}
 const links = (room, first, foe) => foe.key === room.own.called && PLAIN.links(room, first, foe);
 const DRAWERS = {
 ...PLAIN,
@@ -2096,6 +2102,7 @@ words: { title: 'DRAWERS', line: 'LAND ON A SIGN TO CALL ITS GHOSTS' },
 advice: (room) => (livingOf(room, room.own.called) ? 'THEY BURST AS ONE. SQUEEZE THEM.' : null),
 goal: 'CALL A COLOUR, FILL ITS RING',
 ground: { ...PLAIN.ground, beside: FACE, below: FACE, rows: 2 },
+over,
 create,
 step,
 spotAt: pressedOn(drawerAt, FACE),
