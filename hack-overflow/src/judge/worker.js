@@ -31,9 +31,11 @@ const { need } = createModules({
 recipes: {
 'src/judge/worker.js': ($out, $need, $part, $here) => {
 const { judgeProgram } = $need('src/judge/index.js');
+const { lessonOf } = $need('src/judge/lesson.js');
 const { shownVerdict } = $need('src/judge/report.js');
-function answerTo({ call, problem, source }) {
+function answerTo({ call, problem, source, mistake }) {
 try {
+if (mistake) return { call, lesson: lessonOf(problem, mistake) };
 return { call, verdict: shownVerdict(problem, judgeProgram(problem, source)) };
 } catch (error) {
 return { call, error: String(error) };
@@ -454,155 +456,149 @@ this.value = value;
 }
 Object.assign($out, { PyError, TimeLimitExceeded, PyReturn, ERROR_CLASSES });
 },
-'src/judge/index.js': ($out, $need, $part, $here) => {
-Object.assign($out, { runProgram, compileProgram, judgeProgram });
-const { parseModule } = $need('src/py/parse.js');
-const { callFunction } = $need('src/py/run.js');
-const { Meter } = $need('src/py/meter.js');
-const { pyDeepCopy } = $need('src/py/copy.js');
-const { PyError, TimeLimitExceeded } = $need('src/py/errors.js');
-const { brokenRow } = $need('src/judge/broken-row.js');
-const { matches } = $need('src/judge/compare.js');
-const { hashResult } = $need('src/judge/hash.js');
-const { maxTestArgs } = $need('src/judge/max-tests.js');
-const SMALL_STEPS = 20000;
-const STEP_ROOM = 8;
-function failedRun(error, meter) {
-if (error instanceof TimeLimitExceeded) return { letter: 'T', steps: meter.ops };
-if (error instanceof PyError) return { letter: 'R', steps: meter.ops, error: `${error.pyClass}: ${error.pyMessage}` };
-throw error;
-}
-function runProgram(func, args, most) {
-const meter = new Meter(most);
-try {
-const got = callFunction(func, args.map(pyDeepCopy), { meter });
-return { letter: 'D', steps: meter.ops, got };
-} catch (error) {
-return failedRun(error, meter);
-}
-}
-function compileProgram(source) {
-const parsed = parseModule(source);
-return parsed.ok ? parsed.body[0] : null;
-}
-function judged(run, right) {
-if (run.letter !== 'D') return run;
-return { ...run, letter: right(run.got) ? 'P' : 'W' };
-}
-function smallTest(problem, func, [input, expected]) {
-const run = judged(runProgram(func, input, SMALL_STEPS), (got) => matches(problem.compare, got, expected));
-return { ...run, input, expected };
-}
-function largestTest(problem, func) {
-const { args, steps, hash } = problem.max;
-const run = runProgram(func, maxTestArgs(args), steps * STEP_ROOM);
-return { ...judged(run, (got) => hashResult(problem.compare, got) === hash), largest: true };
-}
-function* resultsOf(problem, func) {
-for (const test of problem.tests) yield smallTest(problem, func, test);
-yield largestTest(problem, func);
-}
-function judgeProgram(problem, source) {
-const of = problem.tests.length + 1;
-const parsed = parseModule(source);
-if (!parsed.ok) return { passed: 0, of, failure: { letter: 'S', ...brokenRow(source, parsed.line) } };
-let passed = 0;
-for (const result of resultsOf(problem, parsed.body[0])) {
-if (result.letter !== 'P') return { passed, of, failure: result };
-passed += 1;
-}
-return { passed, of, failure: null };
-}
-},
-'src/judge/max-tests.js': ($out, $need, $part, $here) => {
-Object.assign($out, { maxTestArgs, resolveMaxArg });
-const DEFAULT_STEP = 1;
-const DEFAULT_START = 0;
-const DEFAULT_REVERSE = false;
-function genRange({ start,stop,step = DEFAULT_STEP }) {
-const values = [];
-for (let value = start; step > 0 ? value < stop :value > stop; value += step) values.push(value);
-return values;
-}
-function genSawtooth({ size,top,period }) {
-const values = [];
-for (let i = 0; i < size; i += 1) values.push(top - (i % period));
-return values;
-}
-function genTextCycle({ size,first,count,reverse = DEFAULT_REVERSE }) {
-let text = '';
-for (let i = 0; i < size; i += 1) text += String.fromCharCode(first + (i % count));
-return reverse ? Array.from(text).reverse().join('') :text;
-}
-function genTextRepeat({ parts }) {
-return parts.map(([text,times]) => text.repeat(times)).join('');
-}
-function genCycleList({ items,size }) {
-const values = [];
-for (let i = 0; i < size; i += 1) values.push(items[i % items.length]);
-return values;
-}
-function genRepeat({ value,size }) {
-return new Array(size).fill(value);
-}
-function genGridRange({ rows,cols,start = DEFAULT_START,step = DEFAULT_STEP }) {
-const grid = [];
-for (let row = 0; row < rows; row += 1) {
-const line = [];
-for (let col = 0; col < cols; col += 1) line.push(start + (row * cols + col) * step);
-grid.push(line);
-}
-return grid;
-}
-function genRotate({ of,by }) {
-const values = resolveMaxArg(of);
-return values.slice(by).concat(values.slice(0,by));
-}
-function genConcat({ parts }) {
-const values = parts.map(resolveMaxArg);
-return typeof values[0] === 'string' ? values.join('') :values.flat(1);
-}
-function genConst({ value }) {
-return value;
-}
-const MAX_ARG_GENERATORS = {
-range:genRange,
-sawtooth:genSawtooth,
-text_cycle:genTextCycle,
-text_repeat:genTextRepeat,
-cycle_list:genCycleList,
-repeat:genRepeat,
-grid_range:genGridRange,
-rotate:genRotate,
-concat:genConcat,
-const:genConst,
-};
-function resolveMaxArg(argSpec) {
-return MAX_ARG_GENERATORS[argSpec.gen](argSpec);
-}
-function maxTestArgs(argSpecs) {
-return argSpecs.map(resolveMaxArg);
-}
-Object.assign($out, { MAX_ARG_GENERATORS });
-},
-'src/judge/hash.js': ($out, $need, $part, $here) => {
-Object.assign($out, { hashResult });
+'src/judge/lesson.js': ($out, $need, $part, $here) => {
+Object.assign($out, { lessonOf });
 const { pyRepr } = $need('src/py/repr.js');
-const OFFSET = 2166136261;
-const PRIME = 16777619;
-function hashText(text) {
-let hash = OFFSET;
-for (let at = 0; at < text.length; at += 1) hash = Math.imul(hash ^ text.charCodeAt(at), PRIME) >>> 0;
-return hash;
+const { compileProgram, runProgram, SMALL_STEPS } = $need('src/judge/index.js');
+const { matches } = $need('src/judge/compare.js');
+const { sourceOf } = $need('src/judge/source.js');
+const MOST_MOMENTS = 2000;
+const NAME = /[a-z_]\w*/gi;
+const IS_TEST = /^(if|elif|while)\b/;
+const IS_FOR = /^for\b/;
+const IS_ELSE = /^else\b/;
+const lineOf = ({ slots }, slot) => ({ slot, depth: slots[slot][0], text: slots[slot][1] });
+const inOrder = (problem, order) => order.map((slot) => lineOf(problem, slot));
+const rightOrder = ({ slots }) => [...slots.keys()];
+const rightLines = (problem) => inOrder(problem, rightOrder(problem));
+const withLine = (problem, { slot, text }) => rightLines(problem).map((line) => (line.slot === slot ? { ...line, text } : line));
+const programOf = ({ params }, lines) => compileProgram(sourceOf(params, lines));
+const placesOf = (lines) => [null, null, ...lines.flatMap(({ slot, text }) => text.split('\n').map((row, at) => ({ slot, at })))];
+const shownArgs = ({ params }, input) => new Map(params.map((name, index) => [name, pyRepr(input[index])]));
+const shownScope = (scope) => new Map([...scope].map(([name, value]) => [name, pyRepr(value)]));
+function watched(problem, lines, input) {
+const places = placesOf(lines);
+const moments = [];
+const watch = ({ line }, scope) => {
+if (moments.length < MOST_MOMENTS) moments.push({ ...places[line], vars: shownScope(scope) });
+};
+return { moments, run: runProgram(programOf(problem, lines), input, { most: SMALL_STEPS, watch }) };
 }
-function byRepr(left, right) {
-const [first, second] = [pyRepr(left), pyRepr(right)];
-if (first === second) return 0;
-return first < second ? -1 : 1;
+function changedNames(one, two) {
+const names = new Set([...one.vars.keys(), ...two.vars.keys()]);
+return [...names].filter((name) => one.vars.get(name) !== two.vars.get(name));
 }
-function hashResult(compare, value) {
-const free = compare !== 'exact' && Array.isArray(value);
-return hashText(JSON.stringify(free ? [...value].sort(byRepr) : value));
+const isSame = (one, two) => one.slot === two?.slot && one.at === two.at && changedNames(one, two).length === 0;
+function firstChange(mine, other) {
+const at = mine.findIndex((one, index) => !isSame(one, other[index]));
+return at < 0 ? mine.length : at;
+}
+const listed = (vars, names) => names.filter((name) => vars.has(name)).map((name) => `${name} = ${vars.get(name)}`).join(', ');
+function endOf({ letter, got, error }) {
+if (letter === 'T') return 'never ends';
+return error ?? `gives ${pyRepr(got)}`;
+}
+function readBy(text, vars, args) {
+if (IS_FOR.test(text)) return '';
+return listed(vars, [...new Set(text.match(NAME))].filter((name) => vars.get(name) !== args.get(name)));
+}
+const hasBody = (text) => !text.endsWith(':');
+function wayOf(moments, { text, slot, next }) {
+if (IS_ELSE.test(text)) return 'takes this case too';
+if (!IS_TEST.test(text)) return '';
+const last = moments[moments.indexOf(next) - 1];
+if (last.slot !== slot) return 'is not asked again';
+const isInside = hasBody(text) ? last.at > 0 : next.slot === slot + 1 && next.at === 0;
+return `says ${isInside ? 'True' : 'False'}`;
+}
+function effectOf({ moments, run }, { text, slot, next, before, changed }) {
+if (!next) return endOf(run);
+if (changed.length > 0) return listed(next.vars, changed) || 'does nothing';
+const [way, values] = [wayOf(moments, { text, slot, next }), listed(next.vars, changedNames(before, next))];
+return (hasBody(text) ? values || way : way || values) || 'does nothing';
+}
+function withoutSlot({ moments }, slot) {
+return moments.filter((one) => one.slot !== slot);
+}
+function placeBefore(moments, { slot, next }) {
+const past = moments.slice(0, next ? moments.indexOf(next) : moments.length);
+const start = past.findLastIndex((one) => one.slot !== slot);
+return past[start + 1] ?? past[start];
+}
+function lineMoment(problem, { slot, text }, input) {
+const mine = watched(problem, withLine(problem, { slot, text }), input);
+const other = watched(problem, rightLines(problem), input);
+const [outside, wanted] = [mine, other].map((one) => withoutSlot(one, slot));
+const at = firstChange(outside, wanted);
+const next = outside[at];
+const before = placeBefore(mine.moments, { slot, next });
+const changed = next && wanted[at] ? changedNames(next, wanted[at]) : [];
+return {
+line: text, before: readBy(text, before.vars, shownArgs(problem, input)),
+yours: effectOf(mine, { text, slot, next, before, changed }),
+right: effectOf(other, { text: problem.slots[slot][1], slot, next: wanted[at], before, changed }),
+};
+}
+function orderMoment(problem, { order, right, early }, input) {
+const mine = watched(problem, inOrder(problem, order), input);
+const other = watched(problem, inOrder(problem, right), input);
+const at = firstChange(mine.moments, other.moments);
+const now = mine.moments[at] ?? mine.moments.at(-1);
+const { slot, vars } = now;
+if (slot !== early) return { line: problem.slots[early][1], before: '', yours: '', right: null };
+const next = mine.moments.slice(at + 1).find((one) => one.slot !== slot || one.at === 0);
+const [, text] = problem.slots[slot];
+return {
+line: text, before: readBy(text, vars, shownArgs(problem, input)),
+yours: effectOf(mine, { text, slot, next, before: now, changed: next ? changedNames(now, next) : [] }), right: null,
+};
+}
+function smallestFailure({ compare, tests }, func) {
+const isFailed = ([input, expected]) => {
+const { letter, got } = runProgram(func, input, { most: SMALL_STEPS });
+return letter !== 'D' || !matches(compare, got, expected);
+};
+const sizeOf = ([input]) => pyRepr(input).length;
+return tests.filter(isFailed).sort((one, two) => sizeOf(one) - sizeOf(two))[0];
+}
+function isWrong(problem, order) {
+const func = programOf(problem, inOrder(problem, order));
+return Boolean(func && smallestFailure(problem, func));
+}
+function firstEarly(problem, order) {
+let right = rightOrder(problem);
+for (const [index, slot] of order.entries()) {
+const moved = right.filter((one) => one !== slot).toSpliced(index, 0, slot);
+const func = programOf(problem, inOrder(problem, moved));
+if (!func) return { order, right, early: slot };
+if (smallestFailure(problem, func)) return { order: moved, right, early: slot };
+right = moved;
+}
+return { order, right, early: null };
+}
+function lessonWith(problem, { lines, momentIn }) {
+const func = programOf(problem, lines);
+const failed = func && smallestFailure(problem, func);
+if (!failed) return null;
+const [input, expected] = failed;
+return {
+input: listed(shownArgs(problem, input), problem.params), ...momentIn(input),
+end: endOf(runProgram(func, input, { most: SMALL_STEPS })), wanted: pyRepr(expected),
+};
+}
+function lessonOf(problem, mistake) {
+if (!mistake.order) return lessonWith(problem, { lines: withLine(problem, mistake), momentIn: (input) => lineMoment(problem, mistake, input) });
+if (!isWrong(problem, mistake.order)) return null;
+const early = firstEarly(problem, mistake.order);
+return lessonWith(problem, { lines: inOrder(problem, early.order), momentIn: (input) => orderMoment(problem, early, input) });
+}
+},
+'src/judge/source.js': ($out, $need, $part, $here) => {
+Object.assign($out, { sourceOf });
+const TAB = '    ';
+function sourceOf(params, lines) {
+const rows = lines.flatMap(({ depth, text }) => text.split('\n').map((row) => TAB.repeat(depth) + row));
+return [`def solve(${params.join(', ')}):`, ...rows, ''].join('\n');
 }
 },
 'src/judge/compare.js': ($out, $need, $part, $here) => {
@@ -778,18 +774,172 @@ if (!test) throw new PyError('TypeError',containsMessage(container));
 return test(item,container);
 }
 },
+'src/judge/index.js': ($out, $need, $part, $here) => {
+Object.assign($out, { runProgram, compileProgram, judgeProgram });
+const { parseModule } = $need('src/py/parse.js');
+const { callFunction } = $need('src/py/run.js');
+const { Meter } = $need('src/py/meter.js');
+const { pyDeepCopy } = $need('src/py/copy.js');
+const { PyError, TimeLimitExceeded } = $need('src/py/errors.js');
+const { brokenRow } = $need('src/judge/broken-row.js');
+const { matches } = $need('src/judge/compare.js');
+const { hashResult } = $need('src/judge/hash.js');
+const { maxTestArgs } = $need('src/judge/max-tests.js');
+const SMALL_STEPS = 20000;
+const STEP_ROOM = 8;
+function failedRun(error, meter) {
+if (error instanceof TimeLimitExceeded) return { letter: 'T', steps: meter.ops };
+if (error instanceof PyError) return { letter: 'R', steps: meter.ops, error: `${error.pyClass}: ${error.pyMessage}` };
+throw error;
+}
+function runProgram(func, args, { most, watch = null }) {
+const meter = new Meter(most);
+try {
+const got = callFunction(func, args.map(pyDeepCopy), { meter, watch });
+return { letter: 'D', steps: meter.ops, got };
+} catch (error) {
+return failedRun(error, meter);
+}
+}
+function compileProgram(source) {
+const parsed = parseModule(source);
+return parsed.ok ? parsed.body[0] : null;
+}
+function judged(run, right) {
+if (run.letter !== 'D') return run;
+return { ...run, letter: right(run.got) ? 'P' : 'W' };
+}
+function smallTest(problem, func, [input, expected]) {
+const run = judged(runProgram(func, input, { most: SMALL_STEPS }), (got) => matches(problem.compare, got, expected));
+return { ...run, input, expected };
+}
+function largestTest(problem, func) {
+const { args, steps, hash } = problem.max;
+const run = runProgram(func, maxTestArgs(args), { most: steps * STEP_ROOM });
+return { ...judged(run, (got) => hashResult(problem.compare, got) === hash), largest: true };
+}
+function* resultsOf(problem, func) {
+for (const test of problem.tests) yield smallTest(problem, func, test);
+yield largestTest(problem, func);
+}
+function judgeProgram(problem, source) {
+const of = problem.tests.length + 1;
+const parsed = parseModule(source);
+if (!parsed.ok) return { passed: 0, of, failure: { letter: 'S', ...brokenRow(source, parsed.line) } };
+let passed = 0;
+for (const result of resultsOf(problem, parsed.body[0])) {
+if (result.letter !== 'P') return { passed, of, failure: result };
+passed += 1;
+}
+return { passed, of, failure: null };
+}
+Object.assign($out, { SMALL_STEPS, STEP_ROOM });
+},
+'src/judge/max-tests.js': ($out, $need, $part, $here) => {
+Object.assign($out, { maxTestArgs, resolveMaxArg });
+const DEFAULT_STEP = 1;
+const DEFAULT_START = 0;
+const DEFAULT_REVERSE = false;
+function genRange({ start,stop,step = DEFAULT_STEP }) {
+const values = [];
+for (let value = start; step > 0 ? value < stop :value > stop; value += step) values.push(value);
+return values;
+}
+function genSawtooth({ size,top,period }) {
+const values = [];
+for (let i = 0; i < size; i += 1) values.push(top - (i % period));
+return values;
+}
+function genTextCycle({ size,first,count,reverse = DEFAULT_REVERSE }) {
+let text = '';
+for (let i = 0; i < size; i += 1) text += String.fromCharCode(first + (i % count));
+return reverse ? Array.from(text).reverse().join('') :text;
+}
+function genTextRepeat({ parts }) {
+return parts.map(([text,times]) => text.repeat(times)).join('');
+}
+function genCycleList({ items,size }) {
+const values = [];
+for (let i = 0; i < size; i += 1) values.push(items[i % items.length]);
+return values;
+}
+function genRepeat({ value,size }) {
+return new Array(size).fill(value);
+}
+function genGridRange({ rows,cols,start = DEFAULT_START,step = DEFAULT_STEP }) {
+const grid = [];
+for (let row = 0; row < rows; row += 1) {
+const line = [];
+for (let col = 0; col < cols; col += 1) line.push(start + (row * cols + col) * step);
+grid.push(line);
+}
+return grid;
+}
+function genRotate({ of,by }) {
+const values = resolveMaxArg(of);
+return values.slice(by).concat(values.slice(0,by));
+}
+function genConcat({ parts }) {
+const values = parts.map(resolveMaxArg);
+return typeof values[0] === 'string' ? values.join('') :values.flat(1);
+}
+function genConst({ value }) {
+return value;
+}
+const MAX_ARG_GENERATORS = {
+range:genRange,
+sawtooth:genSawtooth,
+text_cycle:genTextCycle,
+text_repeat:genTextRepeat,
+cycle_list:genCycleList,
+repeat:genRepeat,
+grid_range:genGridRange,
+rotate:genRotate,
+concat:genConcat,
+const:genConst,
+};
+function resolveMaxArg(argSpec) {
+return MAX_ARG_GENERATORS[argSpec.gen](argSpec);
+}
+function maxTestArgs(argSpecs) {
+return argSpecs.map(resolveMaxArg);
+}
+Object.assign($out, { MAX_ARG_GENERATORS });
+},
+'src/judge/hash.js': ($out, $need, $part, $here) => {
+Object.assign($out, { hashResult });
+const { pyRepr } = $need('src/py/repr.js');
+const OFFSET = 2166136261;
+const PRIME = 16777619;
+function hashText(text) {
+let hash = OFFSET;
+for (let at = 0; at < text.length; at += 1) hash = Math.imul(hash ^ text.charCodeAt(at), PRIME) >>> 0;
+return hash;
+}
+function byRepr(left, right) {
+const [first, second] = [pyRepr(left), pyRepr(right)];
+if (first === second) return 0;
+return first < second ? -1 : 1;
+}
+function hashResult(compare, value) {
+const free = compare !== 'exact' && Array.isArray(value);
+return hashText(JSON.stringify(free ? [...value].sort(byRepr) : value));
+}
+},
 'src/judge/broken-row.js': ($out, $need, $part, $here) => {
 Object.assign($out, { brokenRow });
 const depthOf = (row) => row.length - row.trimStart().length;
 const isOpener = (row) => row.trimEnd().endsWith(':');
+const tooDeepAt = (rows, end) => rows.findIndex((row, at) => at > 0 && at < end && depthOf(row) > depthOf(rows[at - 1]) && !isOpener(rows[at - 1]));
 function brokenRow(source, line) {
 const rows = source.split('\n');
 const [above, row] = [rows[line - 2] ?? '', rows[line - 1] ?? ''];
 if (isOpener(above) && depthOf(row) <= depthOf(above)) return { row: above.trim(), rule: 'below' };
 if (row.trim() === '') return { row: above.trim(), rule: null };
 if (/^(else|elif)\b/.test(row.trim())) return { row: row.trim(), rule: 'if' };
-const isTooDeep = depthOf(row) > depthOf(above) && !isOpener(above);
-return { row: row.trim(), rule: isTooDeep ? 'above' : null };
+const deep = tooDeepAt(rows, line);
+if (deep > 0) return { row: rows[deep].trim(), rule: 'above' };
+return { row: row.trim(), rule: depthOf(row) < depthOf(above) ? 'level' : null };
 }
 },
 'src/py/copy.js': ($out, $need, $part, $here) => {
@@ -852,7 +1002,7 @@ return NONE;
 }
 function callFunction(funcNode,args,run) {
 try {
-const ctx = new RunContext(run.meter,collectLocalNames(funcNode.body));
+const ctx = new RunContext(run.meter,collectLocalNames(funcNode.body),run.watch);
 bindParams(funcNode,args,ctx);
 return runBody(funcNode,ctx);
 } catch (signal) {
@@ -1051,6 +1201,7 @@ default:throw new PyError(INTERNAL_ERROR_CLASS,`unsupported statement: ${node.ty
 function execBody(statements,ctx) {
 for (let i = 0; i < statements.length; i += 1) {
 ctx.meter.charge(1);
+if (ctx.watch) ctx.watch(statements[i],ctx.scope);
 execStatement(statements[i],ctx);
 }
 }
@@ -1187,6 +1338,7 @@ function execWhile(node,ctx) {
 while (headerTest(node,ctx)) {
 ctx.meter.charge(1);
 execBody(node.body,ctx);
+if (ctx.watch) ctx.watch(node,ctx.scope);
 }
 execBody(node.orelse,ctx);
 }
@@ -1433,8 +1585,9 @@ Object.assign($out, { getVar, setVar });
 const { PyError } = $need('src/py/errors.js');
 const { nameErrorMessage, unboundLocalMessage } = $need('src/py/error-messages.js');
 class RunContext {
-constructor(meter,localNames = new Set()) {
+constructor(meter,localNames = new Set(),watch = null) {
 this.meter = meter;
+this.watch = watch;
 this.scope = new Map();
 this.localNames = localNames;
 }
