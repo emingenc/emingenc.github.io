@@ -9699,12 +9699,13 @@ const DOORS = new Set([...LOCKS, KERNEL.id]);
 function newRecord() {
 return { version: 2, mix: 0, locks: {}, cleared: {}, told: [], audible: null, ended: false, looks: {}, open: {}, tests: {}, echo: null, worn: null };
 }
+const planOf = ({ plan }) => (typeof plan === 'boolean' ? plan : null);
 function repairLook(value) {
 if (!isObject(value)) return null;
 return {
 n: countOf(value.n),
 rung: Math.min(RUNG.allLines, Math.max(RUNG.oneLine, countOf(value.rung))),
-plan: typeof value.plan === 'boolean' ? value.plan : null,
+plan: planOf(value),
 tries: countOf(value.tries),
 help: countOf(value.help),
 };
@@ -9721,11 +9722,16 @@ fixed: listOf(value.fixed).filter(Number.isInteger),
 struck: listOf(value.struck).filter(isText),
 };
 }
+function newerParts({ missLooks, passedAt }) {
+const known = listOf(missLooks).filter((miss) => PROBLEMS.has(miss?.problem))
+.map((miss) => ({ problem: miss.problem, plan: planOf(miss), n: countOf(miss.n) }));
+return { ...(known.length > 0 ? { missLooks: known } : {}), ...(countOf(passedAt) > 0 ? { passedAt: countOf(passedAt) } : {}) };
+}
 function repairTest(value) {
 if (!PROBLEMS.has(value?.problem)) return null;
 return {
 problem: value.problem, misses: countOf(value.misses), owes: value.owes === true,
-plan: typeof value.plan === 'boolean' ? value.plan : null, tries: countOf(value.tries), isPassed: value.isPassed === true,
+plan: planOf(value), tries: countOf(value.tries), isPassed: value.isPassed === true, ...newerParts(value),
 };
 }
 const isOwnTest = ([id, { problem }]) => poolOf(id).includes(problem);
@@ -9832,34 +9838,47 @@ const finalWaits = ({ ended, tests }) => !ended && !tests[KERNEL.id]?.isPassed;
 const hasLock = (record, { id, kernel }) => (kernel ? finalWaits(record) : !Object.hasOwn(record.locks, id));
 const newTest = (problem) => ({ problem, misses: 0, owes: false, plan: null, tries: 0, isPassed: false });
 const isUsedUp = ({ plan, tries }) => plan === false || tries >= GATE.breaches;
-const missed = (test) => ({ ...test, misses: test.misses + 1, owes: true, plan: null, tries: 0 });
+const lastPlace = ({ looks }) => Math.max(0, ...Object.values(looks).map(({ n }) => n));
+const familyOf = (problem) => FAMILIES.find(({ locks, echoes }) => locks.includes(problem) || echoes.includes(problem));
+const newestMisses = (missLooks) => FAMILIES
+.map((family) => missLooks.filter(({ problem }) => familyOf(problem) === family).sort((one, two) => one.n - two.n).at(-1)).filter(Boolean);
+const missed = (record, test) => ({
+...test, misses: test.misses + 1, owes: true, plan: null, tries: 0,
+missLooks: newestMisses([...(test.missLooks ?? []), { problem: test.problem, plan: test.plan, n: lastPlace(record) }]),
+});
 const breachesLeft = ({ tries }) => Math.max(0, GATE.breaches - tries);
 const drawOf = ({ mix }, ...parts) => seeded(hashText([...parts, mix].join(':')))();
 const pick = (items, draw) => items[Math.floor(draw * items.length)];
-const familyOf = (problem) => FAMILIES.find(({ locks, echoes }) => locks.includes(problem) || echoes.includes(problem));
 const mediumLocksOf = ({ locks }) => locks.filter((lock) => MEDIUM_LOCKS.includes(lock));
 function poolOf(id) {
 if (id === KERNEL.id) return TEST_ECHOES;
 const family = familyOf(id);
 return [id, ...family.echoes.filter((echo) => TEST_ECHOES.includes(echo)), ...mediumLocksOf(family)];
 }
+const NO_TEST = ['lc167'];
 const isReserved = (problem) => RESERVED_ECHOES.includes(problem);
 const isSolved = ({ locks }, id) => Object.hasOwn(locks, id);
 const isClosed = ({ looks }, problem) => looks[problem]?.n > 0;
 const isFresh = ({ looks, echo }, problem) => !looks[problem] && problem !== echo;
-function lastLockGroups(record) {
+function missedTopicGroups({ looks }, pool, missedProblem) {
+const own = pool.filter((one) => one !== missedProblem && familyOf(one) === familyOf(missedProblem));
+const solved = own.filter((one) => isClosed({ looks }, one)).sort((one, two) => looks[one].n - looks[two].n);
+return [own.filter((one) => !looks[one]), solved.slice(0, 1), own];
+}
+function lastLockGroups(record, missedProblem) {
 const pool = TEST_ECHOES.filter((one) => !isReserved(one) || isClosed(record, one));
+if (missedProblem) return missedTopicGroups(record, pool, missedProblem);
 const [fresh, closed] = [isFresh, isClosed].map((test) => pool.filter((one) => test(record, one)));
 return [fresh, closed, pool];
 }
 function bossGroups(record, id) {
 const family = familyOf(id);
 const own = [id, ...family.echoes].filter((one) => !isReserved(one) && !isClosed(record, one) && one !== record.echo);
-const lent = mediumLocksOf(family);
+const lent = mediumLocksOf(family).filter((lock) => !NO_TEST.includes(lock));
 return [own.filter((one) => isFresh(record, one)), own, lent.filter((lock) => isSolved(record, lock)), lent];
 }
 function otherProblem(record, id, { misses, problem }) {
-const groups = id === KERNEL.id ? lastLockGroups(record) : bossGroups(record, id);
+const groups = id === KERNEL.id ? lastLockGroups(record, problem) : bossGroups(record, id);
 const others = groups.map((group) => group.filter((one) => one !== problem));
 return pick(others.find(({ length }) => length > 0), drawOf(record, id, misses));
 }
@@ -9867,11 +9886,13 @@ const firstProblem = (record, id) => (id === KERNEL.id ? otherProblem(record, id
 function testNow(record, id) {
 const held = record.tests[id];
 if (!held) return newTest(firstProblem(record, id));
-return isUsedUp(held) ? missed(held) : held;
+return isUsedUp(held) ? missed(record, held) : held;
 }
 function practised(record, id) {
 const held = record.tests[id];
-return held?.owes ? { ...held, owes: false, problem: otherProblem(record, id, held) } : held;
+if (!held?.owes) return held;
+const { missLooks = [{ problem: held.problem, plan: null, n: lastPlace(record) }] } = held;
+return { ...held, owes: false, problem: otherProblem(record, id, held), missLooks };
 }
 function practiceProblem(record, id, test) {
 const { problem, misses } = test;
@@ -9883,7 +9904,7 @@ return pool[Math.max(0, misses - 1) % pool.length];
 }
 const isOfBoss = ({ tests = {} }, problem) => (
 Object.entries(tests).some(([id, test]) => id !== KERNEL.id && test.problem === problem));
-Object.assign($out, { GATE, GATED, isGated, finalWaits, hasLock, missed, breachesLeft, isOfBoss });
+Object.assign($out, { GATE, GATED, isGated, finalWaits, hasLock, lastPlace, newestMisses, missed, breachesLeft, isOfBoss });
 },
 'src/core/families.js': ($out, $need, $part, $here) => {
 const { ROOMS } = $need('src/core/levels.js');
@@ -9938,6 +9959,7 @@ return Object.keys(locks).length ? { locks } : null;
 },
 'src/game/record/merge.js': ($out, $need, $part, $here) => {
 Object.assign($out, { worseTest, mergeRecords });
+const { newestMisses } = $need('src/core/gate.js');
 const { betterLook } = $need('src/core/skill.js');
 const PLANS = [false, true, null];
 function soundChoice(held, stored, base) {
@@ -9984,8 +10006,12 @@ return { ...one, plan: worsePlan(one, other), tries: added(one.tries, other.trie
 }
 function worseTest(held, next) {
 if (!held || !isSameTry(held, next)) return held ? laterTest(next, held) : next;
-return { ...next, plan: worsePlan(held, next), tries: Math.max(held.tries, next.tries) };
+return { ...held, plan: worsePlan(held, next), tries: Math.max(held.tries, next.tries) };
 }
+const withMisses = (tests, tabs) => Object.fromEntries(Object.entries(tests).map(([id, test]) => {
+const missLooks = newestMisses(tabs.flatMap((tab) => tab[id]?.missLooks ?? []));
+return [id, missLooks.length > 0 ? { ...test, missLooks } : test];
+}));
 function mergeRecords(held, stored, base) {
 const part = (name) => ({ held: held[name], stored: stored[name], base: base[name] });
 const locks = joined(part('locks'), joinLocks);
@@ -9994,7 +10020,7 @@ const tests = joined(part('tests'), joinTests);
 const isUnsolved = (id) => !looks[id]?.n;
 const linesOf = (one, other) => kept(one.open, (id) => !tests[id] || (!tests[id].isPassed && tests[id] !== other.tests[id]));
 return {
-...held, locks, looks, tests,
+...held, locks, looks, tests: withMisses(tests, [held.tests, stored.tests]),
 cleared: kept({ ...stored.cleared, ...held.cleared }, (id) => !locks[id]),
 open: kept({ ...linesOf(stored, held), ...linesOf(held, stored) }, isUnsolved),
 told: [...new Set([...held.told, ...stored.told])],
@@ -10883,7 +10909,7 @@ if (!layer.wait) moveOn(flow, layer);
 Object.assign($out, { openScreen, openLock, endPractice, openEcho, openSkill, flyToLock, keepWork, callEcho, solveLock });
 const { nextEcho } = $need('src/core/echo.js');
 const { FAMILIES } = $need('src/core/families.js');
-const { GATE, finalWaits, isGated, missed, practised, testNow } = $need('src/core/gate.js');
+const { GATE, finalWaits, isGated, lastPlace, missed, practised, testNow } = $need('src/core/gate.js');
 const { KERNEL } = $need('src/core/levels.js');
 const { RUNG, betterLook, countStars, isBorrowed, newLook, rungNow } = $need('src/core/skill.js');
 const { isSolved } = $need('src/game/record.js');
@@ -10951,7 +10977,7 @@ function keepTest(record, id, { look, open, test: { isMissed, ...test } }) {
 if (!isBorrowed(id, test.problem)) keepLook(record, test.problem, look);
 const now = worseTest(record.tests[id], test);
 record.open[id] = open;
-if (isMissed) takeTest(record, id, missed(now));
+if (isMissed) takeTest(record, id, missed(record, now));
 else record.tests[id] = now;
 }
 const isDone = (record, id) => (id === KERNEL.id ? !finalWaits(record) : isSolved(record, id) || isClosed(record, id));
@@ -10972,8 +10998,7 @@ record.echo = nextEcho(record);
 return record.echo === held ? null : record.echo;
 }
 function closeLook(record, id, look) {
-const last = Math.max(0, ...Object.values(record.looks).map(({ n }) => n));
-record.looks[id] = { ...worseLook(record.looks[id], look), n: last + 1 };
+record.looks[id] = { ...worseLook(record.looks[id], look), n: lastPlace(record) + 1 };
 delete record.open[id];
 return record.looks[id];
 }
@@ -10995,8 +11020,13 @@ markEcho(state, id, kept);
 record.echo = null;
 return { kept, clears: 1, outcome: {} };
 }
+function passTest(record, id, before) {
+const test = record.tests[id];
+if (test && !test.isPassed) Object.assign(test, { isPassed: true }, lastPlace(record) === before && { passedAt: before });
+}
 function solveRoom({ record, board }, { id }, look) {
 const isFirst = !isSolved(record, id);
+const before = lastPlace(record);
 const test = record.tests[id];
 const problem = test?.problem ?? id;
 const kept = isFirst && !isBorrowed(id, problem) ? keepSolve(record, problem, look) : look;
@@ -11005,16 +11035,18 @@ const gift = isFirst ? takeGift(record, id) : null;
 const { clears, best } = record.locks[id] ?? { clears: 0, best: null };
 record.locks[id] = { clears: clears + 1, best: betterLook(best, kept) };
 delete record.cleared[id];
-if (test) test.isPassed = true;
+if (isFirst) passTest(record, id, before);
 const outcome = { solved: isFirst ? id : null, gift, openBefore: board.open, earned: { id, before: board.stars[id] ?? NO_STARS } };
 return { kept, clears: clears + 1, outcome };
 }
 function solveFinal({ record }, { losses }, look) {
 const test = record.tests[KERNEL.id];
-test.isPassed = true;
+const before = lastPlace(record);
+const kept = keepSolve(record, test.problem, look);
+passTest(record, KERNEL.id, before);
 delete record.cleared[KERNEL.id];
 delete record.open[KERNEL.id];
-return { kept: keepSolve(record, test.problem, look), clears: 1, outcome: { losses } };
+return { kept, clears: 1, outcome: { losses } };
 }
 const SOLVES = { lock: solveRoom, card: solveRoom, echo: solveEcho, final: solveFinal };
 function solveLock(flow, { look }) {
@@ -11449,7 +11481,7 @@ const analytics = createAnalytics();
 Object.assign($out, { ANALYTICS_ID, analytics });
 },
 },
-parts: {"src/lock/boot.js":"src/lock/boot.0d6cc893.js","src/world/index.js":"src/world/index.fb45429a.js","src/twists/index.js":"src/twists/index.ed8d6771.js","src/twists/zones/archive.js":"src/twists/zones/archive.e5d3d081.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.5dae5244.js","src/music/index.js":"src/music/index.37bf1c6e.js","src/analytics-client.js":"src/analytics-client.d5c85dd6.js"},
+parts: {"src/lock/boot.js":"src/lock/boot.a3ed77a0.js","src/world/index.js":"src/world/index.fb45429a.js","src/twists/index.js":"src/twists/index.ed8d6771.js","src/twists/zones/archive.js":"src/twists/zones/archive.e5d3d081.js","src/twists/zones/narrows.js":"src/twists/zones/narrows.863bdd5e.js","src/twists/zones/harbour.js":"src/twists/zones/harbour.e6398e44.js","src/twists/zones/stepwell.js":"src/twists/zones/stepwell.0f1cf386.js","src/twists/zones/night-line.js":"src/twists/zones/night-line.aba6d7dd.js","src/twists/zones/kernel.js":"src/twists/zones/kernel.5dae5244.js","src/music/index.js":"src/music/index.37bf1c6e.js","src/analytics-client.js":"src/analytics-client.d5c85dd6.js"},
 root: new URL('../', import.meta.url).href,
 });
 need('src/main.js');
